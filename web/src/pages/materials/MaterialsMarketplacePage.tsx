@@ -18,6 +18,7 @@ import { CatalogFilterToolbar } from '../../modules/catalog-explorer/CatalogFilt
 import { CatalogMap } from '../../modules/catalog-explorer/CatalogMap'
 import { CatalogPagination, CATALOG_PAGE_SIZE } from '../../modules/catalog-explorer/CatalogPagination'
 import { MarketplaceMapToggle } from '../../modules/marketplace/MarketplaceMapToggle'
+import { MarketplaceCatalogHeader } from '../../modules/marketplace/MarketplaceCatalogHeader'
 import { PHASE_FOUR_MAT_ENABLED } from '../../shared/config/features'
 import { fetchMaterialListing, fetchMaterialListings, fetchMaterialListingsForMap, sendMaterialInquiry } from '../../modules/materials/materialRepository'
 import { EMPTY_CATALOG_MAP_SCOPE, getSelectedCatalogMapListingIds, selectCatalogMapGroup, updateCatalogMapViewport } from '../../modules/catalog-explorer/catalogMapScope'
@@ -58,7 +59,6 @@ function formatDate(value: string) {
 function formatLocation(listing: Pick<MaterialListing, 'municipality' | 'province'>) {
   return listing.municipality ? `${listing.municipality}, ${listing.province}` : listing.province
 }
-
 export function MaterialsMarketplacePage({ onRequireLogin }: MaterialsMarketplacePageProps) {
   const [slug, setSlug] = useState<string | null>(getSlugFromPath)
   const [category, setCategory] = useState<MaterialCategory | ''>('')
@@ -318,13 +318,17 @@ export function MaterialsMarketplacePage({ onRequireLogin }: MaterialsMarketplac
     <main className="marketplace-directory-map-page min-h-[75vh] bg-neutral-50 px-4 py-4 sm:px-6 sm:py-6">
       <div className={`mx-auto ${mapOpen ? 'max-w-screen-2xl' : 'max-w-6xl'}`}>
         {import.meta.env.MODE === 'phase34-dev' && <span className="marketplace-directory-dev-badge">Entorno de pruebas · DEV</span>}
-        <header className="marketplace-directory-heading">
-          <h1 className="font-black text-neutral-900">Materiales de construcción</h1>
-        </header>
         <div id="catalog-pagination-start" style={{ height: '1px', marginBottom: '-1px' }} />
         <MarketplaceMapToggle mapId="materials-coordinate-map" open={mapOpen} className={mapOpen ? 'is-map-open' : ''} onToggle={() => { setMapScope(EMPTY_CATALOG_MAP_SCOPE); setMapOpen((open) => !open) }} />
         <CatalogExplorerLayout className="marketplace-directory-layout" catalogClassName="marketplace-directory-catalog" mapClassName="marketplace-directory-map" mapOpen={mapOpen} mapId="materials-coordinate-map" mapBusy={mapLoading} toolbar={
-          <CatalogFilterToolbar label="Filtros de materiales" resultLabel="anuncios" resultCount={visibleMapListings?.length ?? total} activeFiltersCount={[category, province, availability, search].filter(Boolean).length} onClearFilters={() => { setCategory(''); setProvince(''); setAvailability(''); setSearch(''); setCurrentPage(1) }}
+          <MarketplaceCatalogHeader
+            title="Materiales de construcción"
+            description="Encuentra materiales, compara disponibilidad y contacta al anunciante."
+            resultCount={visibleMapListings
+              ? `${visibleMapListings.length} ${visibleMapListings.length === 1 ? 'anuncio en el área visible' : 'anuncios en el área visible'}`
+              : `${total} ${total === 1 ? 'anuncio disponible' : 'anuncios disponibles'}`}
+          >
+            <CatalogFilterToolbar label="Filtros de materiales" resultLabel="anuncios" resultCount={visibleMapListings?.length ?? total} activeFiltersCount={[category, province, availability, search].filter(Boolean).length} onClearFilters={() => { setCategory(''); setProvince(''); setAvailability(''); setSearch(''); setCurrentPage(1) }}
             search={<label><span className="sr-only">Buscar material</span><input aria-label="Buscar material" type="search" value={search} onChange={(event) => { setSearch(event.target.value); setCurrentPage(1) }} className="marketplace-filter-search" placeholder="Cemento, tubería…" /></label>}
             filters={<>
               <label><span className="sr-only">Categoría</span><select aria-label="Categoría" value={category} onChange={(event) => { setCategory(event.target.value as MaterialCategory | ''); setCurrentPage(1) }}><option value="">Todas las categorías</option>{MATERIAL_CATEGORIES.map((value) => <option key={value} value={value}>{MATERIAL_CATEGORY_LABELS[value]}</option>)}</select></label>
@@ -332,6 +336,7 @@ export function MaterialsMarketplacePage({ onRequireLogin }: MaterialsMarketplac
               <label><span className="sr-only">Disponibilidad</span><select aria-label="Disponibilidad" value={availability} onChange={(event) => { setAvailability(event.target.value as Exclude<MaterialListing['availability'], 'out_of_stock'> | ''); setCurrentPage(1) }}><option value="">Todas</option><option value="available">Disponible</option><option value="limited">Disponibilidad limitada</option><option value="made_to_order">Por encargo</option></select></label>
             </>}
           />
+          </MarketplaceCatalogHeader>
         } map={
           mapError
             ? <div role="alert" className="map-card map-error-state"><p>No se pudieron cargar las ubicaciones.</p><Button onClick={() => setMapReloadKey((key) => key + 1)}>Reintentar</Button><Button variant="outline" onClick={() => setMapOpen(false)}>Cerrar mapa</Button></div>
@@ -339,7 +344,6 @@ export function MaterialsMarketplacePage({ onRequireLogin }: MaterialsMarketplac
         }>
 
           <div className="marketplace-directory-results" aria-busy={loading}>
-            <p className="mb-4 text-sm text-neutral-600">{visibleMapListings ? `${visibleMapListings.length} ${visibleMapListings.length === 1 ? 'anuncio en el área visible' : 'anuncios en el área visible'}` : `${total} ${total === 1 ? 'anuncio disponible' : 'anuncios disponibles'}`}</p>
             {loading && <span role="status" aria-label="Actualizando materiales" className="sr-only">Actualizando resultados…</span>}
             {resultsContent}
             {!visibleMapListings && <CatalogPagination currentPage={currentPage} totalPages={totalPages} disabled={loading} onPageChange={handlePageChange} />}

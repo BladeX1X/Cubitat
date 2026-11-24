@@ -18,6 +18,7 @@ import { CatalogFilterToolbar } from '../../modules/catalog-explorer/CatalogFilt
 import { CatalogMap } from '../../modules/catalog-explorer/CatalogMap'
 import { CatalogPagination, CATALOG_PAGE_SIZE } from '../../modules/catalog-explorer/CatalogPagination'
 import { MarketplaceMapToggle } from '../../modules/marketplace/MarketplaceMapToggle'
+import { MarketplaceCatalogHeader } from '../../modules/marketplace/MarketplaceCatalogHeader'
 import { HOME_SERVICE_CATEGORIES, HOME_SERVICE_CATEGORY_LABELS, type HomeServiceCategory, type HomeServiceProvider } from '../../modules/home-services/types'
 import { fetchHomeServiceProvider, fetchHomeServiceProviders, fetchHomeServiceProvidersForMap, sendHomeServiceInquiry } from '../../modules/home-services/homeServiceRepository'
 import { EMPTY_CATALOG_MAP_SCOPE, getSelectedCatalogMapListingIds, selectCatalogMapGroup, updateCatalogMapViewport } from '../../modules/catalog-explorer/catalogMapScope'
@@ -303,13 +304,17 @@ export function ServiceDirectoryPage({ onRequireLogin }: ServiceDirectoryPagePro
     <main className="marketplace-directory-map-page min-h-[75vh] bg-neutral-50 px-4 py-4 sm:px-6 sm:py-6">
       <div className={`mx-auto ${mapOpen ? 'max-w-screen-2xl' : 'max-w-6xl'}`}>
         {import.meta.env.MODE === 'phase34-dev' && <span className="marketplace-directory-dev-badge">Entorno de pruebas · DEV</span>}
-        <header className="marketplace-directory-heading">
-          <h1 className="font-black text-neutral-900">Servicios para el hogar</h1>
-        </header>
         <div id="catalog-pagination-start" style={{ height: '1px', marginBottom: '-1px' }} />
         <MarketplaceMapToggle mapId="service-coordinate-map" open={mapOpen} className={mapOpen ? 'is-map-open' : ''} onToggle={() => { setMapScope(EMPTY_CATALOG_MAP_SCOPE); setMapOpen((open) => !open) }} />
         <CatalogExplorerLayout className="marketplace-directory-layout" catalogClassName="marketplace-directory-catalog" mapClassName="marketplace-directory-map" mapOpen={mapOpen} mapId="service-coordinate-map" mapBusy={mapLoading} toolbar={
-          <CatalogFilterToolbar label="Filtros de profesionales" resultLabel="profesionales" resultCount={visibleMapProviders?.length ?? total} activeFiltersCount={[category, province, municipality, search].filter(Boolean).length} onClearFilters={() => { setCategory(''); setProvince(''); setMunicipality(''); setSearch(''); setCurrentPage(1) }}
+          <MarketplaceCatalogHeader
+            title="Servicios para el hogar"
+            description="Encuentra profesionales para reparar, mejorar y cuidar tu hogar en Cuba."
+            resultCount={visibleMapProviders
+              ? `${visibleMapProviders.length} ${visibleMapProviders.length === 1 ? 'profesional en el área visible' : 'profesionales en el área visible'}`
+              : `${total} ${total === 1 ? 'profesional disponible' : 'profesionales disponibles'}`}
+          >
+            <CatalogFilterToolbar label="Filtros de profesionales" resultLabel="profesionales" resultCount={visibleMapProviders?.length ?? total} activeFiltersCount={[category, province, municipality, search].filter(Boolean).length} onClearFilters={() => { setCategory(''); setProvince(''); setMunicipality(''); setSearch(''); setCurrentPage(1) }}
             search={<label><span className="sr-only">Buscar servicio</span><input aria-label="Buscar servicio" type="search" value={search} onChange={(event) => { setSearch(event.target.value); setCurrentPage(1) }} className="marketplace-filter-search" placeholder="Plomería, electricidad…" /></label>}
             filters={<>
               <label><span className="sr-only">Categoría</span><select aria-label="Categoría" value={category} onChange={(event) => { setCategory(event.target.value as HomeServiceCategory | ''); setCurrentPage(1) }}><option value="">Todas las categorías</option>{HOME_SERVICE_CATEGORIES.map((value) => <option key={value} value={value}>{HOME_SERVICE_CATEGORY_LABELS[value]}</option>)}</select></label>
@@ -317,6 +322,7 @@ export function ServiceDirectoryPage({ onRequireLogin }: ServiceDirectoryPagePro
               <label><span className="sr-only">Municipio</span><select aria-label="Municipio" value={municipality} onChange={(event) => { setMunicipality(event.target.value); setCurrentPage(1) }} disabled={!province}><option value="">Todos los municipios</option>{(province ? cubanMunicipalities[province] ?? [] : []).map((value) => <option key={value} value={value}>{value}</option>)}</select></label>
             </>}
           />
+          </MarketplaceCatalogHeader>
         } map={
           mapError
             ? <div role="alert" className="map-card map-error-state"><p>No se pudieron cargar las ubicaciones.</p><Button onClick={() => setMapReloadKey((key) => key + 1)}>Reintentar</Button><Button variant="outline" onClick={() => setMapOpen(false)}>Cerrar mapa</Button></div>
@@ -324,7 +330,6 @@ export function ServiceDirectoryPage({ onRequireLogin }: ServiceDirectoryPagePro
         }>
 
           <div className="marketplace-directory-results" aria-busy={loading}>
-            <p className="mb-4 text-sm text-neutral-600">{visibleMapProviders ? `${visibleMapProviders.length} ${visibleMapProviders.length === 1 ? 'profesional en el área visible' : 'profesionales en el área visible'}` : `${total} ${total === 1 ? 'profesional disponible' : 'profesionales disponibles'}`}</p>
             {loading && <span role="status" aria-label="Actualizando profesionales" className="sr-only">Actualizando resultados…</span>}
             {resultsContent}
             {!visibleMapProviders && <CatalogPagination currentPage={currentPage} totalPages={totalPages} disabled={loading} onPageChange={handlePageChange} />}
