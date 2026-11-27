@@ -2,29 +2,33 @@
 
 ## Responsabilidad
 
-Lista los anuncios propios usando la RPC `get_my_material_listings`, muestra su
-estado y permite editar los que no están archivados.
+Lista los anuncios propios mediante `get_my_material_listings`, muestra el
+estado y permite editar los no archivados.
 
 ## Reglas
 
-- La pantalla distingue carga, error, vacío y lista cargada.
-- Un error inicial no se presenta además como una lista vacía.
-- El propietario puede reintentar la lectura; si una actualización posterior
-  falla, la lista previamente cargada sigue visible junto al error.
-- Si existe una copia offline y falla la lectura remota, se informa del fallo y
-  se conserva la copia marcada como posiblemente desactualizada.
-- Los anuncios archivados no se pueden editar desde esta pantalla.
 - La propiedad se determina en el servidor; el cliente no envía `owner_id`.
-- La gestión se integra en `AccountLayout`, con `Mis materiales` seleccionado y
-  acceso a Cuenta, Favoritos, Mis publicaciones y Mis servicios cuando están
-  habilitados. Los roles agente/admin conservan también el acceso al Panel de
-  Agente en esta vista.
+- La presentación reutiliza `AccountListingsFrame`: encabezado destacado,
+  contador, acción para crear, filtros con conteos y cuadrícula responsive de
+  tarjetas con imagen, categoría, ubicación, precio, disponibilidad y estado.
+- Los borradores locales aparecen como tarjetas y en el filtro Borradores; se
+  pueden reanudar o eliminar. Las ediciones locales se pueden continuar desde
+  la tarjeta del anuncio.
+- Los anuncios archivados no se pueden editar.
+- La página distingue carga, error, vacío y lista cargada. Un error inicial no
+  aparece como lista vacía; una actualización fallida conserva resultados previos.
+- La gestión se integra en `AccountLayout`; los roles agente/admin conservan el
+  acceso al Panel de Agente.
+
+## Offline
+
+Después de una lectura correcta, Mis materiales guarda una copia privada por
+usuario en IndexedDB y la muestra identificada como posiblemente desactualizada
+si falla la lectura remota. El cierre de sesión elimina las copias privadas.
 
 ## Verificación
 
+`MyMaterialListingsPage.test.tsx` verifica presentación, conteos y filtros.
 `e2e/my-marketplace-listings.spec.ts` valida estados y política de edición con
-una API simulada, incluido un error inicial seguido de recuperación. La
-propiedad de datos y la persistencia deben verificarse aparte contra Supabase.
-# Acceso offline a anuncios propios — implementación local — 2026-11-30
-
-Mis materiales guarda en IndexedDB una copia por usuario después de una carga online y la usa si falla la conexión. Cada anuncio conserva su acción de edición; los cambios pendientes aparecen identificados y se reanudan desde la ficha de edición. La copia propia se limpia al cerrar sesión. Implementación local, pendiente despliegue.
+una API simulada. La propiedad y persistencia deben verificarse aparte contra
+Supabase.
