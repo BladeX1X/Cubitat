@@ -18,6 +18,8 @@ type MyServiceProfilesPageProps = {
   onNavigateMyMaterials?: () => void
   userId: string
   onResumeDraft: (draftId: string) => void
+  onNavigateAgentDashboard?: () => void
+  userRole?: string
 }
 
 const STATUS_LABELS: Record<OwnedHomeServiceProvider['status'], string> = {
@@ -38,6 +40,8 @@ export function MyServiceProfilesPage({
   onNavigateMyMaterials,
   userId,
   onResumeDraft,
+  onNavigateAgentDashboard,
+  userRole,
 }: MyServiceProfilesPageProps) {
   const [profiles, setProfiles] = useState<OwnedHomeServiceProvider[]>([])
   const [loading, setLoading] = useState(true)
@@ -81,11 +85,13 @@ export function MyServiceProfilesPage({
   return (
     <AccountLayout
       active="services"
+      userRole={userRole}
       onNavigateAccount={onNavigateAccount}
       onNavigateFavorites={onNavigateFavorites}
       onNavigateMyProperties={onNavigateMyProperties}
       onNavigateMyServices={onNavigateMyServices}
       onNavigateMyMaterials={onNavigateMyMaterials}
+      onNavigateAgentDashboard={onNavigateAgentDashboard}
     >
     <section className="min-h-[75vh] bg-neutral-50 px-4 py-7 sm:px-6 sm:py-10">
       <div className="mx-auto max-w-4xl">

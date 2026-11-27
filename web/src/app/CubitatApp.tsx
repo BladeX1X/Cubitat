@@ -1290,6 +1290,7 @@ export function CubitatApp() {
         {pageMode === 'my-properties' && user && (
           <MyPropertiesPage
             userId={user.id}
+            userRole={userRole}
             onBack={navigateHome}
             onNavigateAccount={navigateAccount}
             onNavigateFavorites={navigateFavorites}
@@ -1352,6 +1353,8 @@ export function CubitatApp() {
             onNavigateMyMaterials={PHASE_FOUR_MAT_ENABLED ? navigateMyMaterialListings : undefined}
             userId={user.id}
             onResumeDraft={(draftId) => navigateServiceSubmission(false, draftId)}
+            onNavigateAgentDashboard={PHASE_TWO_ENABLED ? navigateAgentDashboard : undefined}
+            userRole={userRole}
           />
         )}
         {PHASE_FOUR_MAT_ENABLED && MaterialsMarketplacePage && pageMode === 'materials' && (
@@ -1375,6 +1378,8 @@ export function CubitatApp() {
             onNavigateMyMaterials={navigateMyMaterialListings}
             userId={user.id}
             onResumeDraft={(draftId) => navigateMaterialSubmission(false, draftId)}
+            onNavigateAgentDashboard={PHASE_TWO_ENABLED ? navigateAgentDashboard : undefined}
+            userRole={userRole}
           />
         )}
         {PHASE_FOUR_VAL_ENABLED && PropertyValuationPage && pageMode === 'valuation' && (
@@ -1384,6 +1389,7 @@ export function CubitatApp() {
         {pageMode === 'favorites' && (
           <FavoritesPage
             properties={properties}
+            userRole={userRole}
             onNavigateAccount={navigateAccount}
             onNavigateFavorites={navigateFavorites}
             onNavigateMyProperties={navigateMyProperties}
