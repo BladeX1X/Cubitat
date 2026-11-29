@@ -1,0 +1,174 @@
+name: Apply material moderation photo migration to production
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: Type APPLY MATERIAL MODERATION PHOTOS WITHOUT BACKUP
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cubitat-production-database-migrations
+  cancel-in-progress: false
+
+jobs:
+  apply-reviewed-migration:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Check out reviewed main revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@45a513f8c64c0bc8e0e3dfe572b5c95be85f6359 # v3.0.1
+        with:
+          version: 2.120.0
+
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install --yes postgresql-client
+
+      - name: Confirm requested no-backup production migration
+        env:
+          CONFIRMATION: ${{ inputs.confirmation }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$CONFIRMATION" == 'APPLY MATERIAL MODERATION PHOTOS WITHOUT BACKUP' ]] || {
+            echo 'Confirmation phrase mismatch; production was not changed.'; exit 1;
+          }
+
+      - name: Stage canonical ledger and pinned migration
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/cubitat-material-moderation-photos"
+          mkdir -p "$root/supabase/migrations" "$root/supabase/templates"
+          cp web/supabase/config.toml "$root/supabase/config.toml"
+          cp web/supabase/templates/confirmation.html \
+            web/supabase/templates/recovery.html \
+            web/supabase/templates/password_changed_notification.html \
+            "$root/supabase/templates/"
+          candidate='20261129100000_admin_material_moderation_photos.sql'
+          hash=$(sha256sum "web/supabase/migrations/$candidate" | cut -d' ' -f1)
+          [[ "$hash" == '62c65e7ac95718e131e7fff1b711148eecff571bc37eef0bb9a33949ab7422ba' ]] || {
+            echo 'Candidate migration differs from reviewed source; stopping.'; exit 1;
+          }
+          cp "web/supabase/migrations/$candidate" "$root/supabase/migrations/"
+          echo "MIGRATION_WORKDIR=$root" >> "$GITHUB_ENV"
+
+      - name: Verify production target, exact ledger, and current RPC
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +x
+          candidate='20261129100000'
+          [[ -n "$SUPABASE_DB_URL" ]] || { echo 'Production DB URL is missing.'; exit 1; }
+          target=${SUPABASE_DB_URL##*@}; host=${target%%:*}; host=${host%%/*}
+          userinfo=${SUPABASE_DB_URL#*://}; userinfo=${userinfo%%@*}; username=${userinfo%%:*}
+          if [[ "$host" != 'db.tohjzoncoosvjbjcakdl.supabase.co' ]] &&
+            { [[ "$host" != *.pooler.supabase.com ]] || [[ "$username" != 'postgres.tohjzoncoosvjbjcakdl' ]]; }; then
+            echo 'Database URL does not identify Cubitat production.'; exit 1
+          fi
+          remote=$(psql "$SUPABASE_DB_URL" -X -qAt -v ON_ERROR_STOP=1 \
+            -c 'select version from supabase_migrations.schema_migrations order by version')
+          ! grep -Fxq "$candidate" <<<"$remote" || { echo 'Migration is already applied; stopping.'; exit 1; }
+          shopt -s nullglob
+          while IFS= read -r version; do
+            [[ -z "$version" ]] && continue
+            [[ "$version" =~ ^[0-9]{14}$ ]] || { echo 'Production ledger has a noncanonical version.'; exit 1; }
+            matches=(web/supabase/migrations/"${version}"_*.sql)
+            [[ ${#matches[@]} -eq 1 ]] || { echo 'Missing or duplicate canonical migration source.'; exit 1; }
+            cp "${matches[0]}" "$MIGRATION_WORKDIR/supabase/migrations/"
+          done <<<"$remote"
+          versions=$(find "$MIGRATION_WORKDIR/supabase/migrations" -maxdepth 1 -name '*.sql' -printf '%f\n' | sed -E 's/^([0-9]+)_.*/\1/' | sort -u)
+          pending=$(comm -23 <(printf '%s\n' "$versions") <(printf '%s\n' "$remote" | sort -u))
+          [[ "$pending" == "$candidate" ]] || { echo 'Pending production migrations are not exactly the reviewed candidate.'; exit 1; }
+          precheck=$(psql "$SUPABASE_DB_URL" -X -qAt -F '|' -v ON_ERROR_STOP=1 <<'SQL'
+          SELECT
+            (to_regprocedure('public.get_admin_material_moderation_queue()') IS NOT NULL)::text,
+            ((SELECT prosecdef FROM pg_proc WHERE oid='public.get_admin_material_moderation_queue()'::regprocedure))::text,
+            (position('photo_urls' IN pg_get_function_result('public.get_admin_material_moderation_queue()'::regprocedure)) = 0)::text,
+            (has_function_privilege('authenticated','public.get_admin_material_moderation_queue()','EXECUTE'))::text,
+            ((NOT has_function_privilege('anon','public.get_admin_material_moderation_queue()','EXECUTE')) AND
+             NOT EXISTS (SELECT 1 FROM pg_proc p, aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) acl
+               WHERE p.oid='public.get_admin_material_moderation_queue()'::regprocedure
+                 AND acl.grantee=0 AND acl.privilege_type='EXECUTE'))::text,
+            (position('search_path=pg_catalog' IN coalesce((SELECT array_to_string(proconfig, ',')
+              FROM pg_proc WHERE oid='public.get_admin_material_moderation_queue()'::regprocedure), '')) > 0)::text,
+            (to_regclass('storage.objects') IS NOT NULL)::text,
+            (to_regprocedure('public.is_admin_aal2()') IS NOT NULL)::text,
+            (SELECT NOT public FROM storage.buckets WHERE id='material-listings')::text,
+            (SELECT count(*) = 1 FROM pg_policies WHERE schemaname='storage' AND tablename='objects'
+              AND policyname='material_photos_admin_aal2_read' AND qual LIKE '%is_admin_aal2%')::text;
+          SQL
+          )
+          [[ "$precheck" == 'true|true|true|true|true|true|true|true|true' ]] || {
+            echo 'Production RPC or security state differs from the reviewed pre-migration contract.'; exit 1;
+          }
+          echo 'Production project, migration ledger, RPC and access checks verified.'
+
+      - name: Dry-run the single reviewed migration
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +x
+          output=$(supabase db push --workdir "$MIGRATION_WORKDIR" --db-url "$SUPABASE_DB_URL" --dry-run --include-all --yes 2>&1)
+          safe=$(printf '%s\n' "$output" | sed -E 's#(postgres(ql)?://[^:/@[:space:]]+:)[^@[:space:]]+@#\1[REDACTED]@#g')
+          printf '%s\n' "$safe"
+          versions=$(grep -Eo '202[0-9]{11}' <<<"$output" | sort -u || true)
+          [[ "$versions" == '20261129100000' ]] || { echo 'Dry-run did not select exactly the reviewed migration.'; exit 1; }
+
+      - name: Apply the single reviewed migration
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +x
+          supabase db push --workdir "$MIGRATION_WORKDIR" --db-url "$SUPABASE_DB_URL" --include-all --yes
+
+      - name: Verify function signature, administrator check, and grants
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +x
+          psql "$SUPABASE_DB_URL" -X -qAt -v ON_ERROR_STOP=1 <<'SQL'
+          DO $$
+          DECLARE
+            function_oid oid := to_regprocedure('public.get_admin_material_moderation_queue()');
+            definition text;
+            result_type text;
+          BEGIN
+            definition := pg_get_functiondef(function_oid);
+            result_type := pg_get_function_result(function_oid);
+            IF NOT EXISTS (SELECT 1 FROM supabase_migrations.schema_migrations WHERE version='20261129100000')
+              OR function_oid IS NULL
+              OR result_type NOT LIKE '%photo_urls text[]%'
+              OR position('is_admin_aal2()' IN definition) = 0
+              OR position('listing.photo_urls' IN definition) = 0
+              OR NOT (SELECT prosecdef FROM pg_proc WHERE oid=function_oid)
+              OR position('search_path=pg_catalog' IN coalesce((SELECT array_to_string(proconfig, ',') FROM pg_proc WHERE oid=function_oid), '')) = 0
+              OR NOT has_function_privilege('authenticated',function_oid,'EXECUTE')
+              OR has_function_privilege('anon',function_oid,'EXECUTE')
+              OR EXISTS (SELECT 1 FROM pg_proc p, aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) acl
+                WHERE p.oid=function_oid AND acl.grantee=0 AND acl.privilege_type='EXECUTE')
+              OR (SELECT public FROM storage.buckets WHERE id='material-listings') IS DISTINCT FROM false
+              OR NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='storage' AND tablename='objects'
+                AND policyname='material_photos_admin_aal2_read' AND qual LIKE '%is_admin_aal2%') THEN
+              RAISE EXCEPTION 'material_moderation_photo_migration_postcheck_failed';
+            END IF;
+          END;
+          $$;
+          SELECT 'Cubitat material moderation photo migration verified';
+          SQL
