@@ -1,0 +1,12 @@
+# MaterialModerationTab
+
+Administra la cola de revisión de publicaciones de materiales. La consulta
+administrativa devuelve las referencias fotográficas sin hacer público el
+bucket. `materialModerationRepository` valida las rutas y solicita enlaces
+firmados de cinco minutos con la sesión de administración; una falla de firma
+no bloquea la lectura de datos ni las decisiones de moderación.
+
+Las fotos se muestran en miniaturas que pueden abrirse individualmente. Una
+publicación sin fotos y una falla al firmarlas tienen mensajes distintos. La
+decisión (aprobar, rechazar o pausar) sigue usando la RPC
+`moderate_material_listing`.

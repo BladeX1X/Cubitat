@@ -6,6 +6,17 @@ orden y propósito, pero no sustituye la lectura del SQL.
 
 Última revisión documental: 2026-11-28.
 
+## Fotos privadas en Moderación de Materiales — candidata — 2026-11-29
+
+- `migrations/20261129100000_admin_material_moderation_photos.sql` añade las
+  rutas referenciadas de fotos a la RPC administrativa, que mantiene su control
+  `is_admin_aal2()` y sus permisos restringidos a `authenticated`.
+- La interfaz firma las rutas en el bucket privado existente por 5 minutos y
+  valida que pertenezcan al anuncio antes de pedir firmas. No vuelve público el
+  bucket ni firma enlaces externos.
+- Estado: implementación local en `bugfix/material-moderation-photo-preview`;
+  no aplicada ni verificada en Producción.
+
 ## Municipio de Materiales junto a coordenadas — aplicada en producción — 2026-11-28
 
 - `migrations/20261128120000_material_municipality_coordinates_contract.sql`

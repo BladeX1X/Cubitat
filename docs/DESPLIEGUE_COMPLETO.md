@@ -20,6 +20,14 @@ Aplicacion principal:
 web/
 ```
 
+La migración `20261129100000_admin_material_moderation_photos.sql` se aplica
+solo desde `main` mediante el workflow manual
+`Apply material moderation photo migration to production`. El workflow exige la
+frase de confirmación `APPLY MATERIAL MODERATION PHOTOS WITHOUT BACKUP`, revisa
+el proyecto y que esa sea la única migración pendiente, ejecuta dry-run y
+comprueba la RPC y sus permisos después de aplicar. No se debe usar `db push`
+global para esta migración.
+
 ## 1. Requisitos Locales
 
 Instalar:

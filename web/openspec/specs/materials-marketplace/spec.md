@@ -134,6 +134,19 @@ mediante anuncios, disponibilidad declarada y consultas directas.
   actualización posterior
 - **AND** los anuncios archivados no se pueden editar desde la lista
 
+### Moderación administrativa de fotos
+
+- **WHEN** un administrador abre la cola de moderación de materiales
+- **THEN** puede revisar las fotos asociadas a cada anuncio
+- **AND** solo la RPC administrativa revela rutas de fotos y conserva la
+  comprobación `is_admin_aal2()`
+- **AND** la interfaz genera enlaces firmados temporales desde el bucket privado
+  usando la política de lectura de administrador existente
+- **AND** solo firma rutas canónicas cuyo segundo segmento corresponde al ID del
+  anuncio; no firma enlaces externos ni modifica la visibilidad del bucket
+- **AND** un error de firma deja disponibles los datos y acciones de moderación,
+  e informa que las fotos no pudieron cargarse
+
 ### Consulta
 
 - **WHEN** una persona autenticada contacta al vendedor desde una ficha
