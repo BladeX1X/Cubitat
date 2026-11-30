@@ -17,6 +17,17 @@ Define el flujo completo para crear, editar, guardar y publicar anuncios de prop
 
 ## Requirements
 
+### Requirement: Envío offline idempotente de viviendas
+El borrador de una vivienda nueva MUST conservar un identificador estable para la propiedad antes de iniciar la sincronización.
+
+#### Scenario: Se pierde la respuesta después de guardar la vivienda
+- GIVEN el servidor guardó la vivienda y se perdió la respuesta antes de que el dispositivo la confirmara
+- WHEN el formulario reintenta el envío con el mismo borrador
+- THEN MUST reutilizar el identificador de vivienda guardado localmente
+- AND MUST comprobar que la fila con ese ID pertenece al usuario autenticado antes de tratar el envío como exitoso
+- AND MUST continuar la confirmación del flujo sin crear un duplicado
+- BUT errores distintos de conflicto de ID MUST seguir mostrándose como fallo y conservar el borrador pendiente
+
 ### Requirement: Borradores locales independientes
 El sistema MUST conservar varios borradores de publicación de un mismo usuario en el dispositivo. Cada borrador MUST tener una identidad propia para leer, guardar, restaurar y descartar sin alterar los demás.
 

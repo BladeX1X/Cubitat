@@ -245,3 +245,6 @@ Cada formulario nuevo recibe un identificador local distinto. El almacenamiento 
 ## Edición y envío offline — implementación local — 2026-11-30
 
 La edición de una vivienda puede abrirse sin conexión usando la última edición completa guardada previamente en IndexedDB. La página Mis publicaciones conserva una copia local de los datos resumidos de anuncios propios para abrir su editor sin una consulta online; al cerrar sesión se eliminan esas copias. Un envío pedido offline mantiene el borrador y fotos con marca pendiente, reintenta al volver la conexión si el editor sigue abierto y, tras cerrar la app, puede reintentarse al reabrir el editor. Solo se confirma al recibir respuesta del servidor. No se cachean respuestas REST en el service worker. Implementación local, sin despliegue.
+### Sincronización de una vivienda nueva
+- Cada borrador conserva un `submissionId` UUID estable para que un reintento no cree una segunda vivienda si el servidor ya guardó la primera y se perdió la respuesta.
+- Solo se recupera una fila existente después de un conflicto de ID y verificando simultáneamente el ID y `user_id`; otros errores no se convierten en éxito.

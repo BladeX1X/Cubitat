@@ -6,6 +6,8 @@ export type CompletePublicationDraft = {
   images: DraftImage[]
   step: number
   existingAmenities: string[]
+  /** Stable client ID used to make a retried offline creation idempotent. */
+  submissionId?: string
   /** True only after a user changes a field or the gallery in this editing session. */
   edited?: boolean
   /** The user explicitly requested submission while offline. */

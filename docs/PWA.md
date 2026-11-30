@@ -286,3 +286,5 @@ Ultima validacion local (2026-09-11):
 ## Publicaciones propias sin conexión — 2026-11-30
 
 La rama eature/pwa-offline-listings-20261130 conserva formularios y fotos para altas de Vivienda, Servicios y Materiales, y snapshots privados de publicaciones propias para editarlas offline. La sincronización automática ocurre al recuperar conexión mientras el formulario está abierto; no hay Background Sync al cerrar la PWA. Se valida localmente con lint, 1,245 pruebas (1 omitida), build y verificadores. Falta QA autenticado, manejar idempotentemente una respuesta de creación de vivienda ambigua, integrar y desplegar.
+
+La creación de viviendas también reutiliza un UUID persistido por borrador: tras conflicto 23505, la app comprueba el ID junto al propietario para reconocer un insert previo confirmado y no duplicar. Otros errores no se tratan como éxito; cubierto por prueba de regresión.

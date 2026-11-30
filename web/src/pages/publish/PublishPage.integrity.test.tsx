@@ -4,7 +4,7 @@ import { PublishPage } from './PublishPage'
 import { readCompleteDraft, removeCompleteDraft, saveCompleteDraft } from './completeDraftStorage'
 import { normalizePropertyImageReference } from '../../modules/properties/utils/images'
 
-const mocks = vi.hoisted(() => ({ upload: vi.fn(), uploadPropertyImage: vi.fn(), remove: vi.fn(), from: vi.fn(), single: vi.fn(), insert: vi.fn(), update: vi.fn(), updateEq: vi.fn(), updateResult: { data: { id: 'property-1' } as { id: string } | null, error: null as unknown }, authGetUser: vi.fn(), compressImage: vi.fn(), getEditableProperty: vi.fn(), createImagePreview: vi.fn() }))
+const mocks = vi.hoisted(() => ({ upload: vi.fn(), uploadPropertyImage: vi.fn(), remove: vi.fn(), from: vi.fn(), single: vi.fn(), insert: vi.fn(), lookupEq: vi.fn(), lookup: vi.fn(), update: vi.fn(), updateEq: vi.fn(), updateResult: { data: { id: 'property-1' } as { id: string } | null, error: null as unknown }, authGetUser: vi.fn(), compressImage: vi.fn(), getEditableProperty: vi.fn(), createImagePreview: vi.fn() }))
 vi.mock('./completeDraftStorage', () => ({ getCompleteDraftGeneration: vi.fn().mockReturnValue(0), readCompleteDraft: vi.fn(), saveCompleteDraft: vi.fn().mockResolvedValue(undefined), removeCompleteDraft: vi.fn().mockResolvedValue(undefined) }))
 vi.mock('../../shared/hooks/useSEO', () => ({ useSEO: vi.fn() }))
 vi.mock('./compressPublicationImage', () => ({ compressPublicationImage: mocks.compressImage }))
@@ -37,11 +37,13 @@ beforeEach(() => {
   mocks.insert.mockReset()
   mocks.update.mockResolvedValue({ error: null })
   mocks.updateEq.mockReset()
+  mocks.lookupEq.mockReset()
+  mocks.lookup.mockResolvedValue({ data: { id: 'new-property' }, error: null })
   mocks.updateResult = { data: { id: 'property-1' }, error: null }
   mocks.from.mockImplementation((table: string) => table === 'profiles'
     ? { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null }) }) }) }
     : table === 'properties'
-      ? { insert: (payload: unknown) => { mocks.insert(payload); return { select: () => ({ single: mocks.single }) } }, update: (payload: unknown) => { mocks.update(payload); const query = { eq: (column: string, value: string) => { mocks.updateEq(column, value); return query }, select: () => ({ maybeSingle: async () => mocks.updateResult }) }; return query } }
+      ? { insert: (payload: unknown) => { mocks.insert(payload); return { select: () => ({ single: mocks.single }) } }, select: () => ({ eq: (column: string, value: string) => { mocks.lookupEq(column, value); return { eq: (secondColumn: string, secondValue: string) => { mocks.lookupEq(secondColumn, secondValue); return { maybeSingle: mocks.lookup } } } } }), update: (payload: unknown) => { mocks.update(payload); const query = { eq: (column: string, value: string) => { mocks.updateEq(column, value); return query }, select: () => ({ maybeSingle: async () => mocks.updateResult }) }; return query } }
       : { insert: () => ({ select: () => ({ single: mocks.single }) }) })
 })
 
@@ -375,8 +377,26 @@ describe('publication integrity', () => {
     await waitFor(() => expect(mocks.insert).toHaveBeenCalledOnce())
     const payload = mocks.insert.mock.calls[0][0]
     expect(payload.user_id).toBe('A')
+    expect(payload.id).toMatch(/^[0-9a-f-]{36}$/i)
     expect(payload.status).toBe('pending_review')
     expect(mocks.from).toHaveBeenCalledWith('properties')
+  })
+
+  it('reuses the stable property ID when the previous insert committed but its response was lost', async () => {
+    const submissionId = '22222222-2222-4222-8222-222222222222'
+    vi.mocked(readCompleteDraft).mockResolvedValueOnce({ ...saved, submissionId })
+    mocks.single.mockResolvedValueOnce({ data: null, error: { code: '23505' } })
+    const { container } = render(<PublishPage userId="A" onBack={vi.fn()} onSubmitSuccess={vi.fn()} />)
+    await screen.findByDisplayValue('Ana')
+
+    fireEvent.submit(container.querySelector('form')!)
+
+    await waitFor(() => expect(mocks.lookup).toHaveBeenCalledOnce())
+    const payload = mocks.insert.mock.calls[0][0]
+    expect(payload.id).toBe(submissionId)
+    expect(mocks.lookupEq).toHaveBeenNthCalledWith(1, 'id', payload.id)
+    expect(mocks.lookupEq).toHaveBeenNthCalledWith(2, 'user_id', 'A')
+    await waitFor(() => expect(globalThis.fetch).toHaveBeenCalledWith('/api/ai-moderate', expect.anything()))
   })
 
   it('scopes property edits to the authenticated owner and explains when RLS returns no row', async () => {

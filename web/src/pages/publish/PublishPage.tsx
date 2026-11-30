@@ -299,6 +299,7 @@ function PublishForm({ userId, onBack, onSubmitSuccess, editPropertyId, draftId,
   const [imagePreviewErrors, setImagePreviewErrors] = useState<Record<string, boolean>>({})
   const [imagePreviewRetryKey, setImagePreviewRetryKey] = useState(0)
   const [existingAmenities, setExistingAmenities] = useState<string[]>([])
+  const [submissionId, setSubmissionId] = useState<string>(() => crypto.randomUUID())
   const [isCompressing, setIsCompressing] = useState(false)
   const [submitted, setSubmitted] = useState(false)
   const [submitWhenOnline, setSubmitWhenOnline] = useState(false)
@@ -325,9 +326,10 @@ function PublishForm({ userId, onBack, onSubmitSuccess, editPropertyId, draftId,
       previewRequests.clear()
     }
   }, [])
-  const draftValue = useMemo(() => ({ formData: { ...formData }, images, step, existingAmenities, edited: hasUserChanges, submitWhenOnline }), [formData, images, step, existingAmenities, hasUserChanges, submitWhenOnline])
+  const draftValue = useMemo(() => ({ formData: { ...formData }, images, step, existingAmenities, submissionId, edited: hasUserChanges, submitWhenOnline }), [formData, images, step, existingAmenities, submissionId, hasUserChanges, submitWhenOnline])
   const draft = usePublicationDraft(userId, editPropertyId, editLoading, draftValue, saved => {
     setStep(Math.max(1, Math.min(publishStepLabels.length, saved.step)))
+    if (saved.submissionId && /^[0-9a-f-]{36}$/i.test(saved.submissionId)) setSubmissionId(saved.submissionId)
     setSubmitWhenOnline(saved.submitWhenOnline === true)
     if (isEditMode && saved.edited === false) {
       // A baseline snapshot must never overwrite freshly loaded server data.
@@ -911,11 +913,22 @@ function PublishForm({ userId, onBack, onSubmitSuccess, editPropertyId, draftId,
       } else {
         const { data, error } = await supabase
           .from('properties')
-          .insert({ ...propertyPayload, user_id: user.id })
+          .insert({ ...propertyPayload, id: submissionId, user_id: user.id })
           .select('id')
           .single()
-        if (error) throw error;
-        if (data) savedPropertyId = data.id;
+        if (error) {
+          if (typeof error !== 'object' || error === null || !('code' in error) || error.code !== '23505') throw error
+          // If the server committed but the response was lost, the stable draft ID
+          // lets a retry recognize its own row instead of creating a duplicate.
+          const { data: existing, error: lookupError } = await supabase
+            .from('properties')
+            .select('id')
+            .eq('id', submissionId)
+            .eq('user_id', user.id)
+            .maybeSingle()
+          if (lookupError || !existing?.id) throw error
+          savedPropertyId = existing.id
+        } else if (data) savedPropertyId = data.id;
       }
       // Keep the new objects once the database row references them.
       pendingImagePaths = null
