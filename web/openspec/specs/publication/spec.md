@@ -25,6 +25,7 @@ El borrador de una vivienda nueva MUST conservar un identificador estable para l
 - WHEN el formulario reintenta el envío con el mismo borrador
 - THEN MUST reutilizar el identificador de vivienda guardado localmente
 - AND MUST comprobar que la fila con ese ID pertenece al usuario autenticado antes de tratar el envío como exitoso
+- AND MUST limpiar las fotos nuevas subidas por el reintento, porque la fila existente conserva sus propias referencias
 - AND MUST continuar la confirmación del flujo sin crear un duplicado
 - BUT errores distintos de conflicto de ID MUST seguir mostrándose como fallo y conservar el borrador pendiente
 

@@ -248,3 +248,4 @@ La edición de una vivienda puede abrirse sin conexión usando la última edici�
 ### Sincronización de una vivienda nueva
 - Cada borrador conserva un `submissionId` UUID estable para que un reintento no cree una segunda vivienda si el servidor ya guardó la primera y se perdió la respuesta.
 - Solo se recupera una fila existente después de un conflicto de ID y verificando simultáneamente el ID y `user_id`; otros errores no se convierten en éxito.
+- Tras confirmar el registro existente del mismo propietario, limpia únicamente las fotos subidas por el reintento para evitar objetos duplicados sin referencia.

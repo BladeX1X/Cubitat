@@ -384,6 +384,8 @@ describe('publication integrity', () => {
 
   it('reuses the stable property ID when the previous insert committed but its response was lost', async () => {
     const submissionId = '22222222-2222-4222-8222-222222222222'
+    let uploadIndex = 0
+    mocks.uploadPropertyImage.mockImplementation(async () => `A/retry-${++uploadIndex}.webp`)
     vi.mocked(readCompleteDraft).mockResolvedValueOnce({ ...saved, submissionId })
     mocks.single.mockResolvedValueOnce({ data: null, error: { code: '23505' } })
     const { container } = render(<PublishPage userId="A" onBack={vi.fn()} onSubmitSuccess={vi.fn()} />)
@@ -396,6 +398,7 @@ describe('publication integrity', () => {
     expect(payload.id).toBe(submissionId)
     expect(mocks.lookupEq).toHaveBeenNthCalledWith(1, 'id', payload.id)
     expect(mocks.lookupEq).toHaveBeenNthCalledWith(2, 'user_id', 'A')
+    expect(mocks.remove).toHaveBeenCalledWith(['A/retry-1.webp', 'A/retry-2.webp'])
     await waitFor(() => expect(globalThis.fetch).toHaveBeenCalledWith('/api/ai-moderate', expect.anything()))
   })
 

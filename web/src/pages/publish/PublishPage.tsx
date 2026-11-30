@@ -927,6 +927,19 @@ function PublishForm({ userId, onBack, onSubmitSuccess, editPropertyId, draftId,
             .eq('user_id', user.id)
             .maybeSingle()
           if (lookupError || !existing?.id) throw error
+          if (pendingImagePaths?.length) {
+            try {
+              const { error: cleanupError } = await supabase.storage.from('property_images').remove(pendingImagePaths)
+              if (cleanupError) throw cleanupError
+            } catch (cleanupError) {
+              logSafeEvent({
+                module: 'publish',
+                action: 'cleanup_duplicate_property_images',
+                level: 'warn',
+                code: sanitizeErrorReason(cleanupError),
+              })
+            }
+          }
           savedPropertyId = existing.id
         } else if (data) savedPropertyId = data.id;
       }
