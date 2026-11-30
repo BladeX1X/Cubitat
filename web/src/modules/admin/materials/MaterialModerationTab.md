@@ -10,3 +10,7 @@ Las fotos se muestran en miniaturas que pueden abrirse individualmente. Una
 publicación sin fotos y una falla al firmarlas tienen mensajes distintos. La
 decisión (aprobar, rechazar o pausar) sigue usando la RPC
 `moderate_material_listing`.
+
+Rechazar o pausar abre `../components/ModerationReasonDialog.md`: el motivo se
+valida con cinco caracteres no blancos como mínimo, se limita a 500 caracteres
+y solo se envía al confirmar. Cancelar o cerrar no ejecuta la decisión.
