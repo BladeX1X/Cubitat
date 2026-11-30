@@ -92,3 +92,7 @@ campo de precio ni moneda en el modelo actual.
 Después de enviar o editar, el botón de éxito «Volver a mis perfiles» usa un
 destino separado del botón de salida del formulario: siempre abre Mis servicios,
 incluso cuando la entrada vino de «Publicar gratis».
+
+## Edición y envío offline — implementación local — 2026-11-30
+
+Mis servicios guarda en IndexedDB una copia por usuario de perfiles propios para abrirlos sin conexión. Al editar, los cambios y archivos seleccionados se conservan en una entrada local aparte del borrador de altas; Mis servicios indica cuáles tienen cambios pendientes y permite continuar la edición. El envío se reintenta al recuperar conexión mientras el formulario sigue abierto o al reanudar la edición después. La interfaz solo muestra éxito tras respuesta del servidor. El caché de datos propios se elimina al cerrar sesión; no se cachean respuestas REST en el service worker. Implementación local, sin despliegue.

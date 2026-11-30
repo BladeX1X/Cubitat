@@ -13,7 +13,7 @@ import {
 import { AccountLayout } from '../account/AccountLayout'
 import { useSEO } from '../../shared/hooks/useSEO'
 import { listPublicationDrafts } from '../publish/draftStorage'
-import { readCompleteDraft, removeCompleteDraft } from '../publish/completeDraftStorage'
+import { readCompleteDraft, readOwnedPropertySnapshot, removeCompleteDraft, saveOwnedPropertySnapshot } from '../publish/completeDraftStorage'
 import { getPropertyStatusConfig, type PropertyStatus } from '../../modules/properties/propertyStatus'
 import { PropertyVisibilityActions } from './PropertyVisibilityActions'
 import { hideOwnProperty, restoreOwnProperty } from './visibilityRepository'
@@ -331,6 +331,8 @@ export function MyPropertiesPage({
   const [statusFilter, setStatusFilter] = useState<PropertyStatusFilter>('all')
   const privatePreviewRows = useRef<Property[]>([])
   const [loading, setLoading] = useState(true)
+  const [showingOfflineCopy, setShowingOfflineCopy] = useState(false)
+  const [ownedListingsUnavailable, setOwnedListingsUnavailable] = useState(false)
   const [visibilityLoadingId, setVisibilityLoadingId] = useState<string | null>(null)
   const [visibilityMessage, setVisibilityMessage] = useState<{
     type: 'success' | 'error'
@@ -346,28 +348,35 @@ export function MyPropertiesPage({
     async function load() {
       setLoading(true)
       setProperties([])
+      setShowingOfflineCopy(false)
+      setOwnedListingsUnavailable(false)
       try {
-        const {
-          data: { user },
-        } = await supabase.auth.getUser()
-
         if (!active) return
-        if (!user || user.id !== userId) return
-
-        const { data, error } = await supabase
-          .from('properties')
-          .select('id,title,location,price_usd,price_currency,cover_image,status,moderation_message,created_at,user_id,view_count')
-          .eq('user_id', user.id)
-          .order('created_at', { ascending: false })
 
         let finalProperties: Property[] = []
-        if (!error && data) {
-          finalProperties = await createOwnedPropertyCoverPreviews(data as Property[], user.id)
+        try {
+          const { data, error } = await supabase
+            .from('properties')
+            .select('id,title,location,price_usd,price_currency,cover_image,status,moderation_message,created_at,user_id,view_count')
+            .eq('user_id', userId)
+            .order('created_at', { ascending: false })
+          if (error) throw error
+          const ownedProperties = (data ?? []) as Property[]
+          void saveOwnedPropertySnapshot(userId, ownedProperties as Array<Record<string, unknown>>).catch(() => {})
+          finalProperties = await createOwnedPropertyCoverPreviews(ownedProperties, userId)
           if (!active) {
             revokePrivateImagePreviewUrls(finalProperties)
             return
           }
           privatePreviewRows.current = finalProperties
+        } catch {
+          const cached = await readOwnedPropertySnapshot(userId).catch(() => null)
+          if (cached) {
+            finalProperties = cached as Property[]
+            if (active) setShowingOfflineCopy(true)
+          } else if (active) {
+            setOwnedListingsUnavailable(true)
+          }
         }
 
         // Listar todos los borradores guardados localmente para esta cuenta.
@@ -410,7 +419,7 @@ export function MyPropertiesPage({
               status: 'local_draft',
               moderation_message: null,
               created_at: new Date().toISOString(),
-              user_id: user.id,
+              user_id: userId,
             })
           }
           finalProperties = [...localDraftProperties, ...finalProperties]
@@ -533,6 +542,7 @@ export function MyPropertiesPage({
       onNavigateMyMaterials={onNavigateMyMaterials}
       onNavigateAgentDashboard={onNavigateAgentDashboard}
     >
+      {showingOfflineCopy && <p role="status" className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Mostrando la copia guardada en este dispositivo. Puede no incluir cambios recientes.</p>}
       <section className="relative overflow-hidden rounded-md bg-gradient-to-r from-[#155b55] to-[#007565] px-7 py-8 text-white shadow-sm">
         <p className="text-xs font-black uppercase tracking-[0.22em] text-white/60">
           Publicaciones
@@ -614,10 +624,14 @@ export function MyPropertiesPage({
             </div>
           )}
 
+          {ownedListingsUnavailable && properties.length === 0 && (
+            <p role="alert" className="mb-5 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">No hay una copia local de tus propiedades. Conéctate para cargarlas antes de editarlas.</p>
+          )}
+
           {/* States */}
           {loading ? (
             <LoadingSpinner />
-          ) : properties.length === 0 ? (
+          ) : ownedListingsUnavailable && properties.length === 0 ? null : properties.length === 0 ? (
             <MyPropertiesEmptyState onPublish={() => onNewProperty()} />
           ) : visibleProperties.length === 0 ? (
             <div className="rounded-xl border border-dashed border-neutral-200 px-6 py-12 text-center">

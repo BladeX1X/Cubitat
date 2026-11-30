@@ -10,7 +10,7 @@ import { MultiPhotoUploadField } from '../../shared/ui/MultiPhotoUploadField'
 import { PublicationFormShell } from '../publish/PublicationFormShell'
 import { PublicationLocationField } from '../publish/PublicationLocationField'
 import { PublicationStepLayout, type PublicationStep } from '../publish/PublicationStepLayout'
-import { readMarketplaceDraft, removeMarketplaceDraft, saveMarketplaceDraft } from '../publish/marketplaceDraftStorage'
+import { readMarketplaceDraft, readOwnedMarketplaceSnapshot, removeMarketplaceDraft, removeOwnedMarketplaceSnapshot, saveMarketplaceDraft, saveOwnedMarketplaceSnapshot } from '../publish/marketplaceDraftStorage'
 
 type MaterialListingSubmissionPageProps = {
   onBack: () => void
@@ -60,18 +60,21 @@ export function MaterialListingSubmissionPage({ onBack, onSubmitted, onRequireLo
   const [unavailablePhotoPreviews, setUnavailablePhotoPreviews] = useState(0)
   const [removedPhotoPaths, setRemovedPhotoPaths] = useState<string[]>([])
   const [savedListingId, setSavedListingId] = useState<string | null>(null)
-  const [newListingToken] = useState(() => crypto.randomUUID().replaceAll('-', ''))
+  const [newListingToken, setNewListingToken] = useState(() => crypto.randomUUID().replaceAll('-', ''))
   const [pendingCreateSlug, setPendingCreateSlug] = useState<string | null>(null)
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
   const [compressingPhotos, setCompressingPhotos] = useState(false)
   const [submitted, setSubmitted] = useState(false)
+  const [submitWhenOnline, setSubmitWhenOnline] = useState(false)
   const [loadingExisting, setLoadingExisting] = useState(Boolean(listingId))
   const [step, setStep] = useState(1)
   const [activeDraftId] = useState(() => draftId ?? crypto.randomUUID())
   const [draftReady, setDraftReady] = useState(!draftId || Boolean(listingId))
   const [draftMessage, setDraftMessage] = useState('')
   const formRef = useRef<HTMLFormElement>(null)
+  const queuedSubmitRef = useRef<() => Promise<void>>(async () => {})
+  const retryAttemptedRef = useRef(false)
   const currencyOptions: MaterialCurrency[] = [...MATERIAL_PUBLICATION_CURRENCIES]
   if (currency !== 'USD' && currency !== 'CUP') currencyOptions.push(currency)
 
@@ -114,6 +117,9 @@ export function MaterialListingSubmissionPage({ onBack, onSubmitted, onRequireLo
       setPhotoPaths(Array.isArray(value.photoPaths) ? value.photoPaths as string[] : [])
       setPhotoPreviews(Array.isArray(value.photoPreviews) ? value.photoPreviews as Array<{ path: string; url: string }> : [])
       setPhotoFiles(draft.photos)
+      if (typeof value.newListingToken === 'string') setNewListingToken(value.newListingToken)
+      setSubmitWhenOnline(draft.submitWhenOnline === true)
+      if (draft.submitWhenOnline) setDraftMessage('Envío pendiente. Se mandará cuando vuelva la conexión.')
       setStep(typeof value.step === 'number' ? Math.min(materialPublicationSteps.length, Math.max(1, value.step)) : 1)
     }).catch(() => { if (active) setError('No se pudo recuperar el borrador. Puedes reintentarlo desde Mis materiales.') })
       .finally(() => { if (active) setDraftReady(true) })
@@ -123,7 +129,15 @@ export function MaterialListingSubmissionPage({ onBack, onSubmitted, onRequireLo
   useEffect(() => {
     if (!listingId) return
     let active = true
-    void fetchMyMaterialListings().then(async (listings) => {
+    void (async () => {
+      let listings
+      try {
+        listings = await fetchMyMaterialListings()
+        void saveOwnedMarketplaceSnapshot('material', userId, listings).catch(() => {})
+      } catch {
+        listings = await readOwnedMarketplaceSnapshot<Awaited<ReturnType<typeof fetchMyMaterialListings>>[number]>('material', userId)
+        if (!listings) throw new Error('offline_owner_snapshot_missing')
+      }
       if (!active) return
       const listing = listings.find((item) => item.id === listingId)
       if (!listing) { setError('No se encontró un anuncio editable.'); return }
@@ -143,10 +157,43 @@ export function MaterialListingSubmissionPage({ onBack, onSubmitted, onRequireLo
       setPhotoPaths(listing.photoPaths)
       setPhotoPreviews(previewResult.photos)
       setUnavailablePhotoPreviews(previewResult.unavailableCount)
-    }).catch(() => { if (active) setError('No se pudo cargar el anuncio para editar.') })
+      const editDraft = await readMarketplaceDraft<Record<string, unknown>>('material', userId, `edit:${listingId}`)
+      if (editDraft) {
+        const value = editDraft.value
+        setTitle(typeof value.title === 'string' ? value.title : listing.title)
+        setCategory(typeof value.category === 'string' ? value.category as MaterialCategory : listing.category)
+        setDescription(typeof value.description === 'string' ? value.description : listing.description)
+        setProvince(typeof value.province === 'string' ? value.province : listing.province)
+        setMunicipality(typeof value.municipality === 'string' ? value.municipality : listing.municipality ?? '')
+        setCoordinates(value.coordinates && typeof value.coordinates === 'object' ? value.coordinates as { latitude: number; longitude: number } : listing.coordinates ?? null)
+        setPrice(typeof value.price === 'string' ? value.price : listing.price == null ? '' : String(listing.price))
+        setCurrency(typeof value.currency === 'string' ? value.currency as MaterialCurrency : listing.currency)
+        setAvailability(typeof value.availability === 'string' ? value.availability as MaterialListing['availability'] : listing.availability)
+        setPhone(typeof value.phone === 'string' ? value.phone : listing.phone || '')
+        setWhatsapp(typeof value.whatsapp === 'string' ? value.whatsapp : listing.whatsapp || '')
+        setPhotoPaths(Array.isArray(value.photoPaths) ? value.photoPaths as string[] : listing.photoPaths)
+        setPhotoPreviews(Array.isArray(value.photoPreviews) ? value.photoPreviews as Array<{ path: string; url: string }> : previewResult.photos)
+        setPhotoFiles(editDraft.photos)
+        setSubmitWhenOnline(editDraft.submitWhenOnline === true)
+        if (editDraft.submitWhenOnline) setDraftMessage('Cambios pendientes. Se enviarán cuando vuelva la conexión.')
+        setStep(typeof value.step === 'number' ? Math.min(materialPublicationSteps.length, Math.max(1, value.step)) : 1)
+      }
+    })().catch(() => { if (active) setError('No se pudo cargar el anuncio para editar, tampoco hay una copia offline de este anuncio.') })
       .finally(() => { if (active) setLoadingExisting(false) })
     return () => { active = false }
-  }, [listingId])
+  }, [listingId, userId])
+
+  useEffect(() => {
+    if (!listingId || loadingExisting) return
+    const timer = window.setTimeout(() => {
+      void saveMarketplaceDraft({
+        kind: 'material', userId, id: `edit:${listingId}`, targetId: listingId,
+        updatedAt: new Date().toISOString(), photos: photoFiles, submitWhenOnline,
+        value: { title, category, description, province, municipality, coordinates, price, currency, availability, phone, whatsapp, photoPaths, photoPreviews, removedPhotoPaths, step, newListingToken },
+      }).catch(() => setDraftMessage('No se pudieron guardar los cambios offline en este dispositivo.'))
+    }, 200)
+    return () => window.clearTimeout(timer)
+  }, [listingId, loadingExisting, userId, photoFiles, submitWhenOnline, title, category, description, province, municipality, coordinates, price, currency, availability, phone, whatsapp, photoPaths, photoPreviews, removedPhotoPaths, step, newListingToken])
 
   async function handlePhotoSelection(files: File[]) {
     const validation = validateMaterialPhotoFiles(files, photoPaths.length + photoFiles.length)
@@ -193,6 +240,16 @@ export function MaterialListingSubmissionPage({ onBack, onSubmitted, onRequireLo
     }
     if (parsedPrice !== null && (!Number.isFinite(parsedPrice) || parsedPrice < 0)) {
       setError('Escribe un precio válido o déjalo vacío para indicar “Consultar precio”.')
+      return
+    }
+    if (!navigator.onLine) {
+      try {
+        await saveMarketplaceDraft({ kind: 'material', userId, id: listingId ? `edit:${listingId}` : activeDraftId, targetId: listingId, updatedAt: new Date().toISOString(), photos: photoFiles, submitWhenOnline: true, value: { title, category, description, province, municipality, coordinates, price, currency, availability, phone, whatsapp, photoPaths, photoPreviews, removedPhotoPaths, step, newListingToken } })
+        setSubmitWhenOnline(true)
+        setDraftMessage('Guardado en este dispositivo. Se enviará cuando vuelva la conexión.')
+      } catch {
+        setError('No se pudo guardar el envío pendiente en este dispositivo. No cierres esta página e inténtalo de nuevo.')
+      }
       return
     }
     setSaving(true)
@@ -246,9 +303,12 @@ export function MaterialListingSubmissionPage({ onBack, onSubmitted, onRequireLo
       setPhotoPaths((previous) => Array.from(new Set([...previous, ...uploadedPaths])))
       setRemovedPhotoPaths([])
       setPhotoFiles([])
-      if (!listingId) await removeMarketplaceDraft('material', userId, activeDraftId)
+      await removeMarketplaceDraft('material', userId, listingId ? `edit:${listingId}` : activeDraftId)
+      if (listingId) await removeOwnedMarketplaceSnapshot('material', userId)
       setSubmitted(true)
+      setSubmitWhenOnline(false)
     } catch (submitError) {
+      if (submitWhenOnline) setDraftMessage('El envío sigue pendiente. Intentaremos de nuevo al recuperar la conexión.')
       if (submitError instanceof Error && submitError.message === 'AUTH_REQUIRED') onRequireLogin()
       else if (submitError instanceof Error && submitError.message === 'MATERIAL_PHOTO_TOO_MANY') setError(`Puedes adjuntar hasta ${MATERIAL_PHOTO_MAX_COUNT} fotos por anuncio.`)
       else if (submitError instanceof Error && submitError.message === 'MATERIAL_PHOTO_INVALID_TYPE') setError('Usa archivos WebP, JPEG o PNG.')
@@ -261,9 +321,32 @@ export function MaterialListingSubmissionPage({ onBack, onSubmitted, onRequireLo
     }
   }
 
+  useEffect(() => {
+    queuedSubmitRef.current = async () => { await handleSubmit({ preventDefault() {} } as FormEvent<HTMLFormElement>) }
+  })
+
+  useEffect(() => {
+    if (!submitWhenOnline || !draftReady) return
+    const retry = () => {
+      if (!navigator.onLine) return
+      if (retryAttemptedRef.current) return
+      retryAttemptedRef.current = true
+      void queuedSubmitRef.current()
+    }
+    const resetAttempt = () => { retryAttemptedRef.current = false }
+    window.addEventListener('online', retry)
+    window.addEventListener('offline', resetAttempt)
+    if (navigator.onLine) retry()
+    return () => {
+      window.removeEventListener('online', retry)
+      window.removeEventListener('offline', resetAttempt)
+    }
+  }, [submitWhenOnline, draftReady])
+
   async function handleSaveDraft() {
     try {
-      await saveMarketplaceDraft({ kind: 'material', userId, id: activeDraftId, updatedAt: new Date().toISOString(), photos: photoFiles, value: { title, category, description, province, municipality, coordinates, price, currency, availability, phone, whatsapp, photoPaths, photoPreviews, step } })
+      await saveMarketplaceDraft({ kind: 'material', userId, id: activeDraftId, updatedAt: new Date().toISOString(), photos: photoFiles, submitWhenOnline: false, value: { title, category, description, province, municipality, coordinates, price, currency, availability, phone, whatsapp, photoPaths, photoPreviews, step, newListingToken } })
+      setSubmitWhenOnline(false)
       setDraftMessage('Borrador guardado en este dispositivo.')
     } catch {
       setDraftMessage('No se pudo guardar el borrador. Comprueba el espacio disponible en este dispositivo.')
@@ -283,6 +366,7 @@ export function MaterialListingSubmissionPage({ onBack, onSubmitted, onRequireLo
           {!listingId && <div className="mt-5 flex flex-wrap items-center gap-3"><Button type="button" variant="outline" disabled={!draftReady || saving || compressingPhotos} onClick={() => void handleSaveDraft()}>Guardar borrador</Button><Button type="button" variant="outline" disabled={saving || compressingPhotos} onClick={handleExitWithoutSaving}>Salir sin guardar</Button>{draftMessage && <span role="status" className="text-sm text-neutral-600">{draftMessage}</span>}</div>}
           {loadingExisting || !draftReady ? <p role="status" className="mt-7 py-8 text-sm text-neutral-600">Cargando {draftId ? 'borrador' : 'anuncio'}…</p> : <form ref={formRef} noValidate className="mt-7" onSubmit={(event) => void handleSubmit(event)}>
             {error && <p role="alert" className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-800">{error}</p>}
+            {submitWhenOnline && <p role="status" className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{draftMessage || 'Cambios pendientes. Se enviarán cuando vuelva la conexión.'}</p>}
             <PublicationStepLayout steps={materialPublicationSteps} step={step} onNavigate={setStep} onBack={() => step === 1 ? listingId ? onBack() : handleExitWithoutSaving() : setStep((current) => current - 1)} onNext={nextStep} isLastStep={step === materialPublicationSteps.length} busy={saving || compressingPhotos} submitLabel={listingId ? 'Guardar y enviar a revisión' : 'Enviar a revisión'}>
             <div data-publication-step="1" hidden={step !== 1}>
             <label className="text-sm font-semibold">Nombre del producto<input value={title} onChange={(event) => setTitle(event.target.value)} required minLength={3} maxLength={140} className="mt-1 block min-h-11 w-full rounded-xl border border-neutral-300 px-3" /></label>

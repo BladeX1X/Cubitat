@@ -476,6 +476,19 @@ El sistema MUST manejar estados de anuncio de forma consistente entre resultados
 - WHEN el usuario elige reanudar un borrador desde Mis publicaciones o editar una propiedad
 - THEN MUST abrir directamente los datos guardados que corresponden a esa acción
 
+### Requirement: Cola local explícita de envíos nuevos
+Si la persona solicita enviar una publicación nueva sin conexión, la PWA MUST guardar los datos y las imágenes en el borrador local y marcarlo como pendiente. MUST distinguir ese estado de una publicación confirmada. Con la aplicación abierta, la PWA MUST reintentar cuando el navegador notifique que volvió la conexión; al reabrir el borrador, MUST conservar el estado pendiente y volver a intentarlo. Un error o una respuesta no confirmada MUST NOT borrar el borrador.
+
+#### Scenario: Solicitar envío sin conexión
+- GIVEN una sesión iniciada y el formulario de una publicación nueva
+- WHEN el usuario intenta enviarla sin conexión
+- THEN MUST conservar el formulario en IndexedDB y mostrar que el envío está pendiente
+- AND MUST NOT indicar que la publicación ya fue enviada a revisión
+- WHEN vuelve la conexión con la PWA abierta
+- THEN MUST reintentar el flujo de envío existente y retirar el estado pendiente solo después de confirmación
+
+La cola actual cubre altas y ediciones de vivienda, servicios y materiales. Los formularios guardan el envío pendiente en IndexedDB y reintentan al recuperar conexión mientras siguen abiertos; tras cerrar la aplicación, el usuario puede reanudar el borrador pendiente desde su área de publicaciones. Mis publicaciones conserva en el dispositivo una copia por cuenta para permitir abrir anuncios propios sin conexión; las copias se eliminan al cerrar sesión. No se cachean respuestas REST en el service worker ni se muestran los envíos como exitosos antes de la respuesta del servidor.
+
 ### Flujo por pasos para Servicios y Materiales — 2026-11-24
 
 - Servicio se captura en cuatro pasos: perfil, cobertura con coordenadas aproximadas, fotos y contacto/envío.

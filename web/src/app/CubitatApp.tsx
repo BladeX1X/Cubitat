@@ -19,6 +19,8 @@ import { SiteFooter } from '../components/layout/SiteFooter'
 import { PWAInstallPrompt } from '../components/layout/PWAInstallPrompt'
 import { clearCachedProperties, saveCachedProperties, getCachedProperties, saveSingleCachedProperty, getCachedProperty } from '../shared/lib/offlineCache'
 import { removeLegacyPublicationDraft } from '../pages/publish/draftStorage'
+import { removeOwnedPropertySnapshot } from '../pages/publish/completeDraftStorage'
+import { clearOwnedMarketplaceSnapshots } from '../pages/publish/marketplaceDraftStorage'
 import { logSafeEvent, sanitizeErrorReason } from '../shared/lib/logger'
 import { PHASE_FOUR_MAT_ENABLED, PHASE_FOUR_SVC_ENABLED, PHASE_FOUR_VAL_ENABLED, PHASE_TWO_ENABLED } from '../shared/config/features'
 import { AccountPage } from '../pages/account/AccountPage'
@@ -912,6 +914,7 @@ export function CubitatApp() {
   }
 
   async function handleSignOut() {
+    const signingOutUserId = user?.id
     try {
       await disablePushNotifications()
     } catch (error) {
@@ -924,6 +927,12 @@ export function CubitatApp() {
       })
     }
     await supabase.auth.signOut()
+    if (signingOutUserId) {
+      await Promise.all([
+        removeOwnedPropertySnapshot(signingOutUserId),
+        clearOwnedMarketplaceSnapshots(signingOutUserId),
+      ]).catch(error => logSafeEvent({ module: 'auth', action: 'clear_owned_offline_snapshots', level: 'warn', code: sanitizeErrorReason(error) }))
+    }
     await clearCachedProperties()
     removeLegacyPublicationDraft()
     navigateHome()

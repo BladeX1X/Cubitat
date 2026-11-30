@@ -22,3 +22,6 @@ de edición que los devuelva a moderación.
 
 Probar con dos cuentas distintas que cada una solo ve sus perfiles, además de
 estados pendientes/rechazados/pausados y rechazo seguro de un ID ajeno.
+# Acceso offline a perfiles propios — implementación local — 2026-11-30
+
+Mis servicios guarda en IndexedDB una copia por usuario después de una carga online y la usa si falla la conexión. Cada perfil conserva su acción de edición; los cambios pendientes aparecen identificados y se reanudan desde la ficha de edición. La copia propia se limpia al cerrar sesión. Implementación local, pendiente despliegue.

@@ -22,3 +22,6 @@ estado y permite editar los que no están archivados.
 `e2e/my-marketplace-listings.spec.ts` valida estados y política de edición con
 una API simulada, incluido un error inicial seguido de recuperación. La
 propiedad de datos y la persistencia deben verificarse aparte contra Supabase.
+# Acceso offline a anuncios propios — implementación local — 2026-11-30
+
+Mis materiales guarda en IndexedDB una copia por usuario después de una carga online y la usa si falla la conexión. Cada anuncio conserva su acción de edición; los cambios pendientes aparecen identificados y se reanudan desde la ficha de edición. La copia propia se limpia al cerrar sesión. Implementación local, pendiente despliegue.

@@ -200,6 +200,25 @@ describe('publication integrity', () => {
     }), 'property-1'))
   })
 
+  it('opens a previously cached owner edit when the property request fails offline', async () => {
+    const onBack = vi.fn()
+    mocks.getEditableProperty.mockRejectedValueOnce(new Error('offline'))
+    vi.mocked(readCompleteDraft).mockResolvedValue({
+      formData: { ...saved.formData, contactName: 'Edición offline', description: 'Cambios guardados antes de perder la conexión.' },
+      images: [],
+      step: 8,
+      existingAmenities: [],
+      edited: true,
+      submitWhenOnline: false,
+    })
+
+    render(<PublishPage userId="A" editPropertyId="property-1" onBack={onBack} onSubmitSuccess={vi.fn()} />)
+
+    expect(await screen.findByDisplayValue('Edición offline')).toBeInTheDocument()
+    expect(screen.getByText(/última copia guardada/i)).toBeInTheDocument()
+    expect(onBack).not.toHaveBeenCalled()
+  })
+
   it('offers a retry and recovers an existing photo when its first preview download fails', async () => {
     const ownerId = '11111111-1111-4111-8111-111111111111'
     const photoUrl = `${window.location.origin}/api/supabase/storage/v1/object/property_images/${ownerId}/22222222-2222-4222-8222-222222222222.webp`

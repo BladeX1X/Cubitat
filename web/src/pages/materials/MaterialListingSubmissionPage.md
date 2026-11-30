@@ -131,3 +131,7 @@ Materiales admite USD y CUP en el selector y persiste el código en el campo
 (CUP)». EUR y MIXED se conservan para compatibilidad y solo se vuelven a mostrar
 cuando el anuncio o borrador abierto ya usa ese código; no se convierten monedas
 ni se ofrecen como opciones para publicaciones nuevas.
+
+## Edición y envío offline — implementación local — 2026-11-30
+
+Mis materiales guarda en IndexedDB una copia por usuario de anuncios propios para abrirlos sin conexión. Al editar, los cambios y archivos seleccionados se conservan en una entrada local aparte del borrador de altas; Mis materiales muestra los pendientes y permite continuar la edición. El envío se reintenta al recuperar conexión mientras el formulario sigue abierto o al reanudar la edición después. La interfaz solo muestra éxito tras respuesta del servidor. El caché de anuncios propios se elimina al cerrar sesión; no se cachean respuestas REST en el service worker. Implementación local, sin despliegue.

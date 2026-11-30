@@ -89,3 +89,7 @@ El retest de Chromium se reforzó: la primera descarga de portada responde 503 y
 ## Borradores locales múltiples — 2026-11-27
 
 Mis publicaciones enumera todos los borradores locales de la cuenta. Cada tarjeta usa un ID propio, reabre su borrador específico y elimina solo ese borrador; las propiedades publicadas siguen usando sus acciones remotas habituales.
+
+## Acceso offline a publicaciones propias — implementación local — 2026-11-30
+
+La lista privada de propiedades se guarda por userId en IndexedDB después de cargarla online. Sin red, Mis publicaciones muestra esa copia y conserva las acciones de edición; si no hay copia local, indica que se requiere conexión en vez de fingir que la cuenta no tiene publicaciones. El formulario de edición usa su borrador completo local previamente guardado como base. La copia de la lista se elimina al cerrar sesión. No se cachean respuestas REST en el service worker. Implementación local; pendiente despliegue.

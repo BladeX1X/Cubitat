@@ -12,6 +12,9 @@ const serviceMocks = vi.hoisted(() => ({
   saveDraft: vi.fn(),
   readDraft: vi.fn(),
   removeDraft: vi.fn(),
+  readOwned: vi.fn(),
+  saveOwned: vi.fn(),
+  removeOwned: vi.fn(),
 }))
 
 vi.mock('../../modules/home-services/homeServiceRepository', () => ({
@@ -23,6 +26,9 @@ vi.mock('../publish/marketplaceDraftStorage', () => ({
   saveMarketplaceDraft: serviceMocks.saveDraft,
   readMarketplaceDraft: serviceMocks.readDraft,
   removeMarketplaceDraft: serviceMocks.removeDraft,
+  readOwnedMarketplaceSnapshot: serviceMocks.readOwned,
+  saveOwnedMarketplaceSnapshot: serviceMocks.saveOwned,
+  removeOwnedMarketplaceSnapshot: serviceMocks.removeOwned,
 }))
 
 vi.mock('../../modules/home-services/homeServicePhotos', () => ({
@@ -57,12 +63,22 @@ async function submitService() {
 }
 
 describe('ServiceProviderSubmissionPage', () => {
-  afterEach(() => vi.unstubAllGlobals())
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    Object.defineProperty(navigator, 'onLine', { configurable: true, value: true })
+  })
   beforeEach(() => {
     vi.clearAllMocks()
     serviceMocks.fetchMine.mockResolvedValue([])
+    serviceMocks.readDraft.mockResolvedValue(null)
+    serviceMocks.readOwned.mockResolvedValue(null)
+    serviceMocks.saveDraft.mockResolvedValue(undefined)
+    serviceMocks.removeDraft.mockResolvedValue(undefined)
+    serviceMocks.saveOwned.mockResolvedValue(undefined)
+    serviceMocks.removeOwned.mockResolvedValue(undefined)
     serviceMocks.compressPhoto.mockImplementation(async (file: File) => new File([file], file.name.replace(/\.[^.]+$/, '.webp'), { type: 'image/webp' }))
     serviceMocks.create.mockResolvedValue(undefined)
+    serviceMocks.update.mockResolvedValue(undefined)
     serviceMocks.uploadPhotos.mockResolvedValue(['owner/photo-1.webp', 'owner/photo-2.webp'])
     serviceMocks.removePhotos.mockResolvedValue(undefined)
   })
@@ -89,6 +105,62 @@ describe('ServiceProviderSubmissionPage', () => {
 
     expect(onSubmitted).toHaveBeenCalledOnce()
     expect(onBack).not.toHaveBeenCalled()
+  })
+
+  it('keeps a requested service submission locally while offline', async () => {
+    Object.defineProperty(navigator, 'onLine', { configurable: true, value: false })
+    render(<ServiceProviderSubmissionPage onBack={vi.fn()} onRequireLogin={vi.fn()} userId="owner-offline" />)
+    fireEvent.change(screen.getByLabelText('Nombre del profesional o negocio'), { target: { value: 'Servicio pendiente offline' } })
+    fireEvent.change(screen.getByLabelText('Provincia'), { target: { value: 'La Habana' } })
+    fireEvent.change(screen.getByLabelText('Descripción'), { target: { value: 'Servicio preparado sin conexión para validar la cola local.' } })
+    await submitService()
+
+    await waitFor(() => expect(serviceMocks.saveDraft).toHaveBeenCalledOnce())
+    expect(serviceMocks.saveDraft.mock.calls[0][0]).toMatchObject({ submitWhenOnline: true, userId: 'owner-offline' })
+    expect(serviceMocks.saveDraft.mock.calls[0][0].value.displayName).toBe('Servicio pendiente offline')
+    expect(serviceMocks.create).not.toHaveBeenCalled()
+    expect(screen.getAllByText(/Se enviará cuando vuelva la conexión/).length).toBeGreaterThan(0)
+  })
+
+  it('automatically sends a queued new service when the connection returns', async () => {
+    Object.defineProperty(navigator, 'onLine', { configurable: true, value: false })
+    render(<ServiceProviderSubmissionPage onBack={vi.fn()} onRequireLogin={vi.fn()} userId="owner-reconnect" />)
+    fireEvent.change(screen.getByLabelText('Nombre del profesional o negocio'), { target: { value: 'Servicio recuperado al volver online' } })
+    fireEvent.change(screen.getByLabelText('Provincia'), { target: { value: 'La Habana' } })
+    fireEvent.change(screen.getByLabelText('Descripción'), { target: { value: 'Servicio de prueba que se sincroniza al recuperar la conexión.' } })
+    await submitService()
+    await screen.findAllByText(/Se enviará cuando vuelva la conexión/)
+
+    Object.defineProperty(navigator, 'onLine', { configurable: true, value: true })
+    fireEvent(window, new Event('online'))
+
+    expect(await screen.findByText('Perfil enviado a revisión')).toBeInTheDocument()
+    expect(serviceMocks.create).toHaveBeenCalledOnce()
+    expect(serviceMocks.removeDraft).toHaveBeenCalledOnce()
+  })
+
+  it('opens an owned service from its offline snapshot and syncs the pending edit', async () => {
+    Object.defineProperty(navigator, 'onLine', { configurable: true, value: false })
+    serviceMocks.fetchMine.mockRejectedValue(new Error('offline'))
+    serviceMocks.readOwned.mockResolvedValue([{
+      id: 'profile-offline', displayName: 'Nombre del servidor', category: 'plomeria',
+      description: 'Descripción guardada previamente para abrir el perfil sin conexión.',
+      province: 'La Habana', municipalities: ['Playa'], coordinates: null,
+      phone: null, whatsapp: null, galleryReferences: [], galleryUrls: [], status: 'pending_review',
+    }])
+    serviceMocks.readDraft.mockResolvedValue({
+      kind: 'service', userId: 'owner-offline-edit', id: 'edit:profile-offline', targetId: 'profile-offline',
+      updatedAt: '2026-11-30T12:00:00.000Z', photos: [], submitWhenOnline: true,
+      value: { displayName: 'Nombre editado sin conexión', category: 'plomeria', description: 'Descripción editada y pendiente de enviar al recuperar la red.', province: 'La Habana', municipality: 'Playa', municipalities: '', coordinates: null, phone: '', whatsapp: '', galleryReferences: [], galleryUrls: [], step: 1, newProviderId: 'profile-offline' },
+    })
+
+    render(<ServiceProviderSubmissionPage onBack={vi.fn()} onRequireLogin={vi.fn()} userId="owner-offline-edit" profileId="profile-offline" />)
+    await waitFor(() => expect(screen.getByLabelText('Nombre del profesional o negocio')).toHaveValue('Nombre editado sin conexión'))
+    expect(screen.getByText(/Cambios pendientes/)).toBeInTheDocument()
+
+    Object.defineProperty(navigator, 'onLine', { configurable: true, value: true })
+    fireEvent(window, new Event('online'))
+    await waitFor(() => expect(serviceMocks.update).toHaveBeenCalledWith('profile-offline', expect.objectContaining({ displayName: 'Nombre editado sin conexión' })))
   })
 
   it('saves independent local drafts and keeps the last saved version when exiting', async () => {

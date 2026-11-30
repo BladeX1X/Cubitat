@@ -6,27 +6,42 @@ export type MarketplaceDraft<T = Record<string, unknown>> = {
   updatedAt: string
   value: T
   photos: File[]
+  /** The user explicitly requested submission while offline. */
+  submitWhenOnline?: boolean
+  targetId?: string
+}
+
+export type MarketplaceOwnedSnapshot = {
+  kind: MarketplaceDraftKind
+  userId: string
+  updatedAt: string
+  listings: unknown[]
 }
 
 const DATABASE = 'cubitat-marketplace-drafts'
 const STORE = 'drafts'
+const OWNER_STORE = 'owned-listings'
 const makeKey = (kind: MarketplaceDraftKind, userId: string, id: string) => JSON.stringify([kind, userId, id])
 
 function openDatabase(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open(DATABASE, 1)
-    request.onupgradeneeded = () => request.result.createObjectStore(STORE)
+    const request = indexedDB.open(DATABASE, 2)
+    request.onupgradeneeded = () => {
+      const db = request.result
+      if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE)
+      if (!db.objectStoreNames.contains(OWNER_STORE)) db.createObjectStore(OWNER_STORE)
+    }
     request.onsuccess = () => resolve(request.result)
     request.onerror = () => reject(request.error)
     request.onblocked = () => reject(new Error('marketplace_draft_storage_blocked'))
   })
 }
 
-async function withStore<T>(mode: IDBTransactionMode, action: (store: IDBObjectStore) => IDBRequest<T>): Promise<T> {
+async function withStore<T>(mode: IDBTransactionMode, action: (store: IDBObjectStore) => IDBRequest<T>, storeName = STORE): Promise<T> {
   const db = await openDatabase()
   return new Promise((resolve, reject) => {
-    const transaction = db.transaction(STORE, mode)
-    const request = action(transaction.objectStore(STORE))
+    const transaction = db.transaction(storeName, mode)
+    const request = action(transaction.objectStore(storeName))
     transaction.oncomplete = () => { db.close(); resolve(request.result) }
     transaction.onerror = transaction.onabort = () => { db.close(); reject(transaction.error ?? request.error) }
   })
@@ -42,9 +57,39 @@ export async function readMarketplaceDraft<T>(kind: MarketplaceDraftKind, userId
 
 export async function listMarketplaceDrafts(kind: MarketplaceDraftKind, userId: string): Promise<MarketplaceDraft[]> {
   const drafts = await withStore('readonly', store => store.getAll()) as MarketplaceDraft[]
-  return drafts.filter(draft => draft.kind === kind && draft.userId === userId).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+  return drafts.filter(draft => draft.kind === kind && draft.userId === userId && !draft.targetId).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+}
+
+export async function listMarketplaceEditDrafts(kind: MarketplaceDraftKind, userId: string): Promise<MarketplaceDraft[]> {
+  const drafts = await withStore('readonly', store => store.getAll()) as MarketplaceDraft[]
+  return drafts.filter(draft => draft.kind === kind && draft.userId === userId && Boolean(draft.targetId))
 }
 
 export async function removeMarketplaceDraft(kind: MarketplaceDraftKind, userId: string, id: string): Promise<void> {
   await withStore('readwrite', store => store.delete(makeKey(kind, userId, id)))
+}
+
+const ownerSnapshotKey = (kind: MarketplaceDraftKind, userId: string) => JSON.stringify([kind, userId])
+
+/** Keeps only the authenticated owner's editable listing data on this device. */
+export async function saveOwnedMarketplaceSnapshot<T>(kind: MarketplaceDraftKind, userId: string, listings: T[]): Promise<void> {
+  const snapshot: MarketplaceOwnedSnapshot = { kind, userId, listings, updatedAt: new Date().toISOString() }
+  await withStore('readwrite', store => store.put(snapshot, ownerSnapshotKey(kind, userId)), OWNER_STORE)
+}
+
+export async function readOwnedMarketplaceSnapshot<T>(kind: MarketplaceDraftKind, userId: string): Promise<T[] | null> {
+  const snapshot = await withStore('readonly', store => store.get(ownerSnapshotKey(kind, userId)), OWNER_STORE) as MarketplaceOwnedSnapshot | undefined
+  if (!snapshot || snapshot.kind !== kind || snapshot.userId !== userId || !Array.isArray(snapshot.listings)) return null
+  return snapshot.listings as T[]
+}
+
+export async function removeOwnedMarketplaceSnapshot(kind: MarketplaceDraftKind, userId: string): Promise<void> {
+  await withStore('readwrite', store => store.delete(ownerSnapshotKey(kind, userId)), OWNER_STORE)
+}
+
+export async function clearOwnedMarketplaceSnapshots(userId: string): Promise<void> {
+  await Promise.all([
+    removeOwnedMarketplaceSnapshot('service', userId),
+    removeOwnedMarketplaceSnapshot('material', userId),
+  ])
 }
