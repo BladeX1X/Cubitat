@@ -5,6 +5,7 @@ import { useSEO } from '../../shared/hooks/useSEO'
 import { PROPERTY_IMAGE_RULES, validateImageFile } from '../../shared/lib/imageSecurity'
 import { compressPublicationImage } from './compressPublicationImage'
 import { usePublicationDraft } from './usePublicationDraft'
+import { readCompleteDraft } from './completeDraftStorage'
 import { uploadPropertyImage } from './uploadPropertyImage'
 import { uploadPublicationImages } from './uploadPublicationImages'
 import { editablePropertyAddress, publicPropertyLocation } from '../../shared/lib/propertyLocation'
@@ -298,12 +299,17 @@ function PublishForm({ userId, onBack, onSubmitSuccess, editPropertyId, draftId,
   const [imagePreviewErrors, setImagePreviewErrors] = useState<Record<string, boolean>>({})
   const [imagePreviewRetryKey, setImagePreviewRetryKey] = useState(0)
   const [existingAmenities, setExistingAmenities] = useState<string[]>([])
+  const [submissionId, setSubmissionId] = useState<string>(() => crypto.randomUUID())
   const [isCompressing, setIsCompressing] = useState(false)
   const [submitted, setSubmitted] = useState(false)
+  const [submitWhenOnline, setSubmitWhenOnline] = useState(false)
   const [editLoading, setEditLoading] = useState(isEditMode)
   const [aiStatusMessage, setAiStatusMessage] = useState<string | null>(null)
+  const [offlineEditNotice, setOfflineEditNotice] = useState('')
   const imageCompressionInProgress = useRef(false)
   const imagePreviewRequests = useRef(new Map<string, Promise<{ previewUrl: string; size: number } | null>>())
+  const queuedSubmitRef = useRef<() => Promise<void>>(async () => {})
+  const retryAttemptedRef = useRef(false)
 
   const [showSaveFeedback, setShowSaveFeedback] = useState<boolean>(false)
   const active = useRef(true)
@@ -320,9 +326,11 @@ function PublishForm({ userId, onBack, onSubmitSuccess, editPropertyId, draftId,
       previewRequests.clear()
     }
   }, [])
-  const draftValue = useMemo(() => ({ formData: { ...formData }, images, step, existingAmenities, edited: hasUserChanges }), [formData, images, step, existingAmenities, hasUserChanges])
+  const draftValue = useMemo(() => ({ formData: { ...formData }, images, step, existingAmenities, submissionId, edited: hasUserChanges, submitWhenOnline }), [formData, images, step, existingAmenities, submissionId, hasUserChanges, submitWhenOnline])
   const draft = usePublicationDraft(userId, editPropertyId, editLoading, draftValue, saved => {
     setStep(Math.max(1, Math.min(publishStepLabels.length, saved.step)))
+    if (saved.submissionId && /^[0-9a-f-]{36}$/i.test(saved.submissionId)) setSubmissionId(saved.submissionId)
+    setSubmitWhenOnline(saved.submitWhenOnline === true)
     if (isEditMode && saved.edited === false) {
       // A baseline snapshot must never overwrite freshly loaded server data.
       setHasUserChanges(false)
@@ -522,6 +530,19 @@ function PublishForm({ userId, onBack, onSubmitSuccess, editPropertyId, draftId,
           }
         }
       } catch (err) {
+        const offlineDraft = await readCompleteDraft(userId, propertyId).catch(() => null)
+        if (!cancelled && offlineDraft) {
+          setFormData(previous => ({ ...previous, ...offlineDraft.formData } as PublishFormData))
+          setImages(offlineDraft.images)
+          setExistingAmenities(offlineDraft.existingAmenities)
+          setHasUserChanges(offlineDraft.edited === true)
+          setStep(Math.max(1, Math.min(publishStepLabels.length, offlineDraft.step)))
+          setSubmitWhenOnline(offlineDraft.submitWhenOnline === true)
+          setOfflineEditNotice('Sin conexión: se abrió la última copia guardada de esta propiedad.')
+          logSafeEvent({ module: 'publish', action: 'restore_offline_property_edit', level: 'warn', code: sanitizeErrorReason(err) })
+          return
+        }
+        if (cancelled) return
         logSafeEvent({
           module: 'publish',
           action: 'load_edit_property',
@@ -740,6 +761,12 @@ function PublishForm({ userId, onBack, onSubmitSuccess, editPropertyId, draftId,
   async function handleSubmit(e?: React.FormEvent) {
     if (e) e.preventDefault()
 
+    if (!navigator.onLine) {
+      setSubmitWhenOnline(true)
+      setAiStatusMessage('Anuncio guardado en este dispositivo. Se enviará cuando vuelva la conexión.')
+      return
+    }
+
     let user: { id: string } | null = null
     try {
       const { data, error } = await supabase.auth.getUser()
@@ -886,11 +913,22 @@ function PublishForm({ userId, onBack, onSubmitSuccess, editPropertyId, draftId,
       } else {
         const { data, error } = await supabase
           .from('properties')
-          .insert({ ...propertyPayload, user_id: user.id })
+          .insert({ ...propertyPayload, id: submissionId, user_id: user.id })
           .select('id')
           .single()
-        if (error) throw error;
-        if (data) savedPropertyId = data.id;
+        if (error) {
+          if (typeof error !== 'object' || error === null || !('code' in error) || error.code !== '23505') throw error
+          // If the server committed but the response was lost, the stable draft ID
+          // lets a retry recognize its own row instead of creating a duplicate.
+          const { data: existing, error: lookupError } = await supabase
+            .from('properties')
+            .select('id')
+            .eq('id', submissionId)
+            .eq('user_id', user.id)
+            .maybeSingle()
+          if (lookupError || !existing?.id) throw error
+          savedPropertyId = existing.id
+        } else if (data) savedPropertyId = data.id;
       }
       // Keep the new objects once the database row references them.
       pendingImagePaths = null
@@ -958,6 +996,7 @@ function PublishForm({ userId, onBack, onSubmitSuccess, editPropertyId, draftId,
       }
       
       setSubmitted(true)
+      setSubmitWhenOnline(false)
       await draft.discard().catch(error => {
         logSafeEvent({ module: 'publish', action: 'remove_published_draft', level: 'warn', code: sanitizeErrorReason(error) })
       })
@@ -990,15 +1029,41 @@ function PublishForm({ userId, onBack, onSubmitSuccess, editPropertyId, draftId,
       })
       const safeUploadError = error instanceof Error
         && error.message === 'No se subieron todas las fotos. Tus datos y fotos se conservan para reintentar.'
-      alert(safeUploadError
-        ? error.message
-        : permissionError || databasePermissionError
-          ? 'No se pudo guardar porque esta cuenta no tiene permiso para editar la publicación. Confirma que estás en la cuenta que la publicó. Tus datos y fotos se conservaron para reintentar.'
-          : 'No se pudo guardar la propiedad. Comprueba tu conexión e inténtalo de nuevo.')
+      if (retryAttemptedRef.current && submitWhenOnline) {
+        setOfflineEditNotice('El envío sigue pendiente. Intentaremos de nuevo al recuperar la conexión.')
+      } else {
+        alert(safeUploadError
+          ? error.message
+          : permissionError || databasePermissionError
+            ? 'No se pudo guardar porque esta cuenta no tiene permiso para editar la publicación. Confirma que estás en la cuenta que la publicó. Tus datos y fotos se conservaron para reintentar.'
+            : 'No se pudo guardar la propiedad. Comprueba tu conexión e inténtalo de nuevo.')
+      }
     } finally {
       setIsSubmitting(false)
     }
   }
+
+  useEffect(() => {
+    queuedSubmitRef.current = async () => { await handleSubmit() }
+  })
+
+  useEffect(() => {
+    if (!submitWhenOnline || !draft.ready) return
+    const retry = () => {
+      if (!navigator.onLine) return
+      if (retryAttemptedRef.current) return
+      retryAttemptedRef.current = true
+      void queuedSubmitRef.current()
+    }
+    const resetAttempt = () => { retryAttemptedRef.current = false }
+    window.addEventListener('online', retry)
+    window.addEventListener('offline', resetAttempt)
+    if (navigator.onLine) retry()
+    return () => {
+      window.removeEventListener('online', retry)
+      window.removeEventListener('offline', resetAttempt)
+    }
+  }, [submitWhenOnline, draft.ready])
 
   function nextStep() {
     setStep((s) => s + 1)
@@ -1063,6 +1128,7 @@ function PublishForm({ userId, onBack, onSubmitSuccess, editPropertyId, draftId,
       <div className="publish-container max-w-7xl mx-auto px-4">
         <div className="publish-main-card">
           {draft.error && <p role="alert" className="p-4 text-sm text-red-700">{draft.error}</p>}
+          {offlineEditNotice && <p role="status" className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{offlineEditNotice}</p>}
           {editLoading || !draft.ready ? (
             <div className="flex flex-col items-center justify-center py-20 text-center space-y-3">
               {draft.error ? (
@@ -1081,6 +1147,7 @@ function PublishForm({ userId, onBack, onSubmitSuccess, editPropertyId, draftId,
             <PublishSuccessCard />
           ) : (
             <>
+            {submitWhenOnline && <p role="status" className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Envío pendiente. Se mandará cuando vuelva la conexión.</p>}
             <div className="publish-progress-summary" aria-label="Progreso de publicación">
               <div>
                 <span>Paso {step} de {publishStepLabels.length}</span>

@@ -6,12 +6,23 @@ export type CompletePublicationDraft = {
   images: DraftImage[]
   step: number
   existingAmenities: string[]
+  /** Stable client ID used to make a retried offline creation idempotent. */
+  submissionId?: string
   /** True only after a user changes a field or the gallery in this editing session. */
   edited?: boolean
+  /** The user explicitly requested submission while offline. */
+  submitWhenOnline?: boolean
+}
+
+export type OwnedPropertySnapshot = {
+  userId: string
+  savedAt: string
+  properties: Array<Record<string, unknown>>
 }
 
 const DB_NAME = 'cubitat-publication-drafts'
 const STORE = 'drafts'
+const OWNER_STORE = 'owned-properties'
 const queues = new Map<string, Promise<unknown>>()
 const generations = new Map<string, number>()
 export const completeDraftKey = (userId: string, propertyId?: string, draftId?: string) => draftId && draftId !== 'legacy'
@@ -24,19 +35,23 @@ export function getCompleteDraftGeneration(userId: string, propertyId?: string, 
 
 function openDatabase(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open(DB_NAME, 1)
-    request.onupgradeneeded = () => request.result.createObjectStore(STORE)
+    const request = indexedDB.open(DB_NAME, 2)
+    request.onupgradeneeded = () => {
+      const db = request.result
+      if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE)
+      if (!db.objectStoreNames.contains(OWNER_STORE)) db.createObjectStore(OWNER_STORE)
+    }
     request.onsuccess = () => resolve(request.result)
     request.onerror = () => reject(request.error)
     request.onblocked = () => reject(new Error('draft_storage_blocked'))
   })
 }
 
-async function transaction<T>(mode: IDBTransactionMode, action: (store: IDBObjectStore) => IDBRequest<T>): Promise<T> {
+async function transaction<T>(mode: IDBTransactionMode, action: (store: IDBObjectStore) => IDBRequest<T>, storeName = STORE): Promise<T> {
   const db = await openDatabase()
   return new Promise((resolve, reject) => {
-    const tx = db.transaction(STORE, mode)
-    const request = action(tx.objectStore(STORE))
+    const tx = db.transaction(storeName, mode)
+    const request = action(tx.objectStore(storeName))
     tx.oncomplete = () => { db.close(); resolve(request.result) }
     tx.onerror = tx.onabort = () => { db.close(); reject(tx.error ?? request.error) }
   })
@@ -81,4 +96,18 @@ export function removeCompleteDraft(userId: string, propertyId?: string, draftId
     await transaction('readwrite', store => store.delete(key))
     if (!propertyId) removePublicationDraft(userId, draftId)
   })
+}
+
+export function saveOwnedPropertySnapshot(userId: string, properties: Array<Record<string, unknown>>): Promise<void> {
+  return transaction('readwrite', store => store.put({ userId, properties, savedAt: new Date().toISOString() }, userId), OWNER_STORE).then(() => undefined)
+}
+
+export async function readOwnedPropertySnapshot(userId: string): Promise<Array<Record<string, unknown>> | null> {
+  const snapshot = await transaction('readonly', store => store.get(userId), OWNER_STORE) as OwnedPropertySnapshot | undefined
+  if (!snapshot || snapshot.userId !== userId || !Array.isArray(snapshot.properties)) return null
+  return snapshot.properties
+}
+
+export function removeOwnedPropertySnapshot(userId: string): Promise<void> {
+  return transaction('readwrite', store => store.delete(userId), OWNER_STORE)
 }

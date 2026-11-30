@@ -10,7 +10,7 @@ import { MultiPhotoUploadField, type ExistingUploadPhoto } from '../../shared/ui
 import { PublicationFormShell } from '../publish/PublicationFormShell'
 import { PublicationLocationField } from '../publish/PublicationLocationField'
 import { PublicationStepLayout, type PublicationStep } from '../publish/PublicationStepLayout'
-import { readMarketplaceDraft, removeMarketplaceDraft, saveMarketplaceDraft } from '../publish/marketplaceDraftStorage'
+import { readMarketplaceDraft, readOwnedMarketplaceSnapshot, removeMarketplaceDraft, removeOwnedMarketplaceSnapshot, saveMarketplaceDraft, saveOwnedMarketplaceSnapshot } from '../publish/marketplaceDraftStorage'
 
 type ServiceProviderSubmissionPageProps = {
   onBack: () => void
@@ -47,13 +47,16 @@ export function ServiceProviderSubmissionPage({ onBack, onSubmitted, onRequireLo
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
   const [submitted, setSubmitted] = useState(false)
+  const [submitWhenOnline, setSubmitWhenOnline] = useState(false)
   const [loadingProfile, setLoadingProfile] = useState(Boolean(profileId))
-  const [newProviderId] = useState(() => crypto.randomUUID())
+  const [newProviderId, setNewProviderId] = useState<string>(() => crypto.randomUUID())
   const [step, setStep] = useState(1)
   const [activeDraftId] = useState(() => draftId ?? crypto.randomUUID())
   const [draftReady, setDraftReady] = useState(!draftId || Boolean(profileId))
   const [draftMessage, setDraftMessage] = useState('')
   const formRef = useRef<HTMLFormElement>(null)
+  const queuedSubmitRef = useRef<() => Promise<void>>(async () => {})
+  const retryAttemptedRef = useRef(false)
 
   function nextStep() {
     const activePanel = formRef.current?.querySelector<HTMLElement>(`[data-publication-step="${step}"]`)
@@ -90,6 +93,9 @@ export function ServiceProviderSubmissionPage({ onBack, onSubmitted, onRequireLo
       setGalleryReferences(Array.isArray(value.galleryReferences) ? value.galleryReferences as string[] : [])
       setGalleryUrls(Array.isArray(value.galleryUrls) ? value.galleryUrls as string[] : [])
       setPhotoFiles(draft.photos)
+      if (typeof value.newProviderId === 'string') setNewProviderId(value.newProviderId)
+      setSubmitWhenOnline(draft.submitWhenOnline === true)
+      if (draft.submitWhenOnline) setDraftMessage('Envío pendiente. Se mandará cuando vuelva la conexión.')
       setStep(typeof value.step === 'number' ? Math.min(servicePublicationSteps.length, Math.max(1, value.step)) : 1)
     }).catch(() => { if (active) setError('No se pudo recuperar el borrador. Puedes reintentarlo desde Mis servicios.') })
       .finally(() => { if (active) setDraftReady(true) })
@@ -99,7 +105,15 @@ export function ServiceProviderSubmissionPage({ onBack, onSubmitted, onRequireLo
   useEffect(() => {
     if (!profileId) return
     let active = true
-    void fetchMyHomeServiceProviders().then((profiles) => {
+    void (async () => {
+      let profiles
+      try {
+        profiles = await fetchMyHomeServiceProviders()
+        void saveOwnedMarketplaceSnapshot('service', userId, profiles).catch(() => {})
+      } catch {
+        profiles = await readOwnedMarketplaceSnapshot<Awaited<ReturnType<typeof fetchMyHomeServiceProviders>>[number]>('service', userId)
+        if (!profiles) throw new Error('offline_owner_snapshot_missing')
+      }
       if (!active) return
       const profile = profiles.find((item) => item.id === profileId)
       if (!profile || profile.status === 'published') {
@@ -118,10 +132,40 @@ export function ServiceProviderSubmissionPage({ onBack, onSubmitted, onRequireLo
       setWhatsapp(profile.whatsapp || '')
       setGalleryReferences(profile.galleryReferences)
       setGalleryUrls(profile.galleryUrls)
-    }).catch(() => { if (active) setError('No se pudo cargar el perfil para editar.') })
+      const editDraft = await readMarketplaceDraft<Record<string, unknown>>('service', userId, `edit:${profileId}`)
+      if (editDraft) {
+        const value = editDraft.value
+        setDisplayName(typeof value.displayName === 'string' ? value.displayName : profile.displayName)
+        setCategory(typeof value.category === 'string' ? value.category as HomeServiceCategory : profile.category)
+        setDescription(typeof value.description === 'string' ? value.description : profile.description)
+        setProvince(typeof value.province === 'string' ? value.province : profile.province)
+        setMunicipality(typeof value.municipality === 'string' ? value.municipality : '')
+        setMunicipalities(typeof value.municipalities === 'string' ? value.municipalities : '')
+        setCoordinates(value.coordinates && typeof value.coordinates === 'object' ? value.coordinates as { latitude: number; longitude: number } : profile.coordinates ?? null)
+        setPhone(typeof value.phone === 'string' ? value.phone : profile.phone || '')
+        setWhatsapp(typeof value.whatsapp === 'string' ? value.whatsapp : profile.whatsapp || '')
+        setGalleryReferences(Array.isArray(value.galleryReferences) ? value.galleryReferences as string[] : profile.galleryReferences)
+        setGalleryUrls(Array.isArray(value.galleryUrls) ? value.galleryUrls as string[] : profile.galleryUrls)
+        setPhotoFiles(editDraft.photos)
+        setSubmitWhenOnline(editDraft.submitWhenOnline === true)
+        if (editDraft.submitWhenOnline) setDraftMessage('Cambios pendientes. Se enviarán cuando vuelva la conexión.')
+      }
+    })().catch(() => { if (active) setError('No se pudo cargar el perfil para editar, tampoco hay una copia offline de este anuncio.') })
       .finally(() => { if (active) setLoadingProfile(false) })
     return () => { active = false }
-  }, [profileId])
+  }, [profileId, userId])
+
+  useEffect(() => {
+    if (!profileId || loadingProfile) return
+    const timer = window.setTimeout(() => {
+      void saveMarketplaceDraft({
+        kind: 'service', userId, id: `edit:${profileId}`, targetId: profileId,
+        updatedAt: new Date().toISOString(), photos: photoFiles, submitWhenOnline,
+        value: { displayName, category, description, province, municipality, municipalities, coordinates, phone, whatsapp, galleryReferences, galleryUrls, step, newProviderId },
+      }).catch(() => setDraftMessage('No se pudieron guardar los cambios offline en este dispositivo.'))
+    }, 200)
+    return () => window.clearTimeout(timer)
+  }, [profileId, loadingProfile, userId, photoFiles, submitWhenOnline, displayName, category, description, province, municipality, municipalities, coordinates, phone, whatsapp, galleryReferences, galleryUrls, step, newProviderId])
 
   useSEO({ title: 'Publicar un servicio para el hogar | Cubitat', description: 'Presenta tus servicios para vivienda en el directorio de Cubitat.' })
 
@@ -158,6 +202,16 @@ export function ServiceProviderSubmissionPage({ onBack, onSubmitted, onRequireLo
       setError(photoValidation === 'TOO_MANY' ? `Puedes adjuntar hasta ${HOME_SERVICE_PHOTO_MAX_COUNT} fotos por perfil.` : photoValidation === 'INVALID_TYPE' ? 'Usa archivos WebP, JPEG o PNG.' : `Cada foto debe pesar como máximo ${Math.floor(HOME_SERVICE_PHOTO_MAX_BYTES / 1024 / 1024)} MiB.`)
       return
     }
+    if (!navigator.onLine) {
+      try {
+        await saveMarketplaceDraft({ kind: 'service', userId, id: profileId ? `edit:${profileId}` : activeDraftId, targetId: profileId, updatedAt: new Date().toISOString(), photos: photoFiles, submitWhenOnline: true, value: { displayName, category, description, province, municipality, municipalities, coordinates, phone, whatsapp, galleryReferences, galleryUrls, step, newProviderId } })
+        setSubmitWhenOnline(true)
+        setDraftMessage('Guardado en este dispositivo. Se enviará cuando vuelva la conexión.')
+      } catch {
+        setError('No se pudo guardar el envío pendiente en este dispositivo. No cierres esta página e inténtalo de nuevo.')
+      }
+      return
+    }
     setSaving(true)
     setError('')
     let newlyUploadedPaths: string[] = []
@@ -187,9 +241,12 @@ export function ServiceProviderSubmissionPage({ onBack, onSubmitted, onRequireLo
       const selectedFiles = new Set(photoFiles)
       const nowUnselectedPaths = pendingPhotoUploads.filter(({ file }) => !selectedFiles.has(file)).map(({ path }) => path)
       await removeUnattachedHomeServicePhotos([...removedPhotoPaths, ...nowUnselectedPaths])
-      if (!profileId) await removeMarketplaceDraft('service', userId, activeDraftId)
+      await removeMarketplaceDraft('service', userId, profileId ? `edit:${profileId}` : activeDraftId)
+      if (profileId) await removeOwnedMarketplaceSnapshot('service', userId)
       setSubmitted(true)
+      setSubmitWhenOnline(false)
     } catch (submitError) {
+      if (submitWhenOnline) setDraftMessage('El envío sigue pendiente. Intentaremos de nuevo al recuperar la conexión.')
       if (submitError instanceof Error && submitError.message === 'AUTH_REQUIRED') {
         if (newlyUploadedPaths.length) await removeUnattachedHomeServicePhotos(newlyUploadedPaths)
         if (newlyUploadedPaths.length) setPendingPhotoUploads((current) => current.filter(({ path }) => !newlyUploadedPaths.includes(path)))
@@ -210,9 +267,32 @@ export function ServiceProviderSubmissionPage({ onBack, onSubmitted, onRequireLo
     }
   }
 
+  useEffect(() => {
+    queuedSubmitRef.current = async () => { await handleSubmit({ preventDefault() {} } as FormEvent<HTMLFormElement>) }
+  })
+
+  useEffect(() => {
+    if (!submitWhenOnline || !draftReady) return
+    const retry = () => {
+      if (!navigator.onLine) return
+      if (retryAttemptedRef.current) return
+      retryAttemptedRef.current = true
+      void queuedSubmitRef.current()
+    }
+    const resetAttempt = () => { retryAttemptedRef.current = false }
+    window.addEventListener('online', retry)
+    window.addEventListener('offline', resetAttempt)
+    if (navigator.onLine) retry()
+    return () => {
+      window.removeEventListener('online', retry)
+      window.removeEventListener('offline', resetAttempt)
+    }
+  }, [submitWhenOnline, draftReady])
+
   async function handleSaveDraft() {
     try {
-      await saveMarketplaceDraft({ kind: 'service', userId, id: activeDraftId, updatedAt: new Date().toISOString(), photos: photoFiles, value: { displayName, category, description, province, municipality, municipalities, coordinates, phone, whatsapp, galleryReferences, galleryUrls, step } })
+      await saveMarketplaceDraft({ kind: 'service', userId, id: activeDraftId, updatedAt: new Date().toISOString(), photos: photoFiles, submitWhenOnline: false, value: { displayName, category, description, province, municipality, municipalities, coordinates, phone, whatsapp, galleryReferences, galleryUrls, step, newProviderId } })
+      setSubmitWhenOnline(false)
       setDraftMessage('Borrador guardado en este dispositivo.')
     } catch {
       setDraftMessage('No se pudo guardar el borrador. Comprueba el espacio disponible en este dispositivo.')
@@ -231,6 +311,7 @@ export function ServiceProviderSubmissionPage({ onBack, onSubmitted, onRequireLo
           {!profileId && <div className="mt-5 flex flex-wrap items-center gap-3"><Button type="button" variant="outline" disabled={!draftReady || saving || compressingPhotos} onClick={() => void handleSaveDraft()}>Guardar borrador</Button><Button type="button" variant="outline" disabled={saving || compressingPhotos} onClick={handleExitWithoutSaving}>Salir sin guardar</Button>{draftMessage && <span role="status" className="text-sm text-neutral-600">{draftMessage}</span>}</div>}
           {loadingProfile || !draftReady ? <p className="mt-7 py-8 text-sm text-neutral-600">Cargando {draftId ? 'borrador' : 'perfil'}…</p> : <form ref={formRef} noValidate className="mt-7" onSubmit={(event) => void handleSubmit(event)}>
             {error && <p role="alert" className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-800">{error}</p>}
+            {submitWhenOnline && <p role="status" className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{draftMessage || 'Cambios pendientes. Se enviarán cuando vuelva la conexión.'}</p>}
             <PublicationStepLayout steps={servicePublicationSteps} step={step} onNavigate={setStep} onBack={() => step === 1 ? profileId ? onBack() : handleExitWithoutSaving() : setStep((current) => current - 1)} onNext={nextStep} isLastStep={step === servicePublicationSteps.length} busy={saving || compressingPhotos} submitLabel={profileId ? 'Guardar y enviar a revisión' : 'Enviar a revisión'}>
             <div data-publication-step="1" hidden={step !== 1}>
             <label className="text-sm font-semibold">Nombre del profesional o negocio<input value={displayName} onChange={(event) => setDisplayName(event.target.value)} required minLength={2} maxLength={120} className="mt-1 block min-h-11 w-full rounded-xl border border-neutral-300 px-3" /></label>

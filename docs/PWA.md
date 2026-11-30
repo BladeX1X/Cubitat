@@ -220,6 +220,14 @@ El aviso offline no promete que todas las acciones funcionen. El texto indica qu
 
 ## Estado validado
 
+### Borradores y edición offline — implementación local — 2026-11-30
+
+- Vivienda, Servicios y Materiales guardan datos de publicación y archivos en IndexedDB cuando la persona solicita enviar sin conexión.
+- Servicios y Materiales conservan además copias propias para que sus pantallas de gestión abran anuncios existentes sin una consulta de red. Vivienda conserva la lista resumida y requiere una edición completa previamente guardada para abrir un anuncio offline.
+- Al recuperar conexión con el formulario abierto, el flujo actual reintenta el guardado con la sesión autenticada. Si se cierra la app, el borrador pendiente se puede reanudar desde la sección de publicaciones correspondiente.
+- Las copias de anuncios propios se eliminan al cerrar sesión. El service worker no cachea respuestas REST autenticadas. El envío queda pendiente hasta confirmación del servidor.
+- Implementación local; no desplegada ni verificada en dispositivos físicos.
+
 ### Privacidad de fotos de propiedades — producción — 2026-11-16
 
 - PR #236 integrado en `main` (`5b78c1d`) y Worker `cubitat1` desplegado al
@@ -274,3 +282,9 @@ Ultima validacion local (2026-09-11):
   DEV quedo con Cron cada minuto y se desplego la version
   `37a6b5b5-4c39-4027-9983-99d2212e2a96`. Gate local: 114 archivos y 478
   pruebas, lint y build correctos. Produccion no fue modificada.
+
+## Publicaciones propias sin conexión — 2026-11-30
+
+La rama eature/pwa-offline-listings-20261130 conserva formularios y fotos para altas de Vivienda, Servicios y Materiales, y snapshots privados de publicaciones propias para editarlas offline. La sincronización automática ocurre al recuperar conexión mientras el formulario está abierto; no hay Background Sync al cerrar la PWA. Se valida localmente con lint, 1,245 pruebas (1 omitida), build y verificadores. Falta QA autenticado, manejar idempotentemente una respuesta de creación de vivienda ambigua, integrar y desplegar.
+
+La creación de viviendas también reutiliza un UUID persistido por borrador: tras conflicto 23505, la app comprueba el ID junto al propietario para reconocer un insert previo confirmado y no duplicar. Otros errores no se tratan como éxito; cubierto por prueba de regresión.

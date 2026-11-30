@@ -13,6 +13,9 @@ const materialMocks = vi.hoisted(() => ({
   saveDraft: vi.fn(),
   readDraft: vi.fn(),
   removeDraft: vi.fn(),
+  readOwned: vi.fn(),
+  saveOwned: vi.fn(),
+  removeOwned: vi.fn(),
 }))
 
 vi.mock('../../modules/materials/materialRepository', () => ({
@@ -31,6 +34,9 @@ vi.mock('../publish/marketplaceDraftStorage', () => ({
   saveMarketplaceDraft: materialMocks.saveDraft,
   readMarketplaceDraft: materialMocks.readDraft,
   removeMarketplaceDraft: materialMocks.removeDraft,
+  readOwnedMarketplaceSnapshot: materialMocks.readOwned,
+  saveOwnedMarketplaceSnapshot: materialMocks.saveOwned,
+  removeOwnedMarketplaceSnapshot: materialMocks.removeOwned,
 }))
 vi.mock('../publish/PublicationLocationField', () => ({
   PublicationLocationField: ({ province, municipality, onProvinceChange, onMunicipalityChange, onCoordinatesChange }: { province: string; municipality: string; onProvinceChange: (value: string) => void; onMunicipalityChange: (value: string) => void; onCoordinatesChange: (latitude: number, longitude: number) => void }) => <div><label>Provincia<select required value={province} onChange={(event) => onProvinceChange(event.target.value)}><option value="">Selecciona</option><option value="La Habana">La Habana</option><option value="Santiago de Cuba">Santiago de Cuba</option></select></label><label>Municipio<select required value={municipality} onChange={(event) => onMunicipalityChange(event.target.value)}><option value="">Selecciona</option><option value="Playa">Playa</option><option value="Santiago de Cuba">Santiago de Cuba</option></select></label><button type="button" onClick={() => onCoordinatesChange(20.01234, -75.81234)}>Marcar punto</button></div>,
@@ -60,11 +66,20 @@ async function submitMaterial() {
 }
 
 describe('MaterialListingSubmissionPage', () => {
-  afterEach(() => vi.unstubAllGlobals())
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    Object.defineProperty(navigator, 'onLine', { configurable: true, value: true })
+  })
 
   beforeEach(() => {
     vi.clearAllMocks()
     materialMocks.fetchMine.mockResolvedValue([])
+    materialMocks.readDraft.mockResolvedValue(null)
+    materialMocks.readOwned.mockResolvedValue(null)
+    materialMocks.saveDraft.mockResolvedValue(undefined)
+    materialMocks.removeDraft.mockResolvedValue(undefined)
+    materialMocks.saveOwned.mockResolvedValue(undefined)
+    materialMocks.removeOwned.mockResolvedValue(undefined)
     materialMocks.createPreviews.mockResolvedValue({ photos: [], unavailableCount: 0 })
     materialMocks.compressPhoto.mockImplementation(async (file: File) => new File([file], file.name.replace(/\.[^.]+$/, '.webp'), { type: 'image/webp' }))
     materialMocks.create.mockResolvedValue('listing-qa')
@@ -96,6 +111,63 @@ describe('MaterialListingSubmissionPage', () => {
 
     expect(onSubmitted).toHaveBeenCalledOnce()
     expect(onBack).not.toHaveBeenCalled()
+  })
+
+  it('keeps a requested material submission locally while offline', async () => {
+    Object.defineProperty(navigator, 'onLine', { configurable: true, value: false })
+    render(<MaterialListingSubmissionPage onBack={vi.fn()} onRequireLogin={vi.fn()} userId="owner-offline" />)
+    fireEvent.change(screen.getByLabelText('Nombre del producto'), { target: { value: 'Material pendiente offline' } })
+    fireEvent.change(screen.getByLabelText('Provincia'), { target: { value: 'La Habana' } })
+    fireEvent.change(screen.getByLabelText('Descripción'), { target: { value: 'Material guardado sin conexión para validar la cola local.' } })
+    await submitMaterial()
+
+    await waitFor(() => expect(materialMocks.saveDraft).toHaveBeenCalledOnce())
+    expect(materialMocks.saveDraft.mock.calls[0][0]).toMatchObject({ submitWhenOnline: true, userId: 'owner-offline' })
+    expect(materialMocks.saveDraft.mock.calls[0][0].value.title).toBe('Material pendiente offline')
+    expect(materialMocks.create).not.toHaveBeenCalled()
+    expect(screen.getAllByText(/Se enviará cuando vuelva la conexión/).length).toBeGreaterThan(0)
+  })
+
+  it('automatically sends a queued new material when the connection returns', async () => {
+    Object.defineProperty(navigator, 'onLine', { configurable: true, value: false })
+    render(<MaterialListingSubmissionPage onBack={vi.fn()} onRequireLogin={vi.fn()} userId="owner-reconnect" />)
+    fireEvent.change(screen.getByLabelText('Nombre del producto'), { target: { value: 'Material recuperado al volver online' } })
+    fireEvent.change(screen.getByLabelText('Provincia'), { target: { value: 'La Habana' } })
+    fireEvent.change(screen.getByLabelText('Descripción'), { target: { value: 'Material de prueba que se sincroniza al recuperar la conexión.' } })
+    await submitMaterial()
+    await screen.findAllByText(/Se enviará cuando vuelva la conexión/)
+
+    Object.defineProperty(navigator, 'onLine', { configurable: true, value: true })
+    fireEvent(window, new Event('online'))
+
+    expect(await screen.findByRole('heading', { name: 'Anuncio enviado a revisión' })).toBeInTheDocument()
+    expect(materialMocks.create).toHaveBeenCalledOnce()
+    expect(materialMocks.removeDraft).toHaveBeenCalledOnce()
+  })
+
+  it('opens an owned material from its offline snapshot and syncs the pending edit', async () => {
+    Object.defineProperty(navigator, 'onLine', { configurable: true, value: false })
+    materialMocks.fetchMine.mockRejectedValue(new Error('offline'))
+    materialMocks.readOwned.mockResolvedValue([{
+      id: 'material-offline', slug: 'material-offline', title: 'Nombre del servidor', category: 'cemento',
+      description: 'Descripción guardada previamente para abrir el anuncio sin conexión.',
+      province: 'La Habana', municipality: 'Playa', coordinates: null, availability: 'available',
+      price: 12, currency: 'USD', phone: null, whatsapp: null, photoUrls: [], photoPaths: [],
+      status: 'pending_review', updatedAt: '2026-11-30T12:00:00.000Z',
+    }])
+    materialMocks.readDraft.mockResolvedValue({
+      kind: 'material', userId: 'owner-offline-edit', id: 'edit:material-offline', targetId: 'material-offline',
+      updatedAt: '2026-11-30T12:00:00.000Z', photos: [], submitWhenOnline: true,
+      value: { title: 'Nombre editado sin conexión', category: 'cemento', description: 'Descripción editada y pendiente de enviar al recuperar la red.', province: 'La Habana', municipality: 'Playa', coordinates: null, price: '18', currency: 'USD', availability: 'available', phone: '', whatsapp: '', photoPaths: [], photoPreviews: [], removedPhotoPaths: [], step: 1, newListingToken: 'stable-token' },
+    })
+
+    render(<MaterialListingSubmissionPage onBack={vi.fn()} onRequireLogin={vi.fn()} userId="owner-offline-edit" listingId="material-offline" />)
+    await waitFor(() => expect(screen.getByLabelText('Nombre del producto')).toHaveValue('Nombre editado sin conexión'))
+    expect(screen.getByText(/Cambios pendientes/)).toBeInTheDocument()
+
+    Object.defineProperty(navigator, 'onLine', { configurable: true, value: true })
+    fireEvent(window, new Event('online'))
+    await waitFor(() => expect(materialMocks.update).toHaveBeenCalledWith('material-offline', expect.objectContaining({ title: 'Nombre editado sin conexión', price: 18 })))
   })
 
   it('offers CUP and saves the chosen currency with the material listing', async () => {

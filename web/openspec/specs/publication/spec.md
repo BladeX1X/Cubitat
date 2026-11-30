@@ -17,6 +17,17 @@ Define el flujo completo para crear, editar, guardar y publicar anuncios de prop
 
 ## Requirements
 
+### Requirement: Envío offline idempotente de viviendas
+El borrador de una vivienda nueva MUST conservar un identificador estable para la propiedad antes de iniciar la sincronización.
+
+#### Scenario: Se pierde la respuesta después de guardar la vivienda
+- GIVEN el servidor guardó la vivienda y se perdió la respuesta antes de que el dispositivo la confirmara
+- WHEN el formulario reintenta el envío con el mismo borrador
+- THEN MUST reutilizar el identificador de vivienda guardado localmente
+- AND MUST comprobar que la fila con ese ID pertenece al usuario autenticado antes de tratar el envío como exitoso
+- AND MUST continuar la confirmación del flujo sin crear un duplicado
+- BUT errores distintos de conflicto de ID MUST seguir mostrándose como fallo y conservar el borrador pendiente
+
 ### Requirement: Borradores locales independientes
 El sistema MUST conservar varios borradores de publicación de un mismo usuario en el dispositivo. Cada borrador MUST tener una identidad propia para leer, guardar, restaurar y descartar sin alterar los demás.
 
@@ -475,6 +486,19 @@ El sistema MUST manejar estados de anuncio de forma consistente entre resultados
 - AND MUST NOT modificar publicaciones ya enviadas al servidor
 - WHEN el usuario elige reanudar un borrador desde Mis publicaciones o editar una propiedad
 - THEN MUST abrir directamente los datos guardados que corresponden a esa acción
+
+### Requirement: Cola local explícita de envíos nuevos
+Si la persona solicita enviar una publicación nueva sin conexión, la PWA MUST guardar los datos y las imágenes en el borrador local y marcarlo como pendiente. MUST distinguir ese estado de una publicación confirmada. Con la aplicación abierta, la PWA MUST reintentar cuando el navegador notifique que volvió la conexión; al reabrir el borrador, MUST conservar el estado pendiente y volver a intentarlo. Un error o una respuesta no confirmada MUST NOT borrar el borrador.
+
+#### Scenario: Solicitar envío sin conexión
+- GIVEN una sesión iniciada y el formulario de una publicación nueva
+- WHEN el usuario intenta enviarla sin conexión
+- THEN MUST conservar el formulario en IndexedDB y mostrar que el envío está pendiente
+- AND MUST NOT indicar que la publicación ya fue enviada a revisión
+- WHEN vuelve la conexión con la PWA abierta
+- THEN MUST reintentar el flujo de envío existente y retirar el estado pendiente solo después de confirmación
+
+La cola actual cubre altas y ediciones de vivienda, servicios y materiales. Los formularios guardan el envío pendiente en IndexedDB y reintentan al recuperar conexión mientras siguen abiertos; tras cerrar la aplicación, el usuario puede reanudar el borrador pendiente desde su área de publicaciones. Mis publicaciones conserva en el dispositivo una copia por cuenta para permitir abrir anuncios propios sin conexión; las copias se eliminan al cerrar sesión. No se cachean respuestas REST en el service worker ni se muestran los envíos como exitosos antes de la respuesta del servidor.
 
 ### Flujo por pasos para Servicios y Materiales — 2026-11-24
 
