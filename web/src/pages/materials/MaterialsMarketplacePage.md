@@ -34,6 +34,8 @@ La ficha reutiliza `MarketplaceListingDetail` con Servicios. Adapta las
 secciones a categoría, precio declarado, disponibilidad, provincia,
 actualización, descripción y aviso de inventario; conserva la galería original
 con flechas/puntos y el formulario de consulta al vendedor.
+La consulta solo se habilita con un mensaje de al menos 10 caracteres no
+blancos, y el manejador vuelve a validar antes de llamar al repositorio.
 Sobre la galería aparecen Fotos y Mapa. Fotos abre todas las imágenes en un
 visor navegable sincronizado con el carrusel del hero; Mapa presenta la
 ubicación pública aproximada. Si el anuncio tiene coordenadas, dibuja un círculo

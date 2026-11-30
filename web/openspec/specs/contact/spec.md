@@ -58,6 +58,15 @@ El sistema MUST usar enlaces telefonicos validos cuando el usuario pulsa el icon
 ### Requirement: Formulario de contacto en detalle
 El sistema MUST permitir enviar un mensaje estructurado al anunciante desde la pagina de detalle.
 
+#### Scenario: Validar consultas de Servicios y Materiales
+- GIVEN una ficha de Servicio o Material contiene un formulario de consulta inicialmente vacío
+- WHEN el mensaje tiene menos de 10 caracteres no blancos o supera 3000 caracteres
+- THEN el botón de envío MUST permanecer deshabilitado
+- AND el manejador MUST rechazar el envío aun si se dispara directamente
+- AND MUST explicar la validación y no llamar al servicio de envío
+- WHEN el mensaje tiene entre 10 y 3000 caracteres no blancos
+- THEN el botón de envío MUST habilitarse
+
 #### Scenario: Enviar consulta
 - GIVEN un usuario esta en el detalle de una propiedad
 - WHEN completa nombre, telefono o WhatsApp y mensaje

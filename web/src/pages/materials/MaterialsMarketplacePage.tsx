@@ -72,7 +72,9 @@ export function MaterialsMarketplacePage({ onRequireLogin }: MaterialsMarketplac
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState(false)
   const [message, setMessage] = useState('')
-  const [submitState, setSubmitState] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle')
+  const [submitState, setSubmitState] = useState<'idle' | 'sending' | 'sent' | 'error' | 'invalid'>('idle')
+  const inquiryMessageLength = message.trim().length
+  const inquiryMessageValid = inquiryMessageLength >= 10 && inquiryMessageLength <= 3000
   const [focusDetailTarget, setFocusDetailTarget] = useState<'inquiry' | null>(null)
   const [mapOpen, setMapOpen] = useState(false)
   const [mapListingsData, setMapListingsData] = useState<MaterialListing[]>([])
@@ -192,7 +194,10 @@ export function MaterialsMarketplacePage({ onRequireLogin }: MaterialsMarketplac
     event.preventDefault()
     if (!listing) return
     const trimmed = message.trim()
-    if (trimmed.length < 10 || trimmed.length > 3000) return
+    if (trimmed.length < 10 || trimmed.length > 3000) {
+      setSubmitState('invalid')
+      return
+    }
     setSubmitState('sending')
     try {
       await sendMaterialInquiry(listing.id, trimmed)
@@ -232,10 +237,11 @@ export function MaterialsMarketplacePage({ onRequireLogin }: MaterialsMarketplac
             <p className="marketplace-contact-meta"><CalendarDays size={12} aria-hidden="true" /> Actualizado {formatDate(listing.updatedAt)}</p>
             <form className="marketplace-inquiry-form" onSubmit={submitInquiry}>
               <label htmlFor="material-inquiry" className="marketplace-inquiry-label">Tu mensaje</label>
-              <textarea id="material-inquiry" value={message} onChange={(event) => setMessage(event.target.value)} minLength={10} maxLength={3000} required rows={4} disabled={submitState === 'sending'} className="marketplace-inquiry-textarea" placeholder="Pregunta por medidas, precio o disponibilidad…" />
-              <Button type="submit" disabled={submitState === 'sending'} className="marketplace-inquiry-submit">{submitState === 'sending' ? 'Enviando…' : 'Enviar consulta'}</Button>
+              <textarea id="material-inquiry" value={message} onChange={(event) => { setMessage(event.target.value); setSubmitState('idle') }} minLength={10} maxLength={3000} required rows={4} disabled={submitState === 'sending'} className="marketplace-inquiry-textarea" placeholder="Pregunta por medidas, precio o disponibilidad…" />
+              <Button type="submit" disabled={submitState === 'sending' || !inquiryMessageValid} className="marketplace-inquiry-submit">{submitState === 'sending' ? 'Enviando…' : 'Enviar consulta'}</Button>
               {submitState === 'sent' && <p role="status" className="mt-3 text-sm text-emerald-800">Consulta enviada. No crea una orden ni reserva.</p>}
               {submitState === 'error' && <p role="alert" className="mt-3 text-sm text-red-700">No se pudo enviar. Inicia sesión y vuelve a intentarlo.</p>}
+              {submitState === 'invalid' && <p role="alert" className="mt-3 text-sm text-red-700">Escribe un mensaje de al menos 10 caracteres.</p>}
             </form>
           </>
         )}

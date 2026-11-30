@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ServiceDirectoryPage } from './ServiceDirectoryPage'
-import { fetchHomeServiceProvider, fetchHomeServiceProviders, fetchHomeServiceProvidersForMap } from '../../modules/home-services/homeServiceRepository'
+import { fetchHomeServiceProvider, fetchHomeServiceProviders, fetchHomeServiceProvidersForMap, sendHomeServiceInquiry } from '../../modules/home-services/homeServiceRepository'
 
 vi.mock('../../shared/hooks/useSEO', () => ({ useSEO: vi.fn() }))
 vi.mock('../../shared/ui/MarketplaceContactActions', () => ({ MarketplaceContactActions: () => <div><button type="button">Contactar</button><button type="button">Consultar</button></div> }))
@@ -56,6 +56,7 @@ describe('ServiceDirectoryPage filter loading', () => {
     vi.mocked(fetchHomeServiceProviders).mockResolvedValue({ items: [provider], total: 1 })
     vi.mocked(fetchHomeServiceProvidersForMap).mockReset()
     vi.mocked(fetchHomeServiceProvidersForMap).mockResolvedValue([provider])
+    vi.mocked(sendHomeServiceInquiry).mockReset()
   })
 
   it('renders the shared detail design with service-specific information', async () => {
@@ -76,6 +77,25 @@ describe('ServiceDirectoryPage filter loading', () => {
     expect(screen.getByRole('button', { name: 'Ver foto 2' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Volver al directorio' }))
     expect(window.location.pathname).toBe('/servicios')
+  })
+
+  it('blocks an empty or whitespace-only inquiry and enables a valid message', async () => {
+    window.history.replaceState(null, '', '/servicios/fontanero-centro')
+    render(<ServiceDirectoryPage onRequireLogin={vi.fn()} />)
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Fontanero del Centro' })).toBeInTheDocument()
+    const message = screen.getByLabelText('Tu mensaje')
+    const button = screen.getByRole('button', { name: 'Enviar consulta' })
+    expect(button).toBeDisabled()
+
+    fireEvent.change(message, { target: { value: '          ' } })
+    expect(button).toBeDisabled()
+    fireEvent.submit(button.closest('form')!)
+    expect(await screen.findByRole('alert')).toHaveTextContent(/escribe un mensaje de al menos 10 caracteres/i)
+    expect(sendHomeServiceInquiry).not.toHaveBeenCalled()
+
+    fireEvent.change(message, { target: { value: 'Necesito coordinar un trabajo.' } })
+    expect(button).toBeEnabled()
   })
 
   it('does not show publish or account shortcuts in the directory header', async () => {

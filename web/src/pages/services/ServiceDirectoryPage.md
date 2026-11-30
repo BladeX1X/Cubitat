@@ -36,6 +36,8 @@ muestra una tarjeta superpuesta ni coordenadas privadas.
 La tarjeta lateral de contacto adopta la presentación de Comprar (encabezado,
 fecha de actualización, etiqueta, campo y CTA), adaptada al mensaje para el
 profesional. El envío sigue guardándose como consulta privada de la cuenta.
+El botón solo se habilita cuando el mensaje contiene al menos 10 caracteres no
+blancos; el manejador valida nuevamente antes de enviar.
 
 El encabezado del directorio solo muestra el título; publicar un servicio y
 administrar perfiles propios se accede desde el flujo universal de publicación
