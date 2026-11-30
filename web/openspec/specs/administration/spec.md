@@ -49,6 +49,14 @@ El sistema MUST validar rol administrador en interfaz, Worker, RPC y RLS para fu
 ### Requirement: Gestion de publicaciones
 El sistema MUST permitir revisar estado y calidad de anuncios.
 
+#### Scenario: Rechazar o pausar un anuncio
+- GIVEN un administrador autorizado revisa un perfil profesional o anuncio de material
+- WHEN elige rechazarlo o pausarlo
+- THEN la interfaz MUST solicitar el motivo en un diálogo integrado y accesible
+- AND MUST requerir al menos cinco caracteres no blancos y limitarlo a 500 caracteres
+- AND MUST ejecutar la decisión solo después de que el administrador la confirme
+- AND MUST permitir cancelar o cerrar el diálogo sin modificar el anuncio
+
 #### Scenario: Revisar publicacion
 - GIVEN existe una propiedad publicada o pendiente
 - WHEN un admin la revisa

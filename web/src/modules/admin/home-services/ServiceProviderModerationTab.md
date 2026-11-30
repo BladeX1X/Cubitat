@@ -14,6 +14,9 @@ pueden pausar. Solo opera sobre el dominio F4-SVC.
 - La acción usa `moderate_home_service_provider`; el rol y AAL2 se comprueban en PostgreSQL.
 - La bitácora pertenece al dominio de servicios y no incluye reseñas ni materiales.
 - El módulo no está disponible en producción.
+- Rechazar o pausar abre `ModerationReasonDialog`; requiere al menos cinco
+  caracteres no blancos, limita la entrada a 500 caracteres y envía el motivo a
+  la RPC únicamente al confirmar. Cancelar o cerrar no ejecuta la decisión.
 
 ## Verificación
 
