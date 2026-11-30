@@ -131,6 +131,20 @@ for (const catalog of [
       await expect(page.getByText(/inicia sesión y vuelve a intentarlo/i)).toBeVisible()
     })
 
+    test('deshabilita la consulta vacía y la habilita con un mensaje válido', async ({ page }) => {
+      await mockCatalogApi(page)
+      await page.goto(catalog.detail)
+
+      const inquiry = page.getByLabel('Tu mensaje')
+      const submit = page.getByRole('button', { name: 'Enviar consulta' })
+      await expect(submit).toBeDisabled()
+      await inquiry.fill('          ')
+      await expect(submit).toBeDisabled()
+
+      await inquiry.fill('Necesito consultar la disponibilidad y recibir más detalles del anuncio.')
+      await expect(submit).toBeEnabled()
+    })
+
     test('envía la consulta autenticada, confirma el resultado y limpia el mensaje', async ({ page }) => {
       const user: UserFixture = {
         id: 'qa-inquiry-user', email: 'qa@example.com', user_metadata: { full_name: 'QA' }, role: 'authenticated', aud: 'authenticated',

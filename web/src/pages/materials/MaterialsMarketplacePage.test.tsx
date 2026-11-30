@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { MaterialsMarketplacePage } from './MaterialsMarketplacePage'
-import { fetchMaterialListing, fetchMaterialListings, fetchMaterialListingsForMap } from '../../modules/materials/materialRepository'
+import { fetchMaterialListing, fetchMaterialListings, fetchMaterialListingsForMap, sendMaterialInquiry } from '../../modules/materials/materialRepository'
 
 vi.mock('../../shared/hooks/useSEO', () => ({ useSEO: vi.fn() }))
 vi.mock('../../shared/ui/MarketplaceContactActions', () => ({ MarketplaceContactActions: () => <div><button type="button">Contactar</button><button type="button">Consultar</button></div> }))
@@ -59,6 +59,7 @@ describe('MaterialsMarketplacePage filter loading', () => {
     vi.mocked(fetchMaterialListings).mockResolvedValue({ items: [listing], total: 1 })
     vi.mocked(fetchMaterialListingsForMap).mockReset()
     vi.mocked(fetchMaterialListingsForMap).mockResolvedValue([listing])
+    vi.mocked(sendMaterialInquiry).mockReset()
   })
 
   it('renders the shared detail design with material-specific information', async () => {
@@ -80,6 +81,25 @@ describe('MaterialsMarketplacePage filter loading', () => {
     expect(screen.getByRole('button', { name: 'Ver foto 2' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Volver al catálogo' }))
     expect(window.location.pathname).toBe('/materiales')
+  })
+
+  it('blocks an empty or whitespace-only inquiry and enables a valid message', async () => {
+    window.history.replaceState(null, '', '/materiales/cemento-gris')
+    render(<MaterialsMarketplacePage onRequireLogin={vi.fn()} />)
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Cemento gris' })).toBeInTheDocument()
+    const message = screen.getByLabelText('Tu mensaje')
+    const button = screen.getByRole('button', { name: 'Enviar consulta' })
+    expect(button).toBeDisabled()
+
+    fireEvent.change(message, { target: { value: '          ' } })
+    expect(button).toBeDisabled()
+    fireEvent.submit(button.closest('form')!)
+    expect(await screen.findByRole('alert')).toHaveTextContent(/escribe un mensaje de al menos 10 caracteres/i)
+    expect(sendMaterialInquiry).not.toHaveBeenCalled()
+
+    fireEvent.change(message, { target: { value: 'Necesito más detalles del material.' } })
+    expect(button).toBeEnabled()
   })
 
   it('does not show publish or account shortcuts in the catalog header', async () => {

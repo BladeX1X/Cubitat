@@ -26,6 +26,9 @@ campos de una categoría como si fueran de otra.
 - Los formularios de contacto de Servicios y Materiales comparten el diseño de
   la tarjeta de Comprar: encabezado, fecha de actualización, campo de mensaje y
   botón de consulta. Cada categoría conserva su texto y envío propios.
+- En Servicios y Materiales, el botón de consulta permanece deshabilitado hasta
+  que el mensaje tiene al menos 10 caracteres no blancos; el manejador vuelve a
+  validar antes de enviar y explica el error si se dispara directamente.
 - Las fichas admiten un pie compartido con recomendaciones y presentan el
   reporte del anuncio adaptado al tipo de publicación.
 

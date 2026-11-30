@@ -53,7 +53,9 @@ export function ServiceDirectoryPage({ onRequireLogin }: ServiceDirectoryPagePro
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState(false)
   const [message, setMessage] = useState('')
-  const [inquiryState, setInquiryState] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle')
+  const [inquiryState, setInquiryState] = useState<'idle' | 'sending' | 'sent' | 'error' | 'invalid'>('idle')
+  const inquiryMessageLength = message.trim().length
+  const inquiryMessageValid = inquiryMessageLength >= 10 && inquiryMessageLength <= 3000
   const [focusDetailTarget, setFocusDetailTarget] = useState<'inquiry' | null>(null)
   const [mapOpen, setMapOpen] = useState(false)
   const [mapProviders, setMapProviders] = useState<HomeServiceProvider[]>([])
@@ -174,7 +176,10 @@ export function ServiceDirectoryPage({ onRequireLogin }: ServiceDirectoryPagePro
     event.preventDefault()
     if (!provider) return
     const trimmed = message.trim()
-    if (trimmed.length < 10 || trimmed.length > 3000) return
+    if (trimmed.length < 10 || trimmed.length > 3000) {
+      setInquiryState('invalid')
+      return
+    }
     setInquiryState('sending')
     try {
       await sendHomeServiceInquiry(provider.id, trimmed)
@@ -214,10 +219,11 @@ export function ServiceDirectoryPage({ onRequireLogin }: ServiceDirectoryPagePro
               <p className="marketplace-contact-meta"><CalendarDays size={12} aria-hidden="true" /> Actualizado {formatDate(provider.updatedAt)}</p>
               <form className="marketplace-inquiry-form" onSubmit={submitInquiry}>
                 <label className="marketplace-inquiry-label" htmlFor="service-inquiry">Tu mensaje</label>
-                <textarea id="service-inquiry" value={message} onChange={(event) => setMessage(event.target.value)} minLength={10} maxLength={3000} required rows={4} disabled={inquiryState === 'sending'} className="marketplace-inquiry-textarea" placeholder="Cuéntale qué trabajo necesitas…" />
-                <Button className="marketplace-inquiry-submit" type="submit" disabled={inquiryState === 'sending'}>{inquiryState === 'sending' ? 'Enviando…' : 'Enviar consulta'}</Button>
+                <textarea id="service-inquiry" value={message} onChange={(event) => { setMessage(event.target.value); setInquiryState('idle') }} minLength={10} maxLength={3000} required rows={4} disabled={inquiryState === 'sending'} className="marketplace-inquiry-textarea" placeholder="Cuéntale qué trabajo necesitas…" />
+                <Button className="marketplace-inquiry-submit" type="submit" disabled={inquiryState === 'sending' || !inquiryMessageValid}>{inquiryState === 'sending' ? 'Enviando…' : 'Enviar consulta'}</Button>
                 {inquiryState === 'sent' && <p role="status" className="mt-3 text-sm text-emerald-800">Consulta enviada. No crea una contratación ni reserva.</p>}
                 {inquiryState === 'error' && <p role="alert" className="mt-3 text-sm text-red-700">No se pudo enviar. Inicia sesión y vuelve a intentarlo.</p>}
+                {inquiryState === 'invalid' && <p role="alert" className="mt-3 text-sm text-red-700">Escribe un mensaje de al menos 10 caracteres.</p>}
               </form>
             </>
           )}
