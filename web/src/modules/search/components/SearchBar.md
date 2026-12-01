@@ -141,6 +141,14 @@ Se verifico:
 - Si cambia la altura del header, actualizar el calculo del hero.
 - Si se modifica la UI del select, volver a verificar que no se solape con `Limpiar busqueda` ni con resultados.
 
+## Filtro de verificación en resultados
+
+- En escritorio, `FilterBar` muestra `Solo Verificados` en la barra principal.
+- En móvil, el mismo filtro debe estar dentro de la hoja `Filtros de búsqueda`,
+  ya que el control de la barra se oculta a ese ancho.
+- El estado `verifiedOnly` actualiza la lista, el encabezado y el resumen móvil;
+  el botón de la hoja comunica su estado mediante `aria-pressed`.
+
 ## Diseño táctil
 
 - En dispositivos con puntero táctil, cada pestaña de operación mantiene una altura mínima de 48 px para facilitar su selección.
