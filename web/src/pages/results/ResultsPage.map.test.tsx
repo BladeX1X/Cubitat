@@ -8,19 +8,26 @@ vi.mock('../../modules/properties/hooks/useSavedProperties', () => ({
 }))
 
 vi.mock('../../modules/results-map-view', () => ({
-  ResultsMapView: ({ onViewModeChange }: { onViewModeChange: (mode: 'list' | 'map') => void }) => (
-    <button type="button" onClick={() => onViewModeChange('map')}>Abrir mapa</button>
+  ResultsMapView: ({ viewMode, onViewModeChange }: {
+    viewMode: 'list' | 'map'
+    onViewModeChange: (mode: 'list' | 'map') => void
+  }) => (
+    <button type="button" onClick={() => onViewModeChange(viewMode === 'map' ? 'list' : 'map')}>
+      {viewMode === 'map' ? 'Ocultar mapa' : 'Abrir mapa'}
+    </button>
   ),
   ResultsDesktopMapPanel: ({
-    onSelectCluster, onViewportChange, selectedPropertyIds,
+    onSelectCluster, onViewportChange, selectedPropertyId, selectedPropertyIds,
   }: {
     onSelectCluster: (ids: string[]) => void
     onViewportChange: (ids: string[]) => void
+    selectedPropertyId?: string
     selectedPropertyIds?: string[]
   }) => (
     <div>
       <button type="button" onClick={() => onSelectCluster(Array.from({ length: 9 }, (_, index) => `property-${index + 1}`))}>Seleccionar grupo de 9</button>
       <button type="button" onClick={() => onViewportChange(['property-1', 'property-2', 'property-3', 'property-4'])}>Acercar y dividir en 4 + 5</button>
+      <output data-testid="map-selected-property-id">{selectedPropertyId ?? ''}</output>
       <output data-testid="map-selected-property-ids">{selectedPropertyIds?.join(',') ?? ''}</output>
     </div>
   ),
@@ -50,6 +57,7 @@ const properties: Property[] = Array.from({ length: 9 }, (_, index) => ({
 
 describe('ResultsPage map selection', () => {
   beforeEach(() => {
+    window.history.replaceState({}, '')
     Object.defineProperty(window, 'matchMedia', {
       configurable: true,
       value: vi.fn().mockReturnValue({
@@ -81,5 +89,23 @@ describe('ResultsPage map selection', () => {
     expect(screen.getByTestId('map-selected-property-ids')).toHaveTextContent(
       Array.from({ length: 9 }, (_, index) => `property-${index + 1}`).join(','),
     )
+  })
+
+  it('clears the selected marker and cluster when the map is hidden and reopened', async () => {
+    const { ResultsPage } = await import('./ResultsPage')
+    render(<ResultsPage filters={filters} properties={properties} onSelectProperty={vi.fn()} onClearFilters={vi.fn()} />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir mapa' }))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Seleccionar grupo de 9' })).toBeInTheDocument())
+    fireEvent.click(screen.getByRole('button', { name: 'Seleccionar grupo de 9' }))
+    expect(screen.getByTestId('map-selected-property-id')).toHaveTextContent('property-1')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ocultar mapa' }))
+    expect(screen.queryByTestId('map-selected-property-id')).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir mapa' }))
+    await waitFor(() => expect(screen.getByTestId('map-selected-property-id')).toBeEmptyDOMElement())
+    expect(screen.getByTestId('map-selected-property-ids')).toBeEmptyDOMElement()
+    expect(screen.getByRole('heading', { name: '9 propiedades en Cuba' })).toBeInTheDocument()
   })
 })

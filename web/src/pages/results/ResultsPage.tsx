@@ -139,6 +139,7 @@ export function ResultsPage({
   useEffect(() => {
     if (viewMode === 'list') {
       setMapResultScope(EMPTY_MAP_RESULT_SCOPE)
+      setDesktopMapPropertyId(undefined)
     }
   }, [viewMode])
 
