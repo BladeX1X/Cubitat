@@ -4,7 +4,7 @@ Registro operativo de las migraciones de Cubitat. La fuente de verdad son los
 archivos SQL versionados en `supabase/migrations/`; este documento resume su
 orden y propósito, pero no sustituye la lectura del SQL.
 
-Última revisión documental: 2026-11-28.
+Última revisión documental: 2026-12-01.
 
 ## Fotos privadas en Moderación de Materiales — candidata — 2026-11-29
 
@@ -1387,3 +1387,26 @@ Contrato pgTAP: `supabase/tests/oauth_agent_signup_attribution_local.sql` (10 co
 ## 2026-11-28 — Reparación del snapshot de esquema productivo
 
 La ejecución de solo lectura `Supabase Production Schema Snapshot` falló porque intentó obtener SQL de `release/phase34-production-20261115`, rama que ya no existe. El workflow se actualizó en una rama de corrección para tomar las migraciones canónicas del mismo `main` que contiene el workflow. No se accedió a la base ni se modificó producción en esta reparación. Después de integrar el cambio, volver a ejecutar el snapshot, comprobar el ledger/esquema actual y recién entonces preparar el preflight aislado para `20261128120000_material_municipality_coordinates_contract.sql`.
+
+## Rectificación Fase 3: atribución activa y tracking pausado — 2026-12-01
+
+Las secciones históricas del 25 de noviembre marcadas «candidata local» quedaron
+superadas por dos workflows productivos exitosos, ambos aplicados sin respaldo
+conforme a la autorización registrada:
+
+- `20261125100000_agent_acquisition_metrics.sql`: run [45746435602](https://github.com/BladeX1X/Cubitat/actions/runs/45746435602).
+- `20261125110000_oauth_agent_signup_attribution.sql`: run [45764312005](https://github.com/BladeX1X/Cubitat/actions/runs/45764312005).
+
+Sus preflight, ledger, dry-run de la migración exacta y postchecks de funciones,
+grants y seguridad terminaron PASS. La cuenta referida por email/trigger y por
+Google/OAuth se atribuye en servidor; la RPC de métricas devuelve solo conteos
+agregados del agente autenticado. `paid_users` permanece no disponible hasta
+que exista procesamiento de suscripciones y pagos confirmados.
+
+El requisito activo se limita a captar cuentas. El tracking de visitas y la
+atribución de contactos siguen pausados: la app puede conservar el código en
+`sessionStorage` para el flujo de alta, pero no debe registrar visitas ni enviar
+el código junto con formularios de contacto. `20261016120000_agent_referral_visit_tracking.sql`
+solo existe en `dev-migrations/`; la migración `20261025020000` de DEV revoca
+las RPC de visitas. El repositorio de visitas del frontend no tiene call sites
+en la aplicación actual. No se modificó el esquema remoto en esta rectificación.
