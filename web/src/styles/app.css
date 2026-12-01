@@ -839,11 +839,6 @@ h2 {
   outline-offset: 3px;
 }
 
-.property-card.is-selected {
-  border-color: var(--blue);
-  box-shadow: 0 0 0 3px rgba(0, 114, 101, 0.14), var(--shadow);
-}
-
 .property-card-hit-target {
   position: absolute;
   inset: 0;

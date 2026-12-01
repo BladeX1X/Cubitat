@@ -440,7 +440,6 @@ export function ResultsPage({
                 >
                   <PropertyCard
                     property={property}
-                    isSelected={property.id === selectedPropertyId || property.id === desktopMapPropertyId}
                     onSelect={onSelectProperty}
                     prioritizeImage={index < 2}
                   />

@@ -239,7 +239,6 @@ export function FavoritesPage({
                   <PropertyCard
                     key={property.id}
                     property={property}
-                    isSelected={false}
                     onSelect={onSelectProperty}
                     prioritizeImage={index < 4}
                   />
