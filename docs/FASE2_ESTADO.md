@@ -2291,11 +2291,14 @@ Este estado posterior prevalece sobre los párrafos anteriores que describen el 
   `get_verified_seller_ids()` devolvían `42501` porque la migración de
   endurecimiento dejó `EXECUTE` solo a `service_role`, mientras que el Worker
   las reenviaba con la clave anónima.
-- Corrección en rama `bugfix/maplibre-idle-cleanup-20261201`: allowlist explícita
-  para ejecutar estas dos RPC de solo lectura con `SUPABASE_SERVICE_ROLE_KEY`,
-  con fallo cerrado si el secreto no está configurado. No se devuelve esa clave
-  al navegador ni se reabren grants directos.
+- Corrección integrada mediante PR #328, commit `8c1bf7398623ff52e42b8e0038ab5a3d5924cfed`:
+  allowlist explícita para ejecutar estas dos RPC de solo lectura con
+  `SUPABASE_SERVICE_ROLE_KEY`, con fallo cerrado si el secreto no está
+  configurado. No se devuelve esa clave al navegador ni se reabren grants
+  directos.
 - Verificación local: lint PASS; 276 archivos/1.280 pruebas PASS; E2E móvil de
   Servicios y Materiales 2/2 PASS; build y verificadores PASS.
-- Estado: implementado y verificado localmente; integración, despliegue y
-  comprobación de distintivos en Producción pendientes.
+- Estado: integrado; `quality` y `database-security` de la PR aprobaron. El CI
+  posterior a la fusión (ejecución 46707480357) también aprobó lint, pruebas,
+  build y perfiles productivos completos de Fases 2, 3 y 4. El despliegue y la
+  comprobación de distintivos en Producción están pendientes.
