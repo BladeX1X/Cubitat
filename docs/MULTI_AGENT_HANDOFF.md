@@ -4303,3 +4303,9 @@ PR #288 integrado y controles requeridos `quality`/`database-security` PASS. Mig
 - Dependabot #2 reportaba `ws@8.21.0` por debajo de la versión corregida `8.23.0`; estaba bajo Wrangler/Miniflare y happy-dom (solo desarrollo).
 - `overrides.ws=8.23.1` actualizado en package.json/lockfile. `npm ci --ignore-scripts`: 0 vulnerabilidades; `npm audit --audit-level=low`: 0; lint PASS, 276 archivos/1.285 pruebas PASS, build estándar PASS.
 - No modifica código de aplicación ni bundle del Worker; no necesita despliegue productivo. La alerta se reconciliará al integrar el override.
+
+### Reconciliación de migraciones aplicadas y Moderación de agentes — 2026-12-01
+
+- El inventario `web/supabase/DATABASE_MIGRATIONS.md` y la guía de despliegue tenían estados candidatos obsoletos. PR #322/workflow 46664594827 aplicó `20261201120000`; PR #304/workflow 46287488531 aplicó `20261129100000`; PR #290/workflow 45868238473 aplicó `20261126120000`. Los tres workflows concluyeron success. Se corrigieron esos estados en ambos documentos.
+- La checklist de lanzamiento registra que `/moderar` mostró a Rodolfo Jorba como agente activo después de cargar. La fila observada era `agent`; no se verificó en esa sesión el caso `admin` con plaza. La lista no debe declararse fallida por el estado vacío anterior ni cerrarse para el caso admin sin prueba específica.
+- Sin cambios de esquema, roles, asignaciones o datos en esta actualización documental.

@@ -126,7 +126,14 @@ npm run lint
 
 - El hero usa variantes responsive más ligeras de 480, 768 y 1200 px y conserva `fetchPriority="high"` como único recurso visual prioritario de la portada.
 - En la ruta `/`, el Worker añade al HTML inicial una precarga de las mismas variantes responsive del hero con `imagesrcset`/`imagesizes`, para que el navegador descubra la imagen LCP pronto. No se precarga en Resultados, Servicios ni Materiales.
-- Las 16 tarjetas de provincias usan `loading="lazy"`, prioridad baja y variantes Unsplash de 420 px con calidad 45.
+- Las 16 tarjetas de provincias usan `loading="lazy"`, prioridad baja y variantes Unsplash de 420 px. Tras Lighthouse de Producción su calidad se ajustó de 45 a 35 para reducir transferencia en imágenes bajo demanda.
+
+### Auditoría móvil de Producción — 2026-12-01
+
+- Lighthouse: portada P90, Accesibilidad 100, Buenas prácticas 100 y SEO 100; `/resultados` P88, Accesibilidad 100, Buenas prácticas 100 y SEO 100. LCP medido de portada: 3,7 s; el hero es el recurso LCP y ya tiene prioridad alta, es descubrible en el HTML inicial y no usa carga diferida.
+- Lighthouse estimó 55 KB de ahorro en imágenes de tarjetas de provincia y 6 KB en el logotipo. Se redujo únicamente la calidad de las imágenes diferidas de provincias de 45 a 35; el logo no cambió. Requiere nuevo despliegue y auditoría para confirmar la mejora efectiva.
+- `/auth/callback` y `/recuperar-contrasena` mostraron SEO 69 por estar excluidas de indexación, tal como exige la especificación para rutas privadas; se considera el resultado esperado.
+- El HTML entrega `Cache-Control: no-store` según la especificación de propiedades. Lighthouse lo reporta como impedimento para back/forward cache; se mantiene por el requisito de privacidad.
 
 ### Optimización de marca y LCP — 2026-11-18
 

@@ -6,18 +6,22 @@ orden y propósito, pero no sustituye la lectura del SQL.
 
 Última revisión documental: 2026-12-01.
 
-## Edición de perfiles de servicio publicados — candidata — 2026-12-01
+## Edición de perfiles de servicio publicados — aplicada en producción — 2026-12-01
 
 - `migrations/20261201120000_allow_owner_edit_published_service.sql` amplía la
   RPC `update_home_service_provider` para permitir que el dueño edite perfiles
   publicados, manteniendo el control de propiedad y acceso autenticado.
 - Todo guardado aceptado establece `pending_review`. Los cambios no vuelven al
   directorio hasta una nueva aprobación de Moderación.
-- No concede permisos de escritura directa sobre la tabla. Aplicar en producción
-  solo tras integrar la migración, reconciliar el ledger y usar el flujo manual
-  de migraciones autorizado; no ejecutar `db push` global.
+- No concede permisos de escritura directa sobre la tabla. PR #322 quedó
+  integrada en `main`; el workflow dedicado [46664594827](https://github.com/BladeX1X/Cubitat/actions/runs/46664594827)
+  terminó correctamente, incluyendo preflight del proyecto/ledger, dry-run de
+  la migración exacta y postcheck de seguridad y reinicio del estado. La fuente
+  de verdad para su aplicación es ese workflow, no el estado candidato de esta
+  nota histórica. La edición real de un perfil propio en Producción sigue
+  pendiente de QA autenticado.
 
-## Fotos privadas en Moderación de Materiales — candidata — 2026-11-29
+## Fotos privadas en Moderación de Materiales — aplicada en producción — 2026-11-29
 
 - `migrations/20261129100000_admin_material_moderation_photos.sql` añade las
   rutas referenciadas de fotos a la RPC administrativa, que mantiene su control
@@ -25,8 +29,12 @@ orden y propósito, pero no sustituye la lectura del SQL.
 - La interfaz firma las rutas en el bucket privado existente por 5 minutos y
   valida que pertenezcan al anuncio antes de pedir firmas. No vuelve público el
   bucket ni firma enlaces externos.
-- Estado: implementación local en `bugfix/material-moderation-photo-preview`;
-  no aplicada ni verificada en Producción.
+- PR #304 quedó integrada en `main`; el workflow dedicado
+  [46287488531](https://github.com/BladeX1X/Cubitat/actions/runs/46287488531)
+  terminó correctamente. El preflight, dry-run de la versión única y postcheck
+  de firma de la RPC, control administrativo y grants pasaron. La checklist de
+  lanzamiento registra además la comprobación visual autenticada de una foto
+  desde el bucket privado; no se volvió público el bucket.
 
 ## Municipio de Materiales junto a coordenadas — aplicada en producción — 2026-11-28
 
@@ -57,7 +65,7 @@ orden y propósito, pero no sustituye la lectura del SQL.
 - La publicación/edición autenticada completa aún requiere un recorrido QA en
   Producción. No usar `db push` global ni ejecutar desde un checkout local.
 
-## Lista administrativa de agentes con plaza de administrador — candidata en PR — 2026-11-26
+## Lista administrativa de agentes con plaza de administrador — aplicada en producción — 2026-11-26
 
 - `migrations/20261126120000_agent_admin_assignment_moderation_list.sql`
   amplía la respuesta de `list_active_agents_for_moderation()` con el rol e
@@ -69,13 +77,18 @@ orden y propósito, pero no sustituye la lectura del SQL.
 - Hallazgo productivo verificado en lectura: había una plaza activa asociada a
   un perfil `admin`, mientras la RPC listaba solo perfiles `agent`; por eso
   Moderación mostraba un estado vacío. No se modificó ninguna fila productiva.
-- Estado: candidata en PR #290; aún no aplicada. Tras integrar código y
-  migración, ejecutar únicamente `Apply agent admin moderation list migration
-  to production` desde `main`. El workflow exige la confirmación
-  `APPLY AGENT ADMIN MODERATION LIST WITHOUT BACKUP`, verifica proyecto,
-  ledger, checksum, estado inicial y dry-run de una sola versión, y comprueba
-  la firma, seguridad y permisos posteriores. No crea respaldo por instrucción
-  expresa del usuario. No aplicar desde el Dashboard ni con `db push` global.
+- PR #290 se integró en `main` (`fd335496520364da5b7c08aac3b124dccd92eafe`);
+  el workflow dedicado [45868238473](https://github.com/BladeX1X/Cubitat/actions/runs/45868238473)
+  aplicó la migración y terminó sus postchecks correctamente. No se creó
+  respaldo, conforme a la autorización registrada. La publicación asociada
+  quedó en `cubitat1` v`c31937d5-0283-425d-bf18-b353bcd55fb8` al 100 % según
+  la checklist de lanzamiento.
+- **Verificación funcional parcial:** una comprobación autenticada posterior
+  mostró a Rodolfo Jorba como agente activo en Sancti Spíritus, sin ejecutar
+  acciones ni cambiar datos. Esa fila tenía `account_role = agent`; no se
+  confirmó en esa sesión el caso específico de un administrador que ocupa una
+  plaza. El estado vacío inicial queda supersedido por la carga posterior. La
+  comprobación específica de la fila `admin` sigue pendiente.
 
 ## Coordenadas opcionales de Servicios y Materiales — registrada en producción — 2026-11-24
 
