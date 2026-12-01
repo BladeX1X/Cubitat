@@ -24,6 +24,8 @@ type AccountListingsFrameProps = {
   itemCount: number
   itemLabel: string
   itemLabelPlural: string
+  loading?: boolean
+  loadingLabel?: string
   createLabel: string
   onCreate: () => void
   secondaryAction?: ReactNode
@@ -41,6 +43,8 @@ export function AccountListingsFrame({
   itemCount,
   itemLabel,
   itemLabelPlural,
+  loading = false,
+  loadingLabel = 'Cargando publicaciones…',
   createLabel,
   onCreate,
   secondaryAction,
@@ -64,8 +68,14 @@ export function AccountListingsFrame({
       >
         <div className="mb-6 flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
           <p className="text-sm text-neutral-500" aria-live="polite">
-            <span className="font-bold text-neutral-800">{itemCount}</span>{' '}
-            {itemCount === 1 ? itemLabel : itemLabelPlural}
+            {loading ? (
+              <span role="status">{loadingLabel}</span>
+            ) : (
+              <>
+                <span className="font-bold text-neutral-800">{itemCount}</span>{' '}
+                {itemCount === 1 ? itemLabel : itemLabelPlural}
+              </>
+            )}
           </p>
           <div className="flex flex-wrap items-center gap-2">
             {secondaryAction}
