@@ -241,6 +241,7 @@ El sistema MUST mostrar skeletons de carga animados (shimmer) en lugar de layout
 - GIVEN una propiedad publicada en un entorno habilitado de Fase 2 pertenece a un perfil no agente cuya identidad está verificada
 - WHEN se muestra la tarjeta pública de la propiedad
 - THEN MUST mostrar «Vendedor verificado»
+- AND la consulta de identificadores verificados MUST pasar por la lista permitida del Worker y usar `service_role` solo para las RPC públicas de lectura configuradas; el Data API anónimo no debe tener `EXECUTE` directo
 - AND MUST NOT mostrar el distintivo a perfiles pendientes, rechazados o sin verificación, ni a anuncios no publicados
 - AND perfiles con rol de agente MUST conservar el distintivo «Agente verificado»
 - AND el distintivo MUST describir que Cubitat revisó la identidad, sin afirmar certificación legal de la propiedad

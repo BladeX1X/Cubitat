@@ -9,6 +9,8 @@ describe('production Worker Phase 2 isolation', () => {
     expect(productionWorkerSource).toContain('kyc-evidence-retention')
     expect(productionWorkerSource).toContain('get_public_agent_profile')
     expect(productionWorkerSource).toContain('get_verified_agent_ids')
+    expect(productionWorkerSource).toContain('serviceRolePublicRpcs')
+    expect(productionWorkerSource).toContain("'get_verified_seller_ids'")
     expect(productionWorkerSource).toContain('handleContactMetric')
     expect(productionWorkerSource).toContain('submit_kyc_request')
     expect(productionWorkerSource).toContain('review_kyc_request')
@@ -24,6 +26,7 @@ describe('production Worker Phase 2 isolation', () => {
 
   it('keeps the Phase 2 jobs available in the dedicated DEV entrypoint too', () => {
     expect(phaseTwoDevWorkerSource).toContain('get_public_agent_profile')
+    expect(phaseTwoDevWorkerSource).toContain('serviceRolePublicRpcs')
     expect(phaseTwoDevWorkerSource).toContain('submit_kyc_request')
     expect(phaseTwoDevWorkerSource).toContain('dispatchPendingAlertEmails')
     expect(phaseTwoDevWorkerSource).toContain('dispatchPendingPushNotifications')

@@ -47,6 +47,48 @@ afterEach(() => {
 })
 
 describe('Cloudflare Worker security contract', () => {
+  it('routes only configured read-only directory RPCs through service-role credentials', async () => {
+    const fetchMock = vi.fn(async () => new Response('[{"id":"seller-1"}]', { status: 200 }))
+    vi.stubGlobal('fetch', fetchMock)
+    const configuredWorker = createWorker({
+      additionalPublicRpcs: ['get_verified_seller_ids'],
+      serviceRolePublicRpcs: ['get_verified_seller_ids'],
+    })
+    const response = await configuredWorker.fetch(
+      new Request('https://cubitathome.com/api/supabase/rest/v1/rpc/get_verified_seller_ids', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer dummy-key-safe-from-browsers', apikey: 'dummy-key-safe-from-browsers', 'Content-Type': 'application/json' },
+        body: '{}',
+      }),
+      { ...createEnv(), SUPABASE_SERVICE_ROLE_KEY: 'server-only-key' },
+      createContext(),
+    )
+
+    expect(response.status).toBe(200)
+    const [, requestInit] = (fetchMock.mock.calls as unknown as Array<[RequestInfo | URL, RequestInit]>)[0]
+    expect(new Headers(requestInit.headers).get('apikey')).toBe('server-only-key')
+    expect(new Headers(requestInit.headers).get('authorization')).toBe('Bearer server-only-key')
+  })
+
+  it('fails closed when a service-role-only public RPC is configured without its server key', async () => {
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+    const configuredWorker = createWorker({
+      additionalPublicRpcs: ['get_verified_seller_ids'],
+      serviceRolePublicRpcs: ['get_verified_seller_ids'],
+    })
+    const response = await configuredWorker.fetch(
+      new Request('https://cubitathome.com/api/supabase/rest/v1/rpc/get_verified_seller_ids', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}',
+      }),
+      createEnv(),
+      createContext(),
+    )
+
+    expect(response.status).toBe(503)
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
   it('precarga el hero solo en la portada y no en catálogos SPA', async () => {
     const html = '<!doctype html><html><head></head><body></body></html>'
     const homeResponse = await worker.fetch(
