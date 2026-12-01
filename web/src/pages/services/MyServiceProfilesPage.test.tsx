@@ -3,12 +3,15 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { MyServiceProfilesPage } from './MyServiceProfilesPage'
 import { fetchMyHomeServiceProviders } from '../../modules/home-services/homeServiceRepository'
 
-const draftMocks = vi.hoisted(() => ({ listEditDrafts: vi.fn(async () => [] as Array<Record<string, unknown>>) }))
+const draftMocks = vi.hoisted(() => ({
+  listDrafts: vi.fn(async () => [] as Array<Record<string, unknown>>),
+  listEditDrafts: vi.fn(async () => [] as Array<Record<string, unknown>>),
+}))
 vi.mock('../../modules/home-services/homeServiceRepository', () => ({
   fetchMyHomeServiceProviders: vi.fn(),
 }))
 vi.mock('../publish/marketplaceDraftStorage', () => ({
-  listMarketplaceDrafts: vi.fn(async () => []),
+  listMarketplaceDrafts: draftMocks.listDrafts,
   listMarketplaceEditDrafts: draftMocks.listEditDrafts,
   readOwnedMarketplaceSnapshot: vi.fn(async () => null),
   saveOwnedMarketplaceSnapshot: vi.fn(async () => {}),
@@ -19,8 +22,30 @@ vi.mock('../../shared/config/features', () => ({ PHASE_TWO_ENABLED: true }))
 describe('MyServiceProfilesPage account navigation', () => {
   beforeEach(() => {
     draftMocks.listEditDrafts.mockReset()
+    draftMocks.listDrafts.mockReset()
+    draftMocks.listDrafts.mockResolvedValue([])
     draftMocks.listEditDrafts.mockResolvedValue([])
     vi.mocked(fetchMyHomeServiceProviders).mockResolvedValue([])
+  })
+
+  it('shows a loading count instead of zero before service profiles arrive', async () => {
+    let resolveProfiles: (profiles: Awaited<ReturnType<typeof fetchMyHomeServiceProviders>>) => void = () => {}
+    let resolveDrafts: (drafts: Array<Record<string, unknown>>) => void = () => {}
+    vi.mocked(fetchMyHomeServiceProviders).mockReturnValue(new Promise((resolve) => { resolveProfiles = resolve }))
+    draftMocks.listDrafts.mockReturnValue(new Promise((resolve) => { resolveDrafts = resolve }))
+
+    render(<MyServiceProfilesPage onCreate={vi.fn()} onEdit={vi.fn()} onNavigateAccount={vi.fn()} onNavigateFavorites={vi.fn()} onNavigateMyProperties={vi.fn()} onNavigateMyServices={vi.fn()} userId="owner" />)
+
+    expect(within(screen.getByRole('region', { name: 'Mis servicios' })).getByText('Cargando perfiles…', { selector: 'span' })).toBeInTheDocument()
+    expect(screen.queryByText('0 perfiles o borradores')).not.toBeInTheDocument()
+
+    resolveProfiles([])
+    expect(await screen.findByText('Cargando perfiles…', { selector: 'span' })).toBeInTheDocument()
+    expect(screen.queryByText('Todavía no tienes perfiles de servicios')).not.toBeInTheDocument()
+
+    resolveDrafts([])
+    await screen.findByText('Todavía no tienes perfiles de servicios')
+    expect(screen.getByRole('region', { name: 'Mis servicios' })).toHaveTextContent(/0 perfiles o borradores/)
   })
 
   it('keeps the agent dashboard in the account sidebar', async () => {

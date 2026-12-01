@@ -60,6 +60,13 @@ calidad del trabajo.
 
 ### Publicación y edición
 
+#### Scenario: Mostrar el total de perfiles después de completar la carga
+- GIVEN una cuenta que puede tener perfiles remotos y borradores locales
+- WHEN se abre Mis servicios
+- THEN el contador MUST mostrar un estado de carga hasta resolver ambas fuentes
+- AND MUST NOT mostrar cero antes de confirmar que no hay perfiles ni borradores
+- AND MUST mantener el listado en carga, sin presentar un estado vacío provisional
+
 - **GIVEN** un usuario autenticado
 - **WHEN** crea un perfil profesional
 - **THEN** queda `pending_review` y no aparece en el directorio público
