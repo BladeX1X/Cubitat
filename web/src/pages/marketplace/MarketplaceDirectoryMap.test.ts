@@ -3,6 +3,7 @@ import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 const styles = readFileSync(resolve(process.cwd(), 'src/pages/marketplace/MarketplaceDirectoryMap.css'), 'utf8')
+const resultsStyles = readFileSync(resolve(process.cwd(), 'src/pages/results/ResultsPage.css'), 'utf8')
 const appStyles = readFileSync(resolve(process.cwd(), 'src/styles/app.css'), 'utf8')
 
 describe('Marketplace directory responsive layout', () => {
@@ -20,6 +21,7 @@ describe('Marketplace directory responsive layout', () => {
     expect(styles).toMatch(/\.marketplace-map-floating-actions\s*\{[^}]*position:\s*fixed/)
     expect(styles).toMatch(/\.marketplace-map-floating-actions\s*\{[^}]*bottom:\s*calc\(18px \+ env\(safe-area-inset-bottom\)\)/)
     expect(styles).toMatch(/\.marketplace-map-bottom-actions\s*\{[^}]*bottom:\s*0;[^}]*padding:[^;]*env\(safe-area-inset-bottom\)/)
+    expect(resultsStyles).not.toMatch(/(?:^|[}\n])\s*\.marketplace-map-floating-actions\s*\{[^}]*bottom:/)
   })
 
   it('keeps the desktop split map and the full-screen mobile map layout', () => {

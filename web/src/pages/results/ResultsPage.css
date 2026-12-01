@@ -1212,7 +1212,7 @@
   display: none;
 }
 
-.marketplace-map-floating-actions {
+.marketplace-map-floating-actions.results-map-floating-actions {
   position: fixed;
   left: 50%;
   bottom: calc(18px + env(safe-area-inset-bottom));
@@ -1226,7 +1226,7 @@
   pointer-events: none;
 }
 
-.marketplace-map-floating-toggle {
+.results-map-floating-actions .marketplace-map-floating-toggle {
   min-height: 48px;
   gap: 8px;
   border-radius: 999px;
@@ -1638,11 +1638,11 @@ body.has-map-fullscreen-overlay [data-radix-popper-content-wrapper] {
 }
 
 @media (max-width: 1020px) {
-  .marketplace-map-floating-actions { bottom: calc(16px + env(safe-area-inset-bottom)); }
+  .marketplace-map-floating-actions.results-map-floating-actions { bottom: calc(16px + env(safe-area-inset-bottom)); }
 }
 
 @media (max-width: 620px) {
-  .marketplace-map-floating-toggle { min-height: 48px; padding-inline: 18px; font-size: 0.875rem; }
+  .results-map-floating-actions .marketplace-map-floating-toggle { min-height: 48px; padding-inline: 18px; font-size: 0.875rem; }
 
   .app-shell.is-results-page .results-map-wrapper {
     margin: 0 -10px;
@@ -1861,7 +1861,7 @@ body.has-map-fullscreen-overlay [data-radix-popper-content-wrapper] {
   .app-shell.is-results-page .filter-control,
   .app-shell.is-results-page .filter-alert-control,
   .app-shell.is-results-page .filter-more-control,
-  .marketplace-map-floating-toggle,
+  .results-map-floating-actions .marketplace-map-floating-toggle,
   .app-shell.is-results-page .results-pagination > button,
   .app-shell.is-results-page .property-contact-btn,
   .app-shell.is-results-page .property-whatsapp-btn {
