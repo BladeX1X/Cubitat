@@ -41,7 +41,7 @@ const STATUS_STYLES: Record<OwnedHomeServiceProvider['status'], string> = {
 const SERVICE_FILTERS: Array<{ id: ServiceFilter; label: string; tone: AccountListingFilter['tone'] }> = [
   { id: 'all', label: 'Todas', tone: 'neutral' },
   { id: 'pending_review', label: 'En revisión', tone: 'amber' },
-  { id: 'published', label: 'Publicadas', tone: 'green' },
+  { id: 'published', label: 'Publicados', tone: 'green' },
   { id: 'rejected', label: 'Requieren cambios', tone: 'red' },
   { id: 'paused', label: 'Pausadas', tone: 'blue' },
   { id: 'draft', label: 'Borradores', tone: 'blue' },

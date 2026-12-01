@@ -37,14 +37,14 @@ describe('MyMaterialListingsPage account navigation', () => {
       {
         id: 'published-material', slug: 'published-material', title: 'Cemento gris',
         category: 'cemento', description: 'Sacos disponibles', price: 12.5, currency: 'USD',
-        province: 'La Habana', coordinates: null, availability: 'available', phone: null,
+        province: 'La Habana', municipality: 'Plaza', coordinates: null, availability: 'available', phone: null,
         whatsapp: null, photoUrls: [], photoPaths: [], updatedAt: '2026-11-27T12:00:00.000Z',
         status: 'published',
       },
       {
         id: 'pending-material', slug: 'pending-material', title: 'Varilla corrugada',
         category: 'acero', description: 'Largo comercial', price: 100, currency: 'USD',
-        province: 'Matanzas', coordinates: null, availability: 'limited', phone: null,
+        province: 'Matanzas', municipality: 'Matanzas', coordinates: null, availability: 'limited', phone: null,
         whatsapp: null, photoUrls: [], photoPaths: [], updatedAt: '2026-11-27T12:00:00.000Z',
         status: 'pending_review',
       },
