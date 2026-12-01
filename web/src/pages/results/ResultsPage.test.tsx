@@ -3,7 +3,8 @@ import { render, screen, fireEvent } from '@testing-library/react'
 import { ResultsPage } from './ResultsPage'
 import type { Property } from '../../modules/properties/types'
 import type { SearchFilters } from '../../modules/search/types'
-import { PHASE_TWO_ENABLED } from '../../shared/config/features'
+
+vi.mock('../../shared/config/features', () => ({ PHASE_TWO_ENABLED: true }))
 
 vi.mock('../../modules/properties/hooks/useSavedProperties', () => ({
   useSavedProperties: () => ({
@@ -263,7 +264,7 @@ describe('ResultsPage', () => {
     expect(screen.getByRole('button', { name: 'Ocultar mapa' })).toBeInTheDocument()
   })
 
-  it.skipIf(!PHASE_TWO_ENABLED)('filtra propiedades no verificadas cuando verifiedOnly esta activo en DEV', () => {
+  it('filtra propiedades no verificadas y actualiza las acciones cuando verifiedOnly está activo', () => {
     const verifiedProperties: Property[] = [
       {
         ...mockProperties[0],
@@ -297,7 +298,7 @@ describe('ResultsPage', () => {
     expect(screen.getByRole('button', { name: 'Ver 1 resultado' })).toBeInTheDocument()
   })
 
-  it.skipIf(!PHASE_TWO_ENABLED)('muestra el total filtrado y no el encabezado SEO fijo al activar Solo verificados', () => {
+  it('muestra el total filtrado y no el encabezado SEO fijo al activar Solo verificados', () => {
     const verifiedProperties: Property[] = [
       { ...mockProperties[0], id: 'verified-one', isVerifiedSeller: true },
       { ...mockProperties[1], id: 'unverified-one', isVerifiedSeller: false },

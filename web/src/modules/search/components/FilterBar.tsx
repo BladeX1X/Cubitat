@@ -121,6 +121,7 @@ export function FilterBar({
     operationLabel === 'Operación' ? 'Operación' : operationLabel,
     typeLabel,
     priceLabel === 'Precio' ? null : priceLabel,
+    filters.verifiedOnly ? 'Solo verificados' : null,
   ].filter(Boolean)
 
   return (
@@ -529,6 +530,22 @@ export function FilterBar({
                 />
               </label>
             </section>
+
+            {PHASE_TWO_ENABLED ? (
+              <section className="mobile-filter-section">
+                <h3>Verificación</h3>
+                <div className="mobile-filter-chips">
+                  <button
+                    type="button"
+                    className={filters.verifiedOnly ? 'is-active' : ''}
+                    aria-pressed={filters.verifiedOnly === true}
+                    onClick={() => handleFilterUpdate({ verifiedOnly: !filters.verifiedOnly })}
+                  >
+                    🛡️ Solo verificados
+                  </button>
+                </div>
+              </section>
+            ) : null}
 
             {!isPermuta ? (
               <section className="mobile-filter-section">

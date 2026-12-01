@@ -175,6 +175,13 @@ proyecciones canonicas del backend.
 - AND el encabezado, el resumen de búsqueda y las acciones para ver resultados
   MUST mostrar la cantidad filtrada, no el total anterior al filtro
 
+#### Scenario: Activar Solo verificados desde móvil
+- GIVEN una persona abre la hoja `Filtros de búsqueda` en una pantalla de hasta 640 px
+- WHEN activa `Solo verificados`
+- THEN MUST filtrar los resultados usando la misma regla canónica que escritorio
+- AND MUST mostrar el control con su estado accesible `aria-pressed`
+- AND MUST reflejar el filtro activo en el resumen móvil y en el total visible
+
 #### Scenario: Trust Score diferido
 - GIVEN Trust Score no forma parte del alcance aprobado actual
 - WHEN el usuario abre resultados, detalle o perfil de agente

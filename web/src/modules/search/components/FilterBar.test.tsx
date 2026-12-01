@@ -1,7 +1,9 @@
 import { describe, it, expect, vi } from 'vitest'
-import { render, screen, fireEvent } from '@testing-library/react'
+import { render, screen, fireEvent, within } from '@testing-library/react'
 import { FilterBar } from './FilterBar'
 import type { SearchFilters } from '../types'
+
+vi.mock('../../../shared/config/features', () => ({ PHASE_TWO_ENABLED: true }))
 
 const mockFilters: SearchFilters = {
   query: 'La Habana',
@@ -94,5 +96,47 @@ describe('FilterBar', () => {
       ...mockFilters,
       priceRange: '25000-75000'
     })
+  })
+
+  it('permite activar Solo verificados desde los filtros móviles', async () => {
+    const originalMatchMedia = window.matchMedia
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      value: vi.fn().mockImplementation((query: string) => ({
+        matches: query === '(max-width: 640px)',
+        media: query,
+        onchange: null,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      })),
+    })
+
+    try {
+      const handleFiltersChange = vi.fn()
+      render(
+        <FilterBar
+          filters={mockFilters}
+          isSticky={false}
+          onClearFilters={vi.fn()}
+          onChangeFilters={handleFiltersChange}
+          totalResults={2}
+        />,
+      )
+
+      fireEvent.click(screen.getByRole('button', { name: /filtros/i }))
+      const dialog = await screen.findByRole('dialog', { name: 'Filtros de búsqueda' })
+      fireEvent.click(within(dialog).getByRole('button', { name: '🛡️ Solo verificados' }))
+
+      expect(handleFiltersChange).toHaveBeenCalledWith({
+        ...mockFilters,
+        verifiedOnly: true,
+      })
+    } finally {
+      Object.defineProperty(window, 'matchMedia', {
+        configurable: true,
+        value: originalMatchMedia,
+      })
+    }
   })
 })
