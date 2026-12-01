@@ -4292,3 +4292,9 @@ Aplicada únicamente `20261123100000_marketplace_listing_reports.sql` a `tohjzon
 ### 2026-11-26 — Cierre atribución Google de referidos
 
 PR #288 integrado y controles requeridos `quality`/`database-security` PASS. Migración aplicada con el workflow dedicado, sin respaldo; ledger exacto, checksum y postcheck de permisos verificados. Worker `cubitat1` `250879f7-8306-4281-96fc-65e6d84c2616` al 100 %. Producción y bundles HTTP 200. Falta prueba autenticada controlada de una nueva alta Google y de una cuenta existente. El preview externo DEV del PR reportó fallo; no es un check requerido y el despliegue productivo se verificó aparte.
+
+## Release de persistencia offline — 2026-12-01
+- Worker `cubitat1` v`8326af7d-0585-41ab-94f2-bf633976b857` al 100 %; release gates lint, 276 archivos/1.285 pruebas, build `phase4-production`, sitemap 446 URLs y validadores PASS. Cinco rutas públicas HTTP 200; el HTML referencia el mismo bundle que el build.
+- No hubo DDL ni escrituras de negocio. PR #330 se cerró como duplicado: la comparación SHA de árboles confirmó igualdad entre su rama y `main` en `4f0ea79`; no se descartó contenido exclusivo.
+- `quality` y `database-security` requeridos PASS. El check opcional Workers Builds DEV falló; la causa queda pendiente de acceso autenticado al panel de Cloudflare.
+- F4 no se cierra hasta QA autenticado y dispositivo físico offline→reconexión para Inmueble/Servicio/Material con fotos. El tracker de cierre por fases está en [[Cubitat - Revisión de errores y cierre Fases 1-4 Producción 2026-12-01]]. F1–F3 siguen pendientes según esa nota.
