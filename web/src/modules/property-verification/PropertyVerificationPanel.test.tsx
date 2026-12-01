@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => ({
   upload: vi.fn(),
   remove: vi.fn(),
   rpc: vi.fn(),
+  logSafeEvent: vi.fn(),
 }))
 
 vi.mock('../../shared/lib/supabaseClient', () => ({
@@ -20,6 +21,14 @@ vi.mock('../../shared/lib/supabaseClient', () => ({
     from: mocks.from,
     storage: { from: mocks.storageFrom },
     rpc: mocks.rpc,
+  },
+}))
+
+vi.mock('../../shared/lib/logger', () => ({
+  logSafeEvent: mocks.logSafeEvent,
+  sanitizeErrorReason: (error: { code?: string } | null | undefined) => {
+    if (!error?.code) return 'UNKNOWN_ERROR'
+    return /^[0-9A-Z]{5}$/.test(error.code) ? `DATABASE_${error.code}` : error.code
   },
 }))
 
@@ -60,6 +69,24 @@ describe('PropertyVerificationPanel', () => {
     })))
     expect(mocks.upload).toHaveBeenCalledOnce()
     expect(screen.getByText('Solicitud enviada.', { exact: true })).toHaveAttribute('role', 'status')
+  })
+
+  it('logs a sanitized diagnostic when the verification status query fails', async () => {
+    mocks.maybeSingle.mockResolvedValue({
+      data: null,
+      error: { code: '42501', message: 'private database detail' },
+    })
+
+    render(<PropertyVerificationPanel propertyId="property-1" userId="user-1" />)
+
+    expect(await screen.findByRole('status')).toHaveTextContent('No se pudo consultar el estado de verificación (código: DATABASE_42501).')
+    expect(mocks.logSafeEvent).toHaveBeenCalledWith({
+      module: 'property_verification',
+      action: 'load_request',
+      level: 'error',
+      code: 'DATABASE_42501',
+    })
+    expect(JSON.stringify(mocks.logSafeEvent.mock.calls)).not.toContain('private database detail')
   })
 
   it('removes the uploaded file when request registration fails', async () => {
