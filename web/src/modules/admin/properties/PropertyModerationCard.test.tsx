@@ -3,6 +3,8 @@ import { describe, expect, it, vi } from 'vitest'
 import type { ModerationProperty } from '../core/types'
 import { PropertyModerationCard } from './PropertyModerationCard'
 
+vi.mock('../advertiser-context/AdvertiserContextPanel', () => ({ AdvertiserContextPanel: () => null }))
+
 function property(status: ModerationProperty['status']): ModerationProperty {
   return {
     id: 'property-1', title: 'Casa de prueba', location: 'La Habana', description: 'Descripción',

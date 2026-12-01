@@ -80,8 +80,11 @@ export function usePublicationDraft(
 
   useEffect(() => {
     // No debounce: launch persistence as soon as a committed form change is visible.
+    // A fresh form is not a draft until the user edits it (or queues an offline
+    // submission). This prevents abandoned, empty forms from filling the list.
+    if (!restoreDraft && value.edited !== true && value.submitWhenOnline !== true) return
     if (ready && !stopped.current) void save().catch(() => {})
-  }, [ready, value, save])
+  }, [ready, value, save, restoreDraft])
 
   const discard = useCallback(async (stop = true) => {
     const wasStopped = stopped.current

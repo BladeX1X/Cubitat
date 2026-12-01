@@ -20,6 +20,7 @@ Formulario guiado de publicación y edición con ocho pasos, compresión WebP y 
 - Si no hubo un guardado manual durante esta sesión, se conserva la instantánea que existía al entrar. El borrador continúa disponible para reanudarlo; no se elimina ni se escribe la propiedad remota.
 - En modo edición de una propiedad existente, la acción sigue eliminando únicamente el borrador local de edición para que al volver se carguen los valores remotos originales.
 - El formulario iniciado como propiedad nueva sin borrador previo sigue descartando su borrador transitorio al salir. «Borrar Borrador» conserva su significado explícito de eliminación.
+- Un formulario nuevo permanece solo en memoria hasta que el anunciante cambie un dato o solicite enviar sin conexión. Abrir y abandonar el formulario por navegación del sitio o del navegador no crea tarjetas vacías en Mis publicaciones; «Guardar Borrador» sí persiste explícitamente incluso un formulario todavía incompleto.
 - La regresión E2E guarda un cambio, modifica el campo otra vez, sale sin guardar y confirma que al reabrir solo permanece el valor guardado manualmente.
 
 ## Integridad de fotos y borradores — 2026-09-12
@@ -245,6 +246,8 @@ Cada formulario nuevo recibe un identificador local distinto. El almacenamiento 
 ## Edición y envío offline — implementación local — 2026-11-30
 
 La edición de una vivienda puede abrirse sin conexión usando la última edición completa guardada previamente en IndexedDB. La página Mis publicaciones conserva una copia local de los datos resumidos de anuncios propios para abrir su editor sin una consulta online; al cerrar sesión se eliminan esas copias. Un envío pedido offline mantiene el borrador y fotos con marca pendiente, reintenta al volver la conexión si el editor sigue abierto y, tras cerrar la app, puede reintentarse al reabrir el editor. Solo se confirma al recibir respuesta del servidor. No se cachean respuestas REST en el service worker. Implementación local, sin despliegue.
+
+La prueba `PublishPage.integrity.test.tsx` verifica que una publicación nueva solicitada offline queda en el borrador con `submitWhenOnline`, no sube fotos ni crea filas sin red y se envía al recibir el evento `online`; la confirmación del servidor elimina solo ese borrador.
 ### Sincronización de una vivienda nueva
 - Cada borrador conserva un `submissionId` UUID estable para que un reintento no cree una segunda vivienda si el servidor ya guardó la primera y se perdió la respuesta.
 - Solo se recupera una fila existente después de un conflicto de ID y verificando simultáneamente el ID y `user_id`; otros errores no se convierten en éxito.

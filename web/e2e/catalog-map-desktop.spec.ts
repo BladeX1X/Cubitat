@@ -17,6 +17,13 @@ for (const { path, name } of [
         await route.fulfill({ status: 200, headers: { 'content-range': '*/0', 'access-control-allow-origin': '*', 'access-control-expose-headers': 'content-range' }, contentType: 'application/json', body: '[]' })
       })
     }
+    // The production Worker owns these service-role-backed public RPCs. Keep
+    // the local browser test isolated from the database's intentional grants.
+    for (const rpc of ['get_verified_agent_ids', 'get_verified_seller_ids']) {
+      await page.route(`**/rest/v1/rpc/${rpc}`, async route => {
+        await route.fulfill({ status: 200, contentType: 'application/json', body: '[]' })
+      })
+    }
     await page.goto(path)
 
     const layout = page.locator('.marketplace-directory-layout')

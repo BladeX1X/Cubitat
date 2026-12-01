@@ -83,3 +83,7 @@ Supabase/Cloudflare.
 La auditoría de `npm` continúa con cuatro avisos bajos transitivos de Workbox;
 esta tanda actualizó dependencias seleccionadas, pero no elimina ni cierra por sí
 sola el aviso de `deepmerge`. El warning de bundle MapLibre >500 kB sigue presente.
+
+## Actualización del override minimatch — 2026-12-01
+
+Dependabot encontró que filelist resolvía minimatch 11.0.1, debajo de la versión corregida 11.0.8. Se alinearon override y lockfile a 11.0.10. Instalación limpia npm ci --ignore-scripts, npm ls minimatch --all y npm audit --audit-level=low PASS; cero vulnerabilidades. Lint PASS; suite 276 archivos/1.285 pruebas PASS; build y verificadores PASS. Persisten advertencias conocidas de __dirname en Vite y chunk MapLibre >500 kB. Cambio local en bugfix/services-map-selection-reset-20261201; no integrado ni desplegado.

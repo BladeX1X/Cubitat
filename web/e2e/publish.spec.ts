@@ -70,6 +70,9 @@ test.describe('Flujo de Publicación de Inmuebles (Asistente 8 Pasos)', () => {
     await expect(page.getByRole('dialog')).toHaveCount(0)
     await expect(page.getByText('Borrador local de prueba')).not.toBeVisible()
     await expect(page.getByRole('group', { name: 'Foto 1: draft.webp' })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Guardar Borrador' })).toBeEnabled()
+    await expect.poll(() => page.evaluate(userId => Object.keys(localStorage)
+      .filter(key => key.startsWith(`cubitat_publish_draft:${userId}:`)).length, ownerId)).toBe(0)
   })
 
   test('salir de una publicación nueva conserva otros borradores locales', async ({ page }) => {

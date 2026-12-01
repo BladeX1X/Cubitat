@@ -98,7 +98,7 @@ async function mockOwnerListingApi(page: Page, failure?: (rpc: 'services' | 'mat
   return attempts
 }
 
-test('Mis perfiles muestra los estados y permite editar solo perfiles no publicados', async ({ page }) => {
+test('Mis perfiles muestra los estados y permite editar perfiles propios', async ({ page }) => {
   await installOwnerSession(page)
   await mockOwnerListingApi(page)
   await page.goto('/mis-servicios')
@@ -112,7 +112,9 @@ test('Mis perfiles muestra los estados y permite editar solo perfiles no publica
   await expect(profiles.getByText('Requiere cambios', { exact: true })).toBeVisible()
 
   const published = profiles.locator('article').filter({ hasText: 'Servicio publicado QA' })
-  await expect(published.getByRole('button', { name: 'Editar' })).toHaveCount(0)
+  // Published profiles remain editable by their owner; saving the changes sends
+  // them back through moderation, matching the service directory policy.
+  await expect(published.getByRole('button', { name: 'Editar' })).toBeEnabled()
   const editable = profiles.locator('article').filter({ hasText: /Servicio (en revisión|pausado|con cambios) QA/ })
   await expect(editable).toHaveCount(3)
   await expect(editable.getByRole('button', { name: 'Editar' })).toHaveCount(3)

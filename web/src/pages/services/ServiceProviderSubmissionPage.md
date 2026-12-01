@@ -60,6 +60,10 @@ prematuro para no crear/actualizar el perfil antes de completar la galería.
 El formulario se remonta al cambiar de usuario, descartando datos de contacto,
 galería y campos de la sesión anterior.
 
+El mapa se monta únicamente en el paso de zona. Si se reabre el formulario sin
+conexión, el resto de pasos y el borrador siguen disponibles; el mapa informa que
+necesita conexión y no provoca un fallo global al intentar cargar sus recursos.
+
 ## Borradores locales
 
 Los perfiles nuevos ofrecen «Guardar borrador» y «Salir sin guardar». Cada

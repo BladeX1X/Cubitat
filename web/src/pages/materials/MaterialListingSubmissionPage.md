@@ -83,6 +83,9 @@ guardado elimina ambas versiones.
 
 El input anuncia formatos, límite de tamaño, cantidad existente y cantidad
 seleccionada; errores y progreso de envío usan texto visible y `role="alert"`.
+El mapa se monta solo en el paso de ubicación; offline los selectores y las
+coordenadas permanecen disponibles y el formulario avisa que el mapa requiere
+conexión, sin interrumpir la recuperación del borrador.
 
 ## Verificación
 
