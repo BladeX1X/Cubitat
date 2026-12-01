@@ -267,7 +267,7 @@ export async function fetchMyMaterialListings(): Promise<OwnedMaterialListing[]>
     throw new Error('OWNED_MATERIALS_LOAD_FAILED')
   }
   if (!Array.isArray(data)) return []
-  return data.flatMap((value) => {
+  const listings = data.flatMap((value) => {
     const material = parseMaterial(value)
     if (!material || !isRecord(value) || typeof value.status !== 'string'
       || !['pending_review', 'published', 'paused', 'rejected', 'archived'].includes(value.status)) return []
@@ -278,6 +278,57 @@ export async function fetchMyMaterialListings(): Promise<OwnedMaterialListing[]>
       status: value.status as OwnedMaterialListing['status'],
     }]
   })
+  return signOwnedMaterialListingCovers(listings)
+}
+
+async function signOwnedMaterialListingCovers(listings: OwnedMaterialListing[]): Promise<OwnedMaterialListing[]> {
+  try {
+    const { data: { user }, error: userError } = await supabase.auth.getUser()
+    if (userError || !user) return listings.map((listing) => {
+      const cover = listing.photoPaths[0]
+      return { ...listing, photoUrls: cover && !isMaterialPhotoPath(cover) ? [cover] : [], photoUnavailable: Boolean(cover && isMaterialPhotoPath(cover)) }
+    })
+
+    const coverPaths = new Map<string, string>()
+    for (const listing of listings) {
+      const cover = listing.photoPaths[0]
+      if (!cover || !isMaterialPhotoPath(cover)) continue
+      const [ownerId, listingId] = cover.split('/')
+      if (ownerId?.toLowerCase() === user.id.toLowerCase() && listingId === listing.id) coverPaths.set(cover, listing.id)
+    }
+
+    const signedUrls = new Map<string, string>()
+    const paths = Array.from(coverPaths.keys())
+    for (let offset = 0; offset < paths.length; offset += 100) {
+      const batch = paths.slice(offset, offset + 100)
+      const { data, error } = await supabase.storage.from(MATERIAL_PHOTO_BUCKET).createSignedUrls(batch, 3600)
+      if (error) {
+        logSafeEvent({ module: 'materials', action: 'sign_owned_material_listing_covers', level: 'warn', code: sanitizeErrorReason(error) })
+        continue
+      }
+      for (const entry of data ?? []) {
+        if (entry.path && coverPaths.has(entry.path) && entry.signedUrl) signedUrls.set(entry.path, entry.signedUrl)
+      }
+    }
+
+    return listings.map((listing) => {
+      const cover = listing.photoPaths[0]
+      if (!cover) return { ...listing, photoUrls: [], photoUnavailable: false }
+      if (!isMaterialPhotoPath(cover)) return { ...listing, photoUrls: [cover], photoUnavailable: false }
+      const [ownerId, listingId] = cover.split('/')
+      if (ownerId?.toLowerCase() !== user.id.toLowerCase() || listingId !== listing.id) {
+        return { ...listing, photoUrls: [], photoUnavailable: true }
+      }
+      const signedUrl = signedUrls.get(cover)
+      return { ...listing, photoUrls: signedUrl ? [signedUrl] : [], photoUnavailable: !signedUrl }
+    })
+  } catch (error) {
+    logSafeEvent({ module: 'materials', action: 'sign_owned_material_listing_covers', level: 'warn', code: sanitizeErrorReason(error) })
+    return listings.map((listing) => {
+      const cover = listing.photoPaths[0]
+      return { ...listing, photoUrls: cover && !isMaterialPhotoPath(cover) ? [cover] : [], photoUnavailable: Boolean(cover && isMaterialPhotoPath(cover)) }
+    })
+  }
 }
 
 export async function sendMaterialInquiry(listingId: string, message: string): Promise<void> {

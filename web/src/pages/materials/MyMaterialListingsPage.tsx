@@ -111,7 +111,7 @@ export function MyMaterialListingsPage({ onCreate, onEdit, onNavigateAccount, on
     setError(false)
     try {
       const ownListings = await fetchMyMaterialListings()
-      if (userId) void saveOwnedMarketplaceSnapshot('material', userId, ownListings).catch(() => {})
+      if (userId) void saveOwnedMarketplaceSnapshot('material', userId, ownListings.map((listing) => ({ ...listing, photoUrls: [] }))).catch(() => {})
       setListings(ownListings)
       setShowingOfflineCopy(false)
     } catch {

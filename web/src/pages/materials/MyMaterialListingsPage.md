@@ -15,6 +15,10 @@ estado y permite editar los no archivados.
   pueden reanudar o eliminar. Las ediciones locales se pueden continuar desde
   la tarjeta del anuncio.
 - Los anuncios archivados no se pueden editar.
+- Las tarjetas muestran la portada privada del anuncio mediante una URL firmada
+  temporal. Solo se firma si la ruta pertenece al usuario y al anuncio; si
+  Storage falla, la lista sigue disponible y muestra el fallback. La copia
+  offline guarda rutas, nunca URLs firmadas temporales.
 - La página distingue carga, error, vacío y lista cargada. Un error inicial no
   aparece como lista vacía; una actualización fallida conserva resultados previos.
 - La gestión se integra en `AccountLayout`; los roles agente/admin conservan el
