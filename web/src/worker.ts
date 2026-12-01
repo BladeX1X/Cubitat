@@ -696,6 +696,7 @@ async function resendSignupConfirmation(
 
 export interface WorkerOptions {
   additionalPublicRpcs?: readonly string[];
+  serviceRolePublicRpcs?: readonly string[];
   additionalAuthenticatedRpcs?: readonly string[];
   additionalAuthenticatedWriteTables?: readonly string[];
 }
@@ -1126,6 +1127,7 @@ export function createWorker(options: WorkerOptions = {}) {
         ...(options.additionalAuthenticatedWriteTables ?? []),
       ];
       const allowedPublicRpcs = [...(options.additionalPublicRpcs ?? [])];
+      const serviceRolePublicRpcs = [...(options.serviceRolePublicRpcs ?? [])];
       const allowedAuthenticatedRpcs = [
         'get_admin_metrics',
         'get_admin_mfa_bypass_until',
@@ -1153,6 +1155,13 @@ export function createWorker(options: WorkerOptions = {}) {
       const isAllowedPublicRpc = method === 'POST'
         && rpcName !== null
         && allowedPublicRpcs.includes(rpcName);
+      const isAllowedServiceRolePublicRpc = isAllowedPublicRpc
+        && rpcName !== null
+        && serviceRolePublicRpcs.includes(rpcName);
+
+      if (isAllowedServiceRolePublicRpc && !env.SUPABASE_SERVICE_ROLE_KEY) {
+        return jsonResponse({ error: 'Unavailable' }, 503);
+      }
 
       const authRateLimitResponse = await enforceAuthRateLimit(request, env, clientIp, subPath);
       if (authRateLimitResponse) {
@@ -1374,6 +1383,13 @@ export function createWorker(options: WorkerOptions = {}) {
 
       if (!authHeader || authHeader === 'Bearer dummy-key-safe-from-browsers') {
         headers.set('Authorization', `Bearer ${env.VITE_SUPABASE_ANON_KEY}`);
+      }
+
+      // These read-only directory RPCs have EXECUTE granted only to service_role.
+      // Their exact names are explicitly allowlisted by the phase Worker.
+      if (isAllowedServiceRolePublicRpc && env.SUPABASE_SERVICE_ROLE_KEY) {
+        headers.set('apikey', env.SUPABASE_SERVICE_ROLE_KEY);
+        headers.set('Authorization', `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`);
       }
 
       const fetchOptions: RequestInit = {

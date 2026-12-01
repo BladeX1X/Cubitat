@@ -219,6 +219,7 @@ El sistema MUST evitar revelar direccion exacta si el producto requiere ubicacio
 - THEN el respaldo MUST actualizarse con las propiedades vigentes y retirar pines obsoletos
 - AND MUST agrupar propiedades cercanas en pantalla con un conteo accesible
 - AND al pulsar un grupo MUST mostrar sus propiedades o acercar el mapa al grupo
+- AND al cambiar la fuente o desmontar el adaptador MUST retirar todos los listeners de respaldo, incluido el listener de `idle`
 
 ### Requirement: Worker de MapLibre empaquetado
 El build MUST incluir el worker de MapLibre y sus dependencias como recursos JavaScript servibles, y configurar MapLibre para usar el URL emitido por Vite.

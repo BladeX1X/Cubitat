@@ -45,6 +45,10 @@ const worker = createWorker({
     'get_verified_agent_ids',
     'get_verified_seller_ids',
   ],
+  serviceRolePublicRpcs: [
+    'get_verified_agent_ids',
+    'get_verified_seller_ids',
+  ],
   additionalAuthenticatedRpcs: [
     'get_my_home_service_providers',
     'update_home_service_provider',

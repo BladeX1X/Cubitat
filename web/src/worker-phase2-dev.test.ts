@@ -84,6 +84,7 @@ describe('Phase 2 DEV scheduled tasks', () => {
         PHASE2_ENABLED: 'true',
         VITE_SUPABASE_URL: 'https://project.supabase.co',
         VITE_SUPABASE_ANON_KEY: 'anon-key',
+        SUPABASE_SERVICE_ROLE_KEY: 'server-only-key',
         RATE_LIMITER: {
           idFromName: vi.fn(() => 'global'),
           get: vi.fn(() => ({
@@ -97,6 +98,9 @@ describe('Phase 2 DEV scheduled tasks', () => {
     expect(response.status).toBe(200)
     expect(fetchMock).toHaveBeenCalledOnce()
     expect(String(fetchMock.mock.calls[0]?.[0])).toBe('https://project.supabase.co/rest/v1/rpc/get_verified_seller_ids')
+    const forwardedRequest = fetchMock.mock.calls[0]?.[1] as RequestInit | undefined
+    expect(new Headers(forwardedRequest?.headers).get('apikey')).toBe('server-only-key')
+    expect(new Headers(forwardedRequest?.headers).get('authorization')).toBe('Bearer server-only-key')
   })
 
   it('sends material photo uploads through the authenticated DEV storage gateway', async () => {

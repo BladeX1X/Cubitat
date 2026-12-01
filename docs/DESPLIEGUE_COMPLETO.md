@@ -601,7 +601,9 @@ Notas:
 - `SUPABASE_MANAGEMENT_TOKEN` y `SUPABASE_PROJECT_ID`: reservado para metricas/gestion Supabase.
 - `GA_SERVICE_ACCOUNT_JSON`: reservado para integrar metricas GA por servidor.
 - `SUPABASE_SERVICE_ROLE_KEY`: acceso exclusivo del Worker para registrar
-  suscripciones y despachar la cola Push; nunca debe exponerse al cliente.
+  suscripciones, despachar la cola Push y ejecutar únicamente las RPC públicas
+  de distintivos de vendedor/agente que están en la allowlist dedicada. La clave
+  nunca debe exponerse al cliente.
 - `VAPID_SUBJECT`: contacto del operador, por ejemplo
   `mailto:soporte@cubitathome.com`.
 - `VAPID_PUBLIC_KEY` y `VAPID_PRIVATE_KEY`: par VAPID generado una sola vez. La

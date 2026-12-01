@@ -2284,3 +2284,18 @@ Este estado posterior prevalece sobre los párrafos anteriores que describen el 
   de 3/3 anuncios elegibles con hashes; no hay coincidencias abiertas entre
   ellos. Las publicaciones con fotos externas informan que no se analizaron.
   No se alteraron anuncios, fingerprints ni señales.
+
+## Corrección de RPC de distintivos verificados — 2026-12-01
+
+- Hallazgo en la prueba E2E local: `get_verified_agent_ids()` y
+  `get_verified_seller_ids()` devolvían `42501` porque la migración de
+  endurecimiento dejó `EXECUTE` solo a `service_role`, mientras que el Worker
+  las reenviaba con la clave anónima.
+- Corrección en rama `bugfix/maplibre-idle-cleanup-20261201`: allowlist explícita
+  para ejecutar estas dos RPC de solo lectura con `SUPABASE_SERVICE_ROLE_KEY`,
+  con fallo cerrado si el secreto no está configurado. No se devuelve esa clave
+  al navegador ni se reabren grants directos.
+- Verificación local: lint PASS; 276 archivos/1.280 pruebas PASS; E2E móvil de
+  Servicios y Materiales 2/2 PASS; build y verificadores PASS.
+- Estado: implementado y verificado localmente; integración, despliegue y
+  comprobación de distintivos en Producción pendientes.

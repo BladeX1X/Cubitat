@@ -8,6 +8,7 @@ import { createCatalogListingSourceData } from '../lib/catalogListingSourceData'
 import { shouldFitInitialBounds } from '../lib/mapCamera'
 import { classifyMapError, classifyMapErrorResource } from '../lib/mapErrorDiagnostics'
 import { observeElementResize } from '../lib/observeElementResize'
+import { subscribeToFallbackMapRefresh } from '../lib/fallbackMapRefresh'
 import { logSafeEvent } from '../../../shared/lib/logger'
 import { useMapLibreMap } from '../hooks/useMapLibreMap'
 import { MapLibreStatusOverlay } from '../components/MapLibreStatusOverlay'
@@ -530,15 +531,12 @@ export function MapLibreAdapter({
     stopRetryTimer = window.setTimeout(() => {
       if (retryTimer !== undefined) window.clearInterval(retryTimer)
     }, 6000)
-    map.once('idle', renderFallbackMarkers)
-    map.on('moveend', renderFallbackMarkers)
-    map.on('sourcedata', renderFallbackMarkers)
+    const unsubscribeFromMap = subscribeToFallbackMapRefresh(map, renderFallbackMarkers)
     map.triggerRepaint()
 
     return () => {
       cancelled = true
-      map.off('moveend', renderFallbackMarkers)
-      map.off('sourcedata', renderFallbackMarkers)
+      unsubscribeFromMap()
       if (retryTimer !== undefined) window.clearInterval(retryTimer)
       if (stopRetryTimer !== undefined) window.clearTimeout(stopRetryTimer)
       clearFallbackMarkers()
