@@ -101,7 +101,22 @@ describe('ResultsMapView mobile selection', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Seleccionar propiedad 1' }))
 
-    expect(screen.getByLabelText(/Casa 1/i)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Casa 1/i })).toBeInTheDocument()
     expect(screen.queryByText('Destacado')).not.toBeInTheDocument()
+  })
+
+  it('does not render an empty image source when a property has no photo', () => {
+    render(<ResultsMapView
+      viewMode="map"
+      onViewModeChange={vi.fn()}
+      properties={[properties[0]!]}
+      onSelectProperty={vi.fn()}
+      filterBarProps={{} as never}
+    />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Seleccionar propiedad 1' }))
+
+    expect(screen.queryByRole('img', { name: 'Foto de Casa 1' })).not.toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'Foto no disponible de Casa 1' })).toBeInTheDocument()
   })
 })
