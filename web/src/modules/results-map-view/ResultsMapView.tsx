@@ -378,6 +378,7 @@ export function ResultsMapView({
         <MarketplaceMapToggle
           open={viewMode === 'map'}
           mapId="results-map-view"
+          className="results-map-floating-actions"
           onToggle={() => onViewModeChange(viewMode === 'map' ? 'list' : 'map')}
         />
       ) : null}

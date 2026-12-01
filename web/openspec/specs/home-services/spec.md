@@ -133,6 +133,8 @@ actualiza el perfil antes de completar el lote.
   `marketplace_contact_leads` tras Turnstile.
 - En móvil, la acción flotante para abrir el mapa permanece por encima de la
   navegación inferior y no intercepta sus controles.
+- Las reglas visuales de Resultados MUST quedar aisladas del control compartido
+  para preservar esa posición móvil.
 - Si falla la carga inicial del estilo del mapa, se puede reintentar desde el
   mismo panel sin cerrar el mapa ni abandonar los filtros del directorio.
 - El directorio firma las fotos de la galería para permitir recorrerlas en la

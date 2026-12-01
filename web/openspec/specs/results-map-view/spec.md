@@ -66,6 +66,9 @@ El modulo MUST mostrar una preview inferior al seleccionar un pin sin navegar au
 ### Requirement: Acciones flotantes
 El modulo MUST mostrar acciones flotantes utiles y limitadas.
 
+- El acceso flotante de Resultados MUST usar selectores propios para que sus
+  reglas responsivas no modifiquen el mapa compartido de Servicios y Materiales.
+
 #### Scenario: Bottom bar de mapa
 - GIVEN el mapa esta activo
 - WHEN se renderiza el bottom bar
