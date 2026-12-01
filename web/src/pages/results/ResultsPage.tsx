@@ -246,7 +246,13 @@ export function ResultsPage({
     viewMode === 'map' && isDesktopViewport && mapResultScope.propertyIds !== null
       ? listedProperties.length
       : sortedProperties.length
-  const heading = seoRoute?.heading ?? `${headingCount} ${headingCount === 1 ? 'propiedad' : 'propiedades'} en Cuba`
+  const hasDynamicResultScope = filters.verifiedOnly || (
+    viewMode === 'map' && isDesktopViewport && mapResultScope.propertyIds !== null
+  )
+  const dynamicHeading = `${headingCount} ${headingCount === 1 ? 'propiedad' : 'propiedades'} en Cuba`
+  const heading = seoRoute?.heading && (!hasDynamicResultScope || loading)
+    ? seoRoute.heading
+    : dynamicHeading
   const totalPages = Math.ceil(listedProperties.length / PAGE_SIZE)
   const paginatedProperties = listedProperties.slice(
     (currentPage - 1) * PAGE_SIZE,

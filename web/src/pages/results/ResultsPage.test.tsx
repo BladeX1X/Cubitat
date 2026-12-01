@@ -296,4 +296,34 @@ describe('ResultsPage', () => {
     fireEvent.click(screen.getByRole('button', { name: /filtros/i }))
     expect(screen.getByRole('button', { name: 'Ver 1 resultado' })).toBeInTheDocument()
   })
+
+  it.skipIf(!PHASE_TWO_ENABLED)('muestra el total filtrado y no el encabezado SEO fijo al activar Solo verificados', () => {
+    const verifiedProperties: Property[] = [
+      { ...mockProperties[0], id: 'verified-one', isVerifiedSeller: true },
+      { ...mockProperties[1], id: 'unverified-one', isVerifiedSeller: false },
+    ]
+    const seoRoute = {
+      filters: mockFilters,
+      heading: '142 propiedades en Cuba',
+      title: 'Inmuebles en venta en La Habana',
+      description: 'Resultados de prueba',
+      intro: 'Introducción de prueba',
+      canonicalPath: '/inmuebles/venta/la-habana',
+      province: 'La Habana',
+      operation: 'venta' as const,
+    }
+
+    render(
+      <ResultsPage
+        filters={{ ...mockFilters, verifiedOnly: true }}
+        properties={verifiedProperties}
+        seoRoute={seoRoute}
+        onSelectProperty={vi.fn()}
+        onClearFilters={vi.fn()}
+      />,
+    )
+
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('1 propiedad en Cuba')
+    expect(screen.queryByText('142 propiedades en Cuba')).not.toBeInTheDocument()
+  })
 })

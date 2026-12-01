@@ -160,6 +160,13 @@ proyecciones canonicas del backend.
 - AND un buyer, un agente no verificado o un identificador local MUST NOT
   obtener la insignia
 
+#### Scenario: Contador al activar Solo verificados
+- GIVEN la ruta de resultados tiene un encabezado SEO con el total general
+- AND se activa el filtro `Solo verificados`
+- WHEN se muestran las propiedades que cumplen la verificación canónica
+- THEN el encabezado MUST mostrar el total filtrado que coincide con las tarjetas
+- AND MUST NOT conservar el total SEO general de la ruta
+
 #### Scenario: Filtrar solo verificados
 - GIVEN el usuario activa `Solo Verificados`
 - WHEN el sistema filtra los resultados
