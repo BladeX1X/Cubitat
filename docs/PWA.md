@@ -220,13 +220,13 @@ El aviso offline no promete que todas las acciones funcionen. El texto indica qu
 
 ## Estado validado
 
-### Borradores y edición offline — implementación local — 2026-11-30
+### Borradores y edición offline — producción — 2026-11-30
 
 - Vivienda, Servicios y Materiales guardan datos de publicación y archivos en IndexedDB cuando la persona solicita enviar sin conexión.
 - Servicios y Materiales conservan además copias propias para que sus pantallas de gestión abran anuncios existentes sin una consulta de red. Vivienda conserva la lista resumida y requiere una edición completa previamente guardada para abrir un anuncio offline.
 - Al recuperar conexión con el formulario abierto, el flujo actual reintenta el guardado con la sesión autenticada. Si se cierra la app, el borrador pendiente se puede reanudar desde la sección de publicaciones correspondiente.
 - Las copias de anuncios propios se eliminan al cerrar sesión. El service worker no cachea respuestas REST autenticadas. El envío queda pendiente hasta confirmación del servidor.
-- Implementación local; no desplegada ni verificada en dispositivos físicos.
+- Desplegada en Worker `cubitat1` versión `ad56aabc-f153-4c78-b451-9576b86bcc68` al 100 %. Controles `quality` y `database-security`, lint, 1,246 pruebas y build/verificadores PASS. Smoke HTTP 200 en rutas de publicación, catálogos, service worker y bundle. No se ha verificado en dispositivo físico ni con sesión autenticada offline/online.
 
 ### Privacidad de fotos de propiedades — producción — 2026-11-16
 
@@ -283,8 +283,8 @@ Ultima validacion local (2026-09-11):
   `37a6b5b5-4c39-4027-9983-99d2212e2a96`. Gate local: 114 archivos y 478
   pruebas, lint y build correctos. Produccion no fue modificada.
 
-## Publicaciones propias sin conexión — 2026-11-30
+## Publicaciones propias sin conexión — producción — 2026-11-30
 
-La rama eature/pwa-offline-listings-20261130 conserva formularios y fotos para altas de Vivienda, Servicios y Materiales, y snapshots privados de publicaciones propias para editarlas offline. La sincronización automática ocurre al recuperar conexión mientras el formulario está abierto; no hay Background Sync al cerrar la PWA. Se valida localmente con lint, 1,245 pruebas (1 omitida), build y verificadores. Falta QA autenticado, manejar idempotentemente una respuesta de creación de vivienda ambigua, integrar y desplegar.
+PR #309 implementó los formularios offline y snapshots privados para editar publicaciones propias; PR #310 añadió protección idempotente y limpieza de fotos subidas en reintentos ambiguos de vivienda. `main` contiene `44f555a`; Worker `cubitat1` `ad56aabc-f153-4c78-b451-9576b86bcc68` al 100 %. Lint, 1,246 pruebas, build/verificadores y CI obligatoria PASS. Smoke de rutas y assets PASS. Sin migraciones ni escrituras de datos.
 
-La creación de viviendas también reutiliza un UUID persistido por borrador: tras conflicto 23505, la app comprueba el ID junto al propietario para reconocer un insert previo confirmado y no duplicar. Otros errores no se tratan como éxito; cubierto por prueba de regresión.
+Quedan pendientes QA autenticado offline/online de crear y editar en los tres tipos, y validación en dispositivo físico. El reintento automático ocurre con el formulario abierto; al cerrar la PWA, hay que reabrir y reanudar el borrador porque no hay Background Sync.
