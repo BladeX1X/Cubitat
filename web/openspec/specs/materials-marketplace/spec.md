@@ -132,6 +132,9 @@ mediante anuncios, disponibilidad declarada y consultas directas.
 - **AND** un estado vacío solo se presenta después de una respuesta correcta sin
   anuncios; los resultados ya cargados permanecen visibles si falla una
   actualización posterior
+- **AND** las tarjetas propias MUST mostrar la portada de los anuncios con fotos privadas mediante URL firmada temporal
+- **AND** solo se firman rutas canónicas cuyo propietario y anuncio coinciden con la sesión y la tarjeta
+- **AND** un error al firmar una portada MUST conservar la lista y MUST NOT cachear la URL firmada como copia offline
 - **AND** los anuncios archivados no se pueden editar desde la lista
 
 ### Moderación administrativa de fotos
