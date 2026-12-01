@@ -63,7 +63,7 @@ function ServiceCard({ profile, onEdit, hasLocalEdit }: { profile: OwnedHomeServ
         <p className="flex items-start gap-2 text-sm text-neutral-600"><MapPin size={16} className="mt-0.5 shrink-0 text-emerald-800" /><span>{profile.municipalities.length ? `${profile.municipalities.join(', ')} · ` : ''}{profile.province}</span></p>
         <p className="line-clamp-3 min-h-[4.5rem] text-sm leading-6 text-neutral-600">{profile.description}</p>
         {hasLocalEdit && <p role="status" className="text-xs font-semibold text-amber-800">Cambios pendientes de enviar</p>}
-        <div className="mt-auto border-t border-neutral-100 pt-4">{profile.status !== 'published' || hasLocalEdit ? <Button variant="outline" className="min-h-11 w-full" onClick={onEdit}><Pencil size={16} className="mr-2" />{hasLocalEdit ? 'Continuar edición' : 'Editar'}</Button> : <p className="min-h-11 content-center text-center text-xs text-neutral-500">Tu perfil está visible en el directorio.</p>}</div>
+        <div className="mt-auto border-t border-neutral-100 pt-4"><Button variant="outline" className="min-h-11 w-full" onClick={onEdit}><Pencil size={16} className="mr-2" />{hasLocalEdit ? 'Continuar edición' : 'Editar'}</Button></div>
       </div>
     </article>
   )

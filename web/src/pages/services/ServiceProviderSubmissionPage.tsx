@@ -116,7 +116,7 @@ export function ServiceProviderSubmissionPage({ onBack, onSubmitted, onRequireLo
       }
       if (!active) return
       const profile = profiles.find((item) => item.id === profileId)
-      if (!profile || profile.status === 'published') {
+      if (!profile) {
         setError('Este perfil no se puede editar desde aquí.')
         return
       }

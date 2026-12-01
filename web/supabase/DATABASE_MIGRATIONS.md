@@ -6,6 +6,17 @@ orden y propósito, pero no sustituye la lectura del SQL.
 
 Última revisión documental: 2026-12-01.
 
+## Edición de perfiles de servicio publicados — candidata — 2026-12-01
+
+- `migrations/20261201120000_allow_owner_edit_published_service.sql` amplía la
+  RPC `update_home_service_provider` para permitir que el dueño edite perfiles
+  publicados, manteniendo el control de propiedad y acceso autenticado.
+- Todo guardado aceptado establece `pending_review`. Los cambios no vuelven al
+  directorio hasta una nueva aprobación de Moderación.
+- No concede permisos de escritura directa sobre la tabla. Aplicar en producción
+  solo tras integrar la migración, reconciliar el ledger y usar el flujo manual
+  de migraciones autorizado; no ejecutar `db push` global.
+
 ## Fotos privadas en Moderación de Materiales — candidata — 2026-11-29
 
 - `migrations/20261129100000_admin_material_moderation_photos.sql` añade las

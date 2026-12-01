@@ -3,8 +3,9 @@
 ## Responsabilidad
 
 Lista los perfiles propios y sus estados mediante `get_my_home_service_providers`.
-Permite crear y editar perfiles pendientes, rechazados o pausados. Los publicados
-son de solo lectura salvo que exista una edición local pendiente.
+Permite crear y editar perfiles pendientes, rechazados, pausados y publicados.
+Al guardar cambios en un perfil publicado, este vuelve a revisión y deja de
+aparecer en el directorio hasta que Moderación lo apruebe nuevamente.
 
 ## Reglas
 

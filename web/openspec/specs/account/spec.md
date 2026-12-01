@@ -37,7 +37,9 @@ El sistema MUST conectar cuenta, favoritos, mis publicaciones y alertas sin perd
 - THEN la pantalla MUST reutilizar la estructura visual de Mis publicaciones: encabezado destacado, panel blanco, contador, acción de creación y filtros por estado
 - AND MUST mostrar las publicaciones en tarjetas adaptables con contenido y acciones propios de servicios o materiales
 - AND MUST conservar los estados de carga, error, vacío y reintento
-- AND MUST NOT permitir editar anuncios publicados de servicios ni anuncios archivados de materiales cuando sus flujos actuales no lo permiten
+- AND MUST permitir al propietario editar sus perfiles de servicio publicados mediante la RPC segura
+- AND MUST devolver un perfil de servicio editado a `pending_review` hasta que Moderación lo apruebe nuevamente
+- AND MUST NOT permitir editar anuncios archivados de materiales
 
 #### Scenario: Acceder a servicios y materiales desde la cuenta
 - GIVEN un usuario autenticado está en cualquiera de las secciones del área privada

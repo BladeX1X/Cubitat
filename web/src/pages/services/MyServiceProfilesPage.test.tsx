@@ -24,10 +24,11 @@ describe('MyServiceProfilesPage account navigation', () => {
   })
 
   it('keeps the agent dashboard in the account sidebar', async () => {
+    const onEdit = vi.fn()
     render(
       <MyServiceProfilesPage
         onCreate={vi.fn()}
-        onEdit={vi.fn()}
+        onEdit={onEdit}
         onNavigateAccount={vi.fn()}
         onNavigateFavorites={vi.fn()}
         onNavigateMyProperties={vi.fn()}
@@ -43,6 +44,7 @@ describe('MyServiceProfilesPage account navigation', () => {
   })
 
   it('presents service profiles in the shared publications layout and filters by status', async () => {
+    const onEdit = vi.fn()
     vi.mocked(fetchMyHomeServiceProviders).mockResolvedValue([
       {
         id: 'published-service', slug: 'published-service', displayName: 'Plomería en La Habana',
@@ -61,7 +63,7 @@ describe('MyServiceProfilesPage account navigation', () => {
     render(
       <MyServiceProfilesPage
         onCreate={vi.fn()}
-        onEdit={vi.fn()}
+        onEdit={onEdit}
         onNavigateAccount={vi.fn()}
         onNavigateFavorites={vi.fn()}
         onNavigateMyProperties={vi.fn()}
@@ -77,6 +79,8 @@ describe('MyServiceProfilesPage account navigation', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Publicados 1' }))
     expect(screen.getByText('Plomería en La Habana')).toBeInTheDocument()
     expect(screen.queryByText('Electricidad en Matanzas')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Editar' }))
+    expect(onEdit).toHaveBeenCalledWith('published-service')
   })
 
   it('does not mark an autosaved edit as pending when it matches the server profile', async () => {
