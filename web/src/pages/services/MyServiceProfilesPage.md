@@ -16,7 +16,10 @@ son de solo lectura salvo que exista una edición local pendiente.
   tarjetas con imagen, categoría, ubicación, descripción y estado.
 - Los borradores locales aparecen como tarjetas y en el filtro Borradores; se
   pueden reanudar o eliminar. Las ediciones locales se pueden continuar desde
-  la tarjeta del perfil.
+  la tarjeta del perfil solo cuando contienen cambios frente a la versión del
+  servidor, fotos nuevas o una solicitud explícita de envío al recuperar
+  conexión. Los autoguardados idénticos no muestran estado pendiente; la
+  comparación ignora el paso del formulario y las URLs firmadas temporales.
 - La página conserva los estados de carga, error, vacío, reintento y copia offline.
 - La gestión se integra en `AccountLayout`; los roles agente/admin conservan el
   acceso al Panel de Agente.

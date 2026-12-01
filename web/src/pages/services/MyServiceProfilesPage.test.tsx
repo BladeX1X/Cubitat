@@ -3,13 +3,23 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { MyServiceProfilesPage } from './MyServiceProfilesPage'
 import { fetchMyHomeServiceProviders } from '../../modules/home-services/homeServiceRepository'
 
+const draftMocks = vi.hoisted(() => ({ listEditDrafts: vi.fn(async () => [] as Array<Record<string, unknown>>) }))
 vi.mock('../../modules/home-services/homeServiceRepository', () => ({
   fetchMyHomeServiceProviders: vi.fn(),
+}))
+vi.mock('../publish/marketplaceDraftStorage', () => ({
+  listMarketplaceDrafts: vi.fn(async () => []),
+  listMarketplaceEditDrafts: draftMocks.listEditDrafts,
+  readOwnedMarketplaceSnapshot: vi.fn(async () => null),
+  saveOwnedMarketplaceSnapshot: vi.fn(async () => {}),
+  removeMarketplaceDraft: vi.fn(async () => {}),
 }))
 vi.mock('../../shared/config/features', () => ({ PHASE_TWO_ENABLED: true }))
 
 describe('MyServiceProfilesPage account navigation', () => {
   beforeEach(() => {
+    draftMocks.listEditDrafts.mockReset()
+    draftMocks.listEditDrafts.mockResolvedValue([])
     vi.mocked(fetchMyHomeServiceProviders).mockResolvedValue([])
   })
 
@@ -67,5 +77,54 @@ describe('MyServiceProfilesPage account navigation', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Publicados 1' }))
     expect(screen.getByText('Plomería en La Habana')).toBeInTheDocument()
     expect(screen.queryByText('Electricidad en Matanzas')).not.toBeInTheDocument()
+  })
+
+  it('does not mark an autosaved edit as pending when it matches the server profile', async () => {
+    const profile = {
+      id: 'pending-service', slug: 'plomeria-plaza', displayName: 'Plomería en Plaza',
+      category: 'plomeria' as const, description: 'Reparación de tuberías', province: 'La Habana',
+      municipalities: ['Plaza de la Revolución'], coordinates: null, phone: null, whatsapp: null,
+      galleryUrls: [], galleryReferences: ['owner/service/photo.webp'],
+      updatedAt: '2026-12-01T10:00:00Z', status: 'pending_review' as const,
+    }
+    vi.mocked(fetchMyHomeServiceProviders).mockResolvedValue([profile])
+    draftMocks.listEditDrafts.mockResolvedValue([{
+      id: `edit:${profile.id}`, kind: 'service', userId: 'owner', targetId: profile.id,
+      updatedAt: '2026-12-01T10:01:00Z', photos: [], submitWhenOnline: false,
+      value: {
+        displayName: profile.displayName, category: profile.category, description: profile.description,
+        province: profile.province, municipality: 'Plaza de la Revolución', municipalities: '',
+        coordinates: null, phone: '', whatsapp: '', galleryReferences: profile.galleryReferences,
+        galleryUrls: ['https://example.test/expired-signed-url'], step: 4,
+      },
+    }])
+
+    render(<MyServiceProfilesPage onCreate={vi.fn()} onEdit={vi.fn()} onNavigateAccount={vi.fn()} onNavigateFavorites={vi.fn()} onNavigateMyProperties={vi.fn()} onNavigateMyServices={vi.fn()} userId="owner" />)
+
+    expect(await screen.findByRole('heading', { name: profile.displayName })).toBeInTheDocument()
+    expect(screen.queryByText('Cambios pendientes de enviar')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Editar' })).toBeInTheDocument()
+  })
+
+  it('shows a pending edit badge when a saved service draft differs from the server profile', async () => {
+    const profile = {
+      id: 'pending-service', slug: 'plomeria-plaza', displayName: 'Plomería en Plaza',
+      category: 'plomeria' as const, description: 'Reparación de tuberías', province: 'La Habana',
+      municipalities: ['Plaza de la Revolución'], coordinates: null, phone: null, whatsapp: null,
+      galleryUrls: [], galleryReferences: [],
+      updatedAt: '2026-12-01T10:00:00Z', status: 'pending_review' as const,
+    }
+    vi.mocked(fetchMyHomeServiceProviders).mockResolvedValue([profile])
+    draftMocks.listEditDrafts.mockResolvedValue([{
+      id: `edit:${profile.id}`, kind: 'service', userId: 'owner', targetId: profile.id,
+      updatedAt: '2026-12-01T10:01:00Z', photos: [], submitWhenOnline: false,
+      value: { displayName: profile.displayName, category: profile.category, description: 'Cambió la descripción' },
+    }])
+
+    render(<MyServiceProfilesPage onCreate={vi.fn()} onEdit={vi.fn()} onNavigateAccount={vi.fn()} onNavigateFavorites={vi.fn()} onNavigateMyProperties={vi.fn()} onNavigateMyServices={vi.fn()} userId="owner" />)
+
+    expect(await screen.findByRole('heading', { name: profile.displayName })).toBeInTheDocument()
+    expect(screen.getByText('Cambios pendientes de enviar')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Continuar edición' })).toBeInTheDocument()
   })
 })
