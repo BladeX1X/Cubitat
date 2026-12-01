@@ -332,6 +332,19 @@ La lista de propiedades de moderación MUST aplicar los criterios de búsqueda e
 - AND MUST evitar consultas automáticas cuando el rango de fechas sea inválido
 - AND la vista de coincidencias pHash MUST conservar su consulta especializada
 
+### Requirement: Navegación agrupada de Moderación
+La interfaz MUST organizar las secciones administrativas en grupos claros y
+evitar una única barra horizontal de navegación. MUST ocultar temporalmente la
+sección de Reseñas mientras no haya reseñas disponibles para moderar.
+
+#### Scenario: Administrador navega las secciones
+- GIVEN un administrador abre `/moderar`
+- WHEN se presenta la navegación
+- THEN MUST agrupar las secciones disponibles como Publicaciones, Solicitudes y Operación
+- AND MUST mostrar en una segunda fila solo las secciones del grupo activo
+- AND MUST omitir grupos vacíos y Reseñas mientras no haya reseñas disponibles
+- AND MUST permitir cambiar de grupo y sección con controles accesibles y adaptables a móvil
+
 ### Requirement: Fallos complementarios aislados en moderación
 El listado principal de propiedades MUST permanecer disponible cuando fallen
 consultas opcionales de contacto, perfil o señales de duplicados.
