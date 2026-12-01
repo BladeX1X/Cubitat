@@ -8,6 +8,10 @@ updates:
       time: '13:30'
       timezone: America/Mexico_City
     open-pull-requests-limit: 5
+    ignore:
+      - dependency-name: "@testing-library/jest-dom"
+        # v8 requires Vitest 5; this project currently runs Vitest 4.
+        versions: [">=8.0.0"]
 
   - package-ecosystem: github-actions
     directory: /
