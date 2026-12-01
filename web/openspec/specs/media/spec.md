@@ -76,6 +76,18 @@ El sistema MUST mostrar placeholders o fondos seguros cuando falten imagenes.
 - THEN el sistema MUST mantener dimensiones reservadas
 - AND SHOULD mostrar fallback visual estable
 
+#### Scenario: Foto privada recuperada desde un borrador de edición
+- GIVEN un borrador local de edición contiene una ruta de foto sin miniatura vigente
+- WHEN el propietario vuelve a abrir el anuncio
+- THEN el editor MUST volver a solicitar una URL firmada para esa ruta antes de mostrarla
+- AND MUST conservar el marcador de posición y avisar si Storage no puede entregar la foto
+
+#### Scenario: Limpieza del borrador después de enviar una edición
+- GIVEN el propietario envía cambios de un anuncio con fotos
+- WHEN el servidor confirma la actualización
+- THEN el formulario MUST detener los autoguardados pendientes y esperar cualquier escritura local en curso
+- AND MUST eliminar el borrador local sin que un temporizador pueda volver a crearlo
+
 ### Requirement: Validacion de media en publicacion
 El sistema MUST validar tipo, cantidad y peso de imagenes antes de subir o persistir.
 

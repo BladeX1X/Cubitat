@@ -75,6 +75,9 @@ export function MaterialListingSubmissionPage({ onBack, onSubmitted, onRequireLo
   const formRef = useRef<HTMLFormElement>(null)
   const queuedSubmitRef = useRef<() => Promise<void>>(async () => {})
   const retryAttemptedRef = useRef(false)
+  const editAutosaveTimerRef = useRef<number | null>(null)
+  const editAutosaveSuppressedRef = useRef(false)
+  const editAutosaveWriteRef = useRef<Promise<void>>(Promise.resolve())
   const currencyOptions: MaterialCurrency[] = [...MATERIAL_PUBLICATION_CURRENCIES]
   if (currency !== 'USD' && currency !== 'CUP') currencyOptions.push(currency)
 
@@ -160,6 +163,13 @@ export function MaterialListingSubmissionPage({ onBack, onSubmitted, onRequireLo
       const editDraft = await readMarketplaceDraft<Record<string, unknown>>('material', userId, `edit:${listingId}`)
       if (editDraft) {
         const value = editDraft.value
+        const draftPhotoPaths = Array.isArray(value.photoPaths) ? value.photoPaths as string[] : listing.photoPaths
+        const draftPhotoPreviews = Array.isArray(value.photoPreviews) ? value.photoPreviews as Array<{ path: string; url: string }> : []
+        // A previous version could leave an edit draft whose paths were newer than
+        // its preview list. Re-sign the draft paths so a recoverable uploaded photo
+        // never appears as an empty thumbnail after reopening the editor.
+        const draftPreviewResult = await createOwnedMaterialPhotoPreviews(listing.id, draftPhotoPaths)
+        if (!active) return
         setTitle(typeof value.title === 'string' ? value.title : listing.title)
         setCategory(typeof value.category === 'string' ? value.category as MaterialCategory : listing.category)
         setDescription(typeof value.description === 'string' ? value.description : listing.description)
@@ -171,8 +181,9 @@ export function MaterialListingSubmissionPage({ onBack, onSubmitted, onRequireLo
         setAvailability(typeof value.availability === 'string' ? value.availability as MaterialListing['availability'] : listing.availability)
         setPhone(typeof value.phone === 'string' ? value.phone : listing.phone || '')
         setWhatsapp(typeof value.whatsapp === 'string' ? value.whatsapp : listing.whatsapp || '')
-        setPhotoPaths(Array.isArray(value.photoPaths) ? value.photoPaths as string[] : listing.photoPaths)
-        setPhotoPreviews(Array.isArray(value.photoPreviews) ? value.photoPreviews as Array<{ path: string; url: string }> : previewResult.photos)
+        setPhotoPaths(draftPhotoPaths)
+        setPhotoPreviews(Array.from(new Map([...draftPhotoPreviews, ...draftPreviewResult.photos].map((photo) => [photo.path, photo])).values()))
+        setUnavailablePhotoPreviews(draftPreviewResult.unavailableCount)
         setPhotoFiles(editDraft.photos)
         setSubmitWhenOnline(editDraft.submitWhenOnline === true)
         if (editDraft.submitWhenOnline) setDraftMessage('Cambios pendientes. Se enviarán cuando vuelva la conexión.')
@@ -184,16 +195,20 @@ export function MaterialListingSubmissionPage({ onBack, onSubmitted, onRequireLo
   }, [listingId, userId])
 
   useEffect(() => {
-    if (!listingId || loadingExisting) return
+    if (!listingId || loadingExisting || saving || submitted || editAutosaveSuppressedRef.current) return
     const timer = window.setTimeout(() => {
-      void saveMarketplaceDraft({
+      editAutosaveWriteRef.current = saveMarketplaceDraft({
         kind: 'material', userId, id: `edit:${listingId}`, targetId: listingId,
         updatedAt: new Date().toISOString(), photos: photoFiles, submitWhenOnline,
         value: { title, category, description, province, municipality, coordinates, price, currency, availability, phone, whatsapp, photoPaths, photoPreviews, removedPhotoPaths, step, newListingToken },
       }).catch(() => setDraftMessage('No se pudieron guardar los cambios offline en este dispositivo.'))
     }, 200)
-    return () => window.clearTimeout(timer)
-  }, [listingId, loadingExisting, userId, photoFiles, submitWhenOnline, title, category, description, province, municipality, coordinates, price, currency, availability, phone, whatsapp, photoPaths, photoPreviews, removedPhotoPaths, step, newListingToken])
+    editAutosaveTimerRef.current = timer
+    return () => {
+      window.clearTimeout(timer)
+      if (editAutosaveTimerRef.current === timer) editAutosaveTimerRef.current = null
+    }
+  }, [listingId, loadingExisting, saving, submitted, userId, photoFiles, submitWhenOnline, title, category, description, province, municipality, coordinates, price, currency, availability, phone, whatsapp, photoPaths, photoPreviews, removedPhotoPaths, step, newListingToken])
 
   async function handlePhotoSelection(files: File[]) {
     const validation = validateMaterialPhotoFiles(files, photoPaths.length + photoFiles.length)
@@ -252,6 +267,17 @@ export function MaterialListingSubmissionPage({ onBack, onSubmitted, onRequireLo
       }
       return
     }
+    if (listingId) {
+      // Stop any pending debounced write before submission and wait for a write
+      // already in progress. Otherwise it can recreate the edit draft after the
+      // successful submit removes it from IndexedDB.
+      editAutosaveSuppressedRef.current = true
+      if (editAutosaveTimerRef.current !== null) {
+        window.clearTimeout(editAutosaveTimerRef.current)
+        editAutosaveTimerRef.current = null
+      }
+      await editAutosaveWriteRef.current
+    }
     setSaving(true)
     setError('')
     try {
@@ -300,7 +326,13 @@ export function MaterialListingSubmissionPage({ onBack, onSubmitted, onRequireLo
         throw updateError
       }
       await removeUnattachedMaterialPhotos(removedPhotoPaths)
-      setPhotoPaths((previous) => Array.from(new Set([...previous, ...uploadedPaths])))
+      const updatedPhotoPaths = Array.from(new Set([...photoPaths, ...uploadedPaths]))
+      setPhotoPaths(updatedPhotoPaths)
+      if (uploadedPaths.length) {
+        const previewResult = await createOwnedMaterialPhotoPreviews(targetListingId, uploadedPaths)
+        setPhotoPreviews((previous) => Array.from(new Map([...previous, ...previewResult.photos].map((photo) => [photo.path, photo])).values()))
+        setUnavailablePhotoPreviews((previous) => Math.max(0, previous + previewResult.unavailableCount))
+      }
       setRemovedPhotoPaths([])
       setPhotoFiles([])
       await removeMarketplaceDraft('material', userId, listingId ? `edit:${listingId}` : activeDraftId)
@@ -308,6 +340,7 @@ export function MaterialListingSubmissionPage({ onBack, onSubmitted, onRequireLo
       setSubmitted(true)
       setSubmitWhenOnline(false)
     } catch (submitError) {
+      if (listingId) editAutosaveSuppressedRef.current = false
       if (submitWhenOnline) setDraftMessage('El envío sigue pendiente. Intentaremos de nuevo al recuperar la conexión.')
       if (submitError instanceof Error && submitError.message === 'AUTH_REQUIRED') onRequireLogin()
       else if (submitError instanceof Error && submitError.message === 'MATERIAL_PHOTO_TOO_MANY') setError(`Puedes adjuntar hasta ${MATERIAL_PHOTO_MAX_COUNT} fotos por anuncio.`)

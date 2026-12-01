@@ -296,6 +296,65 @@ describe('MaterialListingSubmissionPage', () => {
     expect(materialMocks.createPreviews).toHaveBeenCalledWith(listingId, [photoPath])
   })
 
+  it('re-signs photo paths restored from a stale edit draft when its preview list is incomplete', async () => {
+    const listingId = '22222222-2222-4222-8222-222222222222'
+    const firstPhoto = '11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222/33333333-3333-4333-8333-333333333333.webp'
+    const secondPhoto = '11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222/44444444-4444-4444-8444-444444444444.webp'
+    materialMocks.fetchMine.mockResolvedValue([{
+      id: listingId, title: 'Anuncio con fotos guardadas', category: 'cemento',
+      description: 'Descripción suficientemente larga para editar este anuncio.',
+      province: 'La Habana', municipality: 'Playa', availability: 'available', price: null, currency: 'USD',
+      phone: null, whatsapp: null, photoPaths: [firstPhoto], status: 'pending_review',
+    }])
+    materialMocks.readDraft.mockResolvedValue({
+      id: `edit:${listingId}`, kind: 'material', userId: 'test-user', updatedAt: '2026-11-30T00:00:00.000Z',
+      photos: [], submitWhenOnline: false,
+      value: {
+        title: 'Anuncio con foto nueva', category: 'cemento',
+        description: 'Descripción suficientemente larga para editar este anuncio.',
+        province: 'La Habana', municipality: 'Playa', price: '', currency: 'USD', availability: 'available',
+        photoPaths: [firstPhoto, secondPhoto], photoPreviews: [{ path: firstPhoto, url: 'https://expired.example/first' }],
+      },
+    })
+    materialMocks.createPreviews.mockImplementation(async (_id: string, paths: string[]) => ({
+      photos: paths.map((path) => ({ path, url: `https://signed.example/${path}` })), unavailableCount: 0,
+    }))
+
+    render(<MaterialListingSubmissionPage onBack={vi.fn()} onRequireLogin={vi.fn()} userId="test-user" listingId={listingId} />)
+    await screen.findByRole('heading', { name: 'Edita tu anuncio' })
+    await advanceMaterialTo(4)
+
+    expect(await screen.findAllByRole('img')).toHaveLength(2)
+    expect(screen.getByRole('img', { name: 'Fotos del producto, foto 2' })).toHaveAttribute('src', `https://signed.example/${secondPhoto}`)
+  })
+
+  it('does not recreate the edit draft after a successful update submission', async () => {
+    const listingId = 'material-edit-qa'
+    materialMocks.fetchMine.mockResolvedValue([{
+      id: listingId, title: 'Anuncio para editar', category: 'cemento',
+      description: 'Descripción suficientemente larga para editar este anuncio.',
+      province: 'La Habana', municipality: 'Playa', availability: 'available', price: null, currency: 'USD',
+      phone: null, whatsapp: null, photoUrls: [], photoPaths: [], status: 'pending_review',
+    }])
+    materialMocks.uploadPhotos.mockResolvedValue(['owner/listing/photo-new.webp'])
+
+    render(<MaterialListingSubmissionPage onBack={vi.fn()} onRequireLogin={vi.fn()} userId="test-user" listingId={listingId} />)
+    await screen.findByRole('heading', { name: 'Edita tu anuncio' })
+    await waitFor(() => expect(materialMocks.saveDraft).toHaveBeenCalled())
+    await advanceMaterialTo(4)
+    fireEvent.change(screen.getByLabelText(/Fotos del producto/), { target: { files: [new File(['photo'], 'producto.jpg', { type: 'image/jpeg' })] } })
+    await screen.findByText('1 de 10 fotos. La primera será la portada del anuncio.')
+
+    await advanceMaterialTo(5)
+    const autosaveCountBeforeSubmit = materialMocks.saveDraft.mock.calls.length
+    fireEvent.submit(document.querySelector('form')!)
+    expect(await screen.findByRole('heading', { name: 'Cambios enviados a revisión' })).toBeInTheDocument()
+    await new Promise((resolve) => window.setTimeout(resolve, 250))
+
+    expect(materialMocks.removeDraft).toHaveBeenCalledWith('material', 'test-user', `edit:${listingId}`)
+    expect(materialMocks.saveDraft).toHaveBeenCalledTimes(autosaveCountBeforeSubmit)
+  })
+
   it('does not submit while the selected photos are still being prepared', async () => {
     let resolveCompression!: (photo: File) => void
     materialMocks.compressPhoto.mockReturnValueOnce(new Promise<File>((resolve) => { resolveCompression = resolve }))

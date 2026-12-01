@@ -56,6 +56,13 @@ guardado elimina ambas versiones.
   para rutas que pertenecen al usuario y al anuncio cargado. Si no se pueden
   firmar, el formulario informa cuántas vistas previas faltan sin borrar las
   referencias guardadas.
+- Al restaurar un borrador local de edición, vuelve a solicitar URL firmadas
+  para sus rutas de foto. Esto repara miniaturas faltantes o URL expiradas y
+  mantiene el placeholder/aviso si Storage no puede entregar alguna foto.
+- Durante el envío de una edición, el formulario cancela el temporizador de
+  autoguardado y espera cualquier escritura local ya iniciada. Tras confirmarse
+  el cambio, la limpieza del borrador no puede ser deshecha por un autoguardado
+  tardío.
 - El reintento de fotos conserva el mismo anuncio pendiente y vuelve a usar el
   gateway autenticado. El Worker valida la propiedad con la credencial privada,
   porque el cliente no puede consultar directamente `owner_id`; el trigger de
