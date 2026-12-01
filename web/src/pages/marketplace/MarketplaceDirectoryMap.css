@@ -96,6 +96,10 @@
     padding-inline: 18px;
     font-size: 0.875rem;
   }
+
+  .marketplace-map-floating-actions {
+    bottom: calc(90px + env(safe-area-inset-bottom));
+  }
 }
 
 .marketplace-directory-catalog {

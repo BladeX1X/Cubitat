@@ -112,7 +112,7 @@ export function PopularLocations() {
         {randomizedLocations.map(({ province, image }) => {
           const name = `Departamentos en venta en ${province}`
           const href = `/apartamentos-en-venta/${slugifySeo(province)}`
-          const optimizedImage = image.replace('w=500&q=60', 'w=420&q=45')
+          const optimizedImage = image.replace('w=500&q=60', 'w=420&q=35')
           
           return (
             <a

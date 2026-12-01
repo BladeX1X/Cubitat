@@ -40,7 +40,7 @@ describe('HomePage', () => {
       expect(image).toHaveAttribute('loading', 'lazy')
       expect(image).toHaveAttribute('fetchpriority', 'low')
       expect(image.src).toContain('w=420')
-      expect(image.src).toContain('q=45')
+      expect(image.src).toContain('q=35')
     })
 
     expect(screen.getByRole('heading', { name: 'El portal inmobiliario para Cuba' })).toBeInTheDocument()

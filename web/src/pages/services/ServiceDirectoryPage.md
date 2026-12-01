@@ -73,9 +73,9 @@ y el centro de cuenta, respectivamente.
   botón o Escape; en escritorio, al activar “Mostrar mapa”, filtros y tarjetas
   quedan en la columna izquierda y el mapa fijo al viewport en la derecha,
   siguiendo la presentación de Comprar/Rentar. El control “Mostrar mapa” queda
-  fijo y accesible al desplazarse; en móvil se ubica sobre la navegación inferior
-  y se oculta mientras el mapa está abierto para dejar disponible el botón de
-  cierre propio.
+  fijo y accesible al desplazarse; en móvil queda por encima de la navegación
+  inferior, sin taparla, y se oculta mientras el mapa está abierto para dejar
+  disponible el botón de cierre propio.
 - Los teléfonos no aparecen en listados; solo se consultan al pulsar una acción
   explícita y el Worker aplica límite por IP.
 - La consulta privada continúa requiriendo cuenta autenticada.

@@ -77,9 +77,9 @@ superpone una tarjeta de ubicación ni revela coordenadas privadas.
   botón o Escape; en escritorio, al activar “Mostrar mapa”, filtros y tarjetas
   quedan en la columna izquierda y el mapa fijo al viewport en la derecha,
   siguiendo la presentación de Comprar/Rentar. El control “Mostrar mapa” queda
-  fijo y accesible al desplazarse; en móvil se ubica sobre la navegación inferior
-  y se oculta mientras el mapa está abierto para dejar disponible el botón de
-  cierre propio.
+  fijo y accesible al desplazarse; en móvil queda por encima de la navegación
+  inferior, sin taparla, y se oculta mientras el mapa está abierto para dejar
+  disponible el botón de cierre propio.
 - La disponibilidad y el precio son declaraciones del vendedor, no garantía,
   reserva ni oferta contractual.
 - Las consultas requieren cuenta autenticada y no crean órdenes ni pagos.
