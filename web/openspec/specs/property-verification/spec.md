@@ -25,6 +25,14 @@ MUST comprobar que el objeto exista en el bucket privado antes de registrarla.
 - AND MUST rechazar rutas fuera de la carpeta del propietario, objetos ausentes
   y una segunda solicitud pendiente.
 
+#### Scenario: No se puede consultar el estado documental
+
+- GIVEN la consulta autenticada del propietario devuelve un error
+- WHEN se carga la tarjeta de una publicación
+- THEN el sistema MUST conservar un mensaje accesible de estado no disponible
+- AND MUST mostrar únicamente un código diagnóstico sanitizado
+- AND MUST registrar el código sin guardar detalles privados de la respuesta.
+
 ### Requirement: Revisar como administrador
 
 El sistema MUST permitir aprobar o rechazar una solicitud únicamente a un

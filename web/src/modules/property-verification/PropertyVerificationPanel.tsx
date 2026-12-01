@@ -53,7 +53,9 @@ export function PropertyVerificationPanel({ propertyId, userId }: { propertyId: 
           .maybeSingle()
         if (!active) return
         if (queryError) {
-          setStatusLoadError('No se pudo consultar el estado de verificación.')
+          const code = sanitizeErrorReason(queryError)
+          logSafeEvent({ module: 'property_verification', action: 'load_request', level: 'error', code })
+          setStatusLoadError(`No se pudo consultar el estado de verificación (código: ${code}).`)
           return
         }
         setRequest((data as VerificationRequest | null) ?? null)
