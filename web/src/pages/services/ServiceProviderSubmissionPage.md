@@ -96,3 +96,5 @@ incluso cuando la entrada vino de «Publicar gratis».
 ## Edición y envío offline — implementación local — 2026-11-30
 
 Mis servicios guarda en IndexedDB una copia por usuario de perfiles propios para abrirlos sin conexión. Al editar, los cambios y archivos seleccionados se conservan en una entrada local aparte del borrador de altas; Mis servicios indica cuáles tienen cambios pendientes y permite continuar la edición. El envío se reintenta al recuperar conexión mientras el formulario sigue abierto o al reanudar la edición después. La interfaz solo muestra éxito tras respuesta del servidor. El caché de datos propios se elimina al cerrar sesión; no se cachean respuestas REST en el service worker. Implementación local, sin despliegue.
+
+El indicador de cambios pendientes compara los campos editables, coordenadas y referencias de galería con la versión del servidor. No considera cambios las URLs firmadas temporales ni el paso que estaba abierto; sí considera fotos nuevas y envíos solicitados para cuando vuelva la conexión.

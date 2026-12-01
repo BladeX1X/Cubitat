@@ -63,6 +63,13 @@ calidad del trabajo.
 - **AND** el propietario solo puede editar su propio perfil
 - **AND** cambios sustanciales a un perfil público vuelven a revisión
 
+#### Scenario: Mostrar cambios offline solo cuando difieren del perfil
+- GIVEN un perfil propio y una edición local guardada en este dispositivo
+- WHEN Mis servicios compara la edición con la última versión recibida del servidor
+- THEN MUST indicar cambios pendientes solo si cambian campos del perfil, fotos o el usuario pidió enviar al recuperar conexión
+- AND MUST ignorar la posición del paso y las URLs firmadas temporales de la galería
+- AND un autoguardado idéntico MUST NOT habilitar la reanudación ni mostrarse como pendiente
+
 Mientras las fotos se preparan, el formulario bloquea el envío y no crea ni
 actualiza el perfil antes de completar el lote.
 
