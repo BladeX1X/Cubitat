@@ -84,6 +84,7 @@ function getOperationSuffix(op: OperationType): string {
 
 function MapPreviewCard({ property, isSelected, onSelect }: MapPreviewCardProps) {
   const [imgError, setImgError] = useState(false)
+  const coverImage = property.coverImage.trim()
   const suffix = getOperationSuffix(property.operation)
   const selectProperty = () => onSelect(property.id)
 
@@ -104,15 +105,19 @@ function MapPreviewCard({ property, isSelected, onSelect }: MapPreviewCardProps)
       aria-label={`${property.title} - ${getPriceText(property)}`}
     >
       <div className="map-carousel-card__img-wrap">
-        {!imgError ? (
+        {coverImage && !imgError ? (
           <img
-            src={property.coverImage}
+            src={coverImage}
             alt={`Foto de ${property.title}`}
             className="map-carousel-card__image"
             onError={() => setImgError(true)}
           />
         ) : (
-          <div className="map-carousel-card__image map-carousel-card__image--fallback" aria-hidden="true" />
+          <div
+            className="map-carousel-card__image map-carousel-card__image--fallback"
+            role="img"
+            aria-label={`Foto no disponible de ${property.title}`}
+          />
         )}
         <SavePropertyButton
           className="map-carousel-card__save"

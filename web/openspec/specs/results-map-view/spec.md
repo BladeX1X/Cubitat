@@ -49,6 +49,7 @@ El modulo MUST mostrar una preview inferior al seleccionar un pin sin navegar au
 - WHEN el usuario pulsa un pin
 - THEN el modulo MUST guardar el id seleccionado localmente
 - AND MUST mostrar preview con imagen, badges, precio, titulo y atributos principales
+- AND si la propiedad no tiene una foto MUST mostrar el fallback sin renderizar una imagen con URL vacía
 
 #### Scenario: Ver detalle desde preview
 - GIVEN una preview esta visible
