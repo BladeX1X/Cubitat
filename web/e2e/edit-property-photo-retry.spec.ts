@@ -87,7 +87,7 @@ test('reanuda la edición en Imágenes, conserva la foto privada y guarda una nu
       user: { id, email: 'qa@example.com', user_metadata: { full_name: 'QA local' } },
     }))
     const database = await new Promise<IDBDatabase>((resolve, reject) => {
-      const request = indexedDB.open('cubitat-publication-drafts', 1)
+      const request = indexedDB.open('cubitat-publication-drafts')
       request.onupgradeneeded = () => request.result.createObjectStore('drafts')
       request.onsuccess = () => resolve(request.result)
       request.onerror = () => reject(request.error)

@@ -11,6 +11,8 @@ estado y permite editar los que no están archivados.
 - Un error inicial no se presenta además como una lista vacía.
 - El propietario puede reintentar la lectura; si una actualización posterior
   falla, la lista previamente cargada sigue visible junto al error.
+- Si existe una copia offline y falla la lectura remota, se informa del fallo y
+  se conserva la copia marcada como posiblemente desactualizada.
 - Los anuncios archivados no se pueden editar desde esta pantalla.
 - La propiedad se determina en el servidor; el cliente no envía `owner_id`.
 - La gestión se integra en `AccountLayout`, con `Mis materiales` seleccionado y

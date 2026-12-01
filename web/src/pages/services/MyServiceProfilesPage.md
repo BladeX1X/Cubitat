@@ -14,6 +14,8 @@ de edición que los devuelva a moderación.
   presenta como envío a revisión.
 - La vista requiere sesión y nunca lista perfiles de otras cuentas.
 - La pantalla maneja carga, error, vacío y reintento.
+- Si existe una copia offline y falla la lectura remota, se informa del fallo y
+  se conserva la copia marcada como posiblemente desactualizada.
 - La gestión se integra en `AccountLayout`, con `Mis servicios` seleccionado y
   acceso a Cuenta, Favoritos, Mis publicaciones y Mis materiales cuando están
   habilitados.

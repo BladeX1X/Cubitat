@@ -44,7 +44,7 @@ test.describe('Flujo de Publicación de Inmuebles (Asistente 8 Pasos)', () => {
         access_token: 'dummy-token', token_type: 'bearer', expires_in: 3600, expires_at: expiresAt,
         refresh_token: 'dummy-refresh', user: { id: userId, email: 'test@example.com' },
       }))
-      const request = indexedDB.open('cubitat-publication-drafts', 1)
+      const request = indexedDB.open('cubitat-publication-drafts')
       const db = await new Promise<IDBDatabase>((resolve, reject) => {
         request.onupgradeneeded = () => request.result.createObjectStore('drafts')
         request.onsuccess = () => resolve(request.result)
@@ -97,7 +97,7 @@ test.describe('Flujo de Publicación de Inmuebles (Asistente 8 Pasos)', () => {
         description: 'Segundo borrador', propertyType: 'apartamento', operation: 'alquiler',
         municipality: 'Vedado', province: 'La Habana',
       }))
-      const request = indexedDB.open('cubitat-publication-drafts', 1)
+      const request = indexedDB.open('cubitat-publication-drafts')
       const db = await new Promise<IDBDatabase>((resolve, reject) => {
         request.onupgradeneeded = () => request.result.createObjectStore('drafts')
         request.onsuccess = () => resolve(request.result)
@@ -133,7 +133,7 @@ test.describe('Flujo de Publicación de Inmuebles (Asistente 8 Pasos)', () => {
       const draftKeys = Object.keys(localStorage)
         .filter(key => key.startsWith(`cubitat_publish_draft:${userId}:`))
         .sort()
-      const request = indexedDB.open('cubitat-publication-drafts', 1)
+      const request = indexedDB.open('cubitat-publication-drafts')
       const db = await new Promise<IDBDatabase>((resolve, reject) => {
         request.onsuccess = () => resolve(request.result)
         request.onerror = () => reject(request.error)
@@ -298,7 +298,7 @@ test.describe('Flujo de Publicación de Inmuebles (Asistente 8 Pasos)', () => {
         access_token: 'dummy-token', token_type: 'bearer', expires_in: 3600, expires_at: expiresAt,
         refresh_token: 'dummy-refresh', user: { id: userId, email: 'test@example.com' },
       }))
-      const request = indexedDB.open('cubitat-publication-drafts', 1)
+      const request = indexedDB.open('cubitat-publication-drafts')
       const db = await new Promise<IDBDatabase>((resolve, reject) => {
         request.onupgradeneeded = () => request.result.createObjectStore('drafts')
         request.onsuccess = () => resolve(request.result)
@@ -322,7 +322,7 @@ test.describe('Flujo de Publicación de Inmuebles (Asistente 8 Pasos)', () => {
     await contactName.fill('Cambio temporal QA')
     await expect.poll(async () => page.evaluate(async userId => {
       const db = await new Promise<IDBDatabase>((resolve, reject) => {
-        const request = indexedDB.open('cubitat-publication-drafts', 1)
+        const request = indexedDB.open('cubitat-publication-drafts')
         request.onsuccess = () => resolve(request.result)
         request.onerror = () => reject(request.error)
       })
@@ -340,7 +340,7 @@ test.describe('Flujo de Publicación de Inmuebles (Asistente 8 Pasos)', () => {
     await expect(page).toHaveURL(/\/$/)
     await expect.poll(async () => page.evaluate(async userId => {
       const db = await new Promise<IDBDatabase>((resolve, reject) => {
-        const request = indexedDB.open('cubitat-publication-drafts', 1)
+        const request = indexedDB.open('cubitat-publication-drafts')
         request.onsuccess = () => resolve(request.result)
         request.onerror = () => reject(request.error)
       })
@@ -457,7 +457,7 @@ test.describe('Flujo de Publicación de Inmuebles (Asistente 8 Pasos)', () => {
     expect(propertyWrites).toBe(0)
 
     await page.evaluate(async ({ ownerId, propertyId }) => {
-      const request = indexedDB.open('cubitat-publication-drafts', 1)
+      const request = indexedDB.open('cubitat-publication-drafts')
       const db = await new Promise<IDBDatabase>((resolve, reject) => {
         request.onupgradeneeded = () => request.result.createObjectStore('drafts')
         request.onsuccess = () => resolve(request.result)

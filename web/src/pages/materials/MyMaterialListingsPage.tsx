@@ -59,7 +59,7 @@ export function MyMaterialListingsPage({
     } catch {
       const cached = await readOwnedMarketplaceSnapshot<OwnedMaterialListing>('material', userId).catch(() => null)
       if (cached) { setListings(cached); setShowingOfflineCopy(true) }
-      else setError(true)
+      setError(true)
     }
     finally { setLoading(false) }
   }, [userId])
