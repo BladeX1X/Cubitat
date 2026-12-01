@@ -1,8 +1,19 @@
 # Fase 3 — Plan de implementación local
 
+> **Estado ejecutivo verificado — 2026-12-01:** El alcance activo del panel de
+> agente es captar cuentas mediante enlaces de registro y contar altas
+> atribuidas. La especificación vigente está en
+> [`web/openspec/specs/referrals/spec.md`](../web/openspec/specs/referrals/spec.md)
+> y su alineación se integró mediante [PR #321](https://github.com/BladeX1X/Cubitat/pull/321).
+> Suscripciones, pagos, conteo de pagadores y comisiones no están implementados;
+> visitas y atribución de contactos están pausadas. Las reglas y el desglose
+> técnico históricos que siguen en este plan no autorizan a reactivar esos
+> flujos. La nota inicial de 2026-11-02 y los bloques de módulos deben leerse
+> subordinados a este estado vigente.
+
 Fecha: 2026-10-13  
 Fuente de alcance: `D:\Proyectos\Cubitat\Propuesta_Cubitat_completa_cliente_actualizada.pdf` (junio 2026)  
-Estado al 2026-11-02: el dueño definió reglas comerciales base para agentes, referidos, suscripciones CUP y comisión recurrente. La revisión técnica sigue como checkpoint DEV; no hay checkout/suscripciones implementados y B/C/E/G continúan bloqueados hasta construir y verificar sus contratos. Producción intacta.
+Registro histórico al 2026-11-02 (superado por el estado ejecutivo del 2026-12-01): el dueño definió reglas comerciales base para agentes, referidos, suscripciones CUP y comisión recurrente. No había checkout/suscripciones implementados; esa definición no significa que los pagos se hayan construido o habilitado.
 
 ## Decisiones de negocio — estado actualizado 2026-11-02
 
