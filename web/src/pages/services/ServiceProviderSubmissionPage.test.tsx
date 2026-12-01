@@ -107,6 +107,30 @@ describe('ServiceProviderSubmissionPage', () => {
     expect(onBack).not.toHaveBeenCalled()
   })
 
+  it('loads and updates an owned published service for moderation again', async () => {
+    serviceMocks.fetchMine.mockResolvedValue([{
+      id: 'published-service', slug: 'plomeria-playa', displayName: 'Plomería en Playa',
+      category: 'plomeria', description: 'Reparación de tuberías y mantenimiento residencial.',
+      province: 'La Habana', municipalities: ['Playa'], coordinates: { latitude: 23.1, longitude: -82.4 },
+      phone: null, whatsapp: null, galleryUrls: [], galleryReferences: [],
+      updatedAt: '2026-11-30T12:00:00.000Z', status: 'published',
+    }])
+    const onSubmitted = vi.fn()
+    render(<ServiceProviderSubmissionPage onBack={vi.fn()} onSubmitted={onSubmitted} onRequireLogin={vi.fn()} userId="owner" profileId="published-service" />)
+
+    expect(await screen.findByDisplayValue('Plomería en Playa')).toBeInTheDocument()
+    expect(screen.queryByText('Este perfil no se puede editar desde aquí.')).not.toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Descripción'), { target: { value: 'Reparación de tuberías y mantenimiento de viviendas.' } })
+    await submitService()
+
+    await waitFor(() => expect(serviceMocks.update).toHaveBeenCalledWith('published-service', expect.objectContaining({
+      displayName: 'Plomería en Playa',
+      description: 'Reparación de tuberías y mantenimiento de viviendas.',
+    })))
+    fireEvent.click(screen.getByRole('button', { name: 'Volver a mis perfiles' }))
+    expect(onSubmitted).toHaveBeenCalledOnce()
+  })
+
   it('keeps a requested service submission locally while offline', async () => {
     Object.defineProperty(navigator, 'onLine', { configurable: true, value: false })
     render(<ServiceProviderSubmissionPage onBack={vi.fn()} onRequireLogin={vi.fn()} userId="owner-offline" />)

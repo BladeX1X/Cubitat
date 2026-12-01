@@ -3,8 +3,11 @@
 ## Responsabilidad
 
 Crear o editar un perfil profesional y enviarlo a revisión con una galería de
-fotos de trabajos. Los datos de contacto son voluntarios y el perfil no se
-presenta como licencia o certificación.
+fotos de trabajos. El propietario puede editar perfiles propios con estado
+pendiente, rechazado, pausado o publicado. Al guardar cambios de un perfil
+publicado, se devuelve a revisión para que el contenido modificado no vuelva al
+directorio sin aprobación. Los datos de contacto son voluntarios y el perfil no
+se presenta como licencia o certificación.
 
 El formulario comparte el marco visual de publicación con Inmuebles y
 Materiales. En el paso de zona se seleccionan provincia y municipio de Cuba
