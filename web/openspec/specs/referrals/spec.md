@@ -1,4 +1,4 @@
-# Proceso de Referidos y Crecimiento — Fase 3
+# Captación de usuarios por referidos — Fase 3
 
 > **Decisión del dueño (2026-11-03):** se aprobó atribuir nuevas cuentas a un
 > agente cuando se crean mediante un código activo. La atribución de cuenta se
@@ -20,8 +20,9 @@ secundarios que no forman parte de esa decisión permanecen suspendidos:
   valida en servidor la antigüedad de la cuenta, el proveedor Google, el estado
   activo del enlace y la elegibilidad KYC/rol del agente. Metadata editable del
   navegador nunca identifica directamente al agente.
-- El Worker DEV MUST ignorar `referral_code` en solicitudes de contacto cuando
-  `AGENT_REFERRALS_ENABLED=false`.
+- El endpoint público de contacto MUST aceptar solo los campos del formulario y
+  MUST NOT enviar el código de captación al RPC de contactos. El referido se
+  utiliza únicamente durante el flujo de creación de cuenta.
 - Un enlace existente marcado `active=false` MUST permanecer pausado; una
   operación de creación/recuperación MUST NOT reactivarlo como efecto lateral.
 - Las visitas y comisiones MUST NOT activarse por crear una atribución de alta.
@@ -29,14 +30,17 @@ secundarios que no forman parte de esa decisión permanecen suspendidos:
   existentes ni se atribuyen cuentas existentes retroactivamente.
 
 ## Purpose
-Define los enlaces atribuibles de agentes, la conversión de contactos y el
-registro auditable de oportunidades y comisiones. La Fase 3 se limita a captación
-y trazabilidad; no procesa pagos ni custodia fondos.
+Define cómo atribuir nuevas cuentas creadas desde un enlace de agente y cómo
+mostrar al agente los conteos agregados disponibles. El alcance activo es la
+captación de cuentas. Las visitas, contactos referidos, oportunidades y
+comisiones no forman parte del flujo activo; los planes pagados solo podrán
+contarse cuando exista un sistema de suscripciones y pagos verificados.
 
 ## Requirements
 
 ### Requirement: Generación de códigos únicos
-El sistema MUST asignar un identificador de referido único a cada usuario verificado o agente inmobiliario registrado.
+El sistema MUST permitir que cada agente verificado obtenga un único código
+personal para captar nuevas cuentas.
 
 #### Scenario: Agente verificado obtiene su enlace
 - GIVEN un usuario autenticado con rol `agent` y KYC `verified`
@@ -101,64 +105,54 @@ El sistema MUST asignar un identificador de referido único a cada usuario verif
 ---
 
 ### Requirement: Atribución de visitas (Tracking) — pausada
-Esta capacidad permanece desactivada hasta aprobar consentimiento, límites de frecuencia, retención y controles de abuso. La implementación de atribución de altas no la reactiva.
+Esta capacidad permanece desactivada hasta aprobar consentimiento, límites de
+frecuencia, retención y controles de abuso. La captura de un código para una
+posible alta no equivale a una visita atribuida y MUST NOT activar el tracking.
 
 #### Scenario: Visitante entra mediante un enlace de referido
 - GIVEN una URL con el parámetro `ref=AG-XXXXXXXX`
 - WHEN la aplicación se carga en el navegador del visitante
-- THEN el sistema MUST extraer el parámetro `ref` de la URL
-- AND MUST validar y almacenar el código en `sessionStorage` durante la sesión
-- AND MUST registrar una visita única por código y sesión de navegador sin almacenar datos personales
+- THEN la app MUST conservar el código con formato válido en `sessionStorage`
+  para el flujo de alta por correo o el retorno de Google
+- AND MUST NOT llamar una RPC ni registrar una visita atribuida
 - AND MUST retirar solo el parámetro `ref` preservando ruta, otros parámetros y hash
-- AND MUST mantener el código durante la navegación a la ficha/contacto
+- AND MUST limpiar el código al aceptar Auth el registro por correo o cuando la RPC de Google responda sin error
+- AND MUST conservar el código si falla la RPC de Google para permitir reintentar
 
 #### Scenario: Agente consulta el alcance de su enlace
 - GIVEN un agente verificado con enlace activo
 - WHEN abre su panel
-- THEN MUST ver visitas únicas al enlace separadas de los contactos enviados
-- AND MUST impedir que un usuario consulte el conteo de otro agente
+- THEN MUST NOT mostrar métricas de visitas ni de contactos referidos
+- AND MUST mostrar únicamente conteos agregados de cuentas atribuidas y, cuando los pagos estén habilitados, de cuentas con plan pagado
+- AND MUST impedir que un usuario consulte los conteos de otro agente
 
 ---
 
-### Requirement: Conversión de leads atribuidos — pausada
-Esta capacidad permanece desactivada mientras los RPC de contactos atribuidos y las reglas de comisiones sigan suspendidos. La implementación de atribución de altas no la reactiva.
+### Requirement: Conversión de contactos atribuidos — pausada
+La atribución de contactos permanece desactivada. La implementación de atribución
+de altas no la reactiva ni debe enlazar el código de captación con formularios
+de contacto.
 
 #### Scenario: Visitante atribuido envía un formulario de contacto
 - GIVEN un visitante con un código activo de agente (`AG-XXXXXXXX`) en su sesión
 - WHEN rellena y envía el formulario de contacto para cualquier propiedad
-- THEN el sistema MUST persistir el lead en la tabla de contactos
-- AND MUST resolver el código en el servidor y registrar el código/agente en
-  `referral_id` y la procedencia `agent_referral`
-- AND MUST ignorar el código si es inválido, está inactivo o corresponde al
-  usuario autenticado que envía el contacto
-- AND MUST retirar el código de la sesión después de un contacto guardado
-- AND MUST NOT confiar en un `agent_id` proporcionado por el navegador
+- THEN el flujo normal de contacto MUST funcionar sin atribuirlo al agente
+- AND MUST NOT enviar ni guardar el código de captación con el contacto
+- AND MUST NOT bloquear el envío de contacto por tener un código de captación
 
 #### Scenario: Visitante sin atribución envía contacto
-- GIVEN un visitante sin código de referido en su sesión
+- GIVEN un visitante con o sin código de captación en su sesión
 - WHEN envía el formulario de contacto
-- THEN el sistema MUST guardar el contacto con la columna de referido como nula o marcar la procedencia como orgánica (`direct` / `organic`)
+- THEN MUST guardar el contacto sin atribución de agente (`referral_id` nulo y procedencia orgánica)
 
 ---
 
-### Requirement: Registro de oportunidades del agente — fuera del alcance de esta migración
+### Trabajo futuro: oportunidades y comisiones
 
-#### Scenario: Agente registra una propiedad captada o un cliente referido
-- GIVEN un agente autenticado con KYC vigente
-- WHEN registra un prospecto y confirma que la persona autorizó el contacto
-- THEN el sistema MUST guardar los datos mínimos bajo el propietario agente
-- AND MUST restringir la lectura al agente responsable y administración
-- AND MUST registrar los cambios de estado en una bitácora append-only
-
-### Requirement: Libro de comisiones — fuera del alcance de esta migración
-
-#### Scenario: Administración registra una comisión
-- GIVEN una oportunidad convertida y un administrador en AAL2
-- WHEN registra el monto elegible, tasa y moneda
-- THEN el sistema MUST calcular la comisión en servidor con redondeo a dos decimales
-- AND MUST conservar actor, fecha, base de cálculo, tasa y estado
-- AND MUST impedir que el agente cree o cambie sus valores financieros
-- AND MUST distinguir un cálculo aprobado de una transferencia de pago
+El panel activo no registra oportunidades, contactos referidos ni comisiones.
+Estos módulos requieren alcance, consentimiento, reglas económicas y controles
+de auditoría aprobados antes de especificarse e implementarse. No deben inferirse
+como capacidades disponibles a partir de esta especificación de captación.
 
 ### Requirement: Prevención de fraude
 El sistema SHOULD evitar la auto-atribución o registros duplicados maliciosos.
@@ -168,29 +162,22 @@ El sistema SHOULD evitar la auto-atribución o registros duplicados maliciosos.
 - WHEN intenta acceder a la web utilizando su propio enlace de referido
 - THEN el sistema MUST ignorar la atribución para evitar auto-referidos en conversiones de su propia cuenta
 
-### Requirement: Controles de rol y acceso
+### Requirement: Privacidad y acceso a métricas de captación
 
 #### Scenario: Agente consulta su dashboard
 - GIVEN un agente autenticado y verificado
-- WHEN consulta sus oportunidades o comisiones
-- THEN el sistema MUST limitar las filas al agente autenticado mediante RLS
+- WHEN consulta sus métricas de captación
+- THEN la RPC protegida MUST identificar al agente desde la sesión autenticada y devolver solo sus conteos agregados
 - AND MUST incluir estados de carga, error, vacío y reintento en la interfaz
 
 #### Scenario: Otro agente intenta consultar datos privados
-- GIVEN un agente autenticado distinto del propietario de las oportunidades
-- WHEN consulta, actualiza o enumera datos de otro agente
-- THEN el sistema MUST denegar la lectura/escritura mediante RLS/RPC
+- GIVEN un agente autenticado
+- WHEN solicita métricas de otro agente
+- THEN el sistema MUST denegar la lectura mediante autorización del servidor
 
-#### Scenario: Admin gestiona oportunidades o comisiones
-- GIVEN un administrador con segundo factor AAL2
-- WHEN carga la sección administrativa o cambia un estado financiero
-- THEN el servidor MUST validar admin y AAL2
-- AND MUST dejar la decisión en la bitácora transaccional
+### Estado de despliegue
 
-### Requirement: Despliegue aislado durante desarrollo
-
-#### Scenario: Build productivo normal
-- GIVEN un build sin el perfil local de Fase 3
-- WHEN se compila la aplicación
-- THEN las pantallas y rutas de captación/comisiones MUST permanecer fuera del build público
-- AND las migraciones MUST quedar versionadas sin aplicarse a servicios remotos durante este trabajo
+La atribución de altas y el panel de conteos agregados están activos en
+producción. Este estado no autoriza aplicar migraciones adicionales: cualquier
+cambio de esquema futuro debe seguir el flujo de migraciones y despliegues del
+repositorio.
