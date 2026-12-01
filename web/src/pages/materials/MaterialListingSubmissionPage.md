@@ -63,6 +63,11 @@ guardado elimina ambas versiones.
   autoguardado y espera cualquier escritura local ya iniciada. Tras confirmarse
   el cambio, la limpieza del borrador no puede ser deshecha por un autoguardado
   tardío.
+- Abrir una edición no genera por sí solo un borrador local: el autoguardado
+  comienza cuando los campos, coordenadas, referencias/fotos o archivos cambian
+  respecto al estado ya hidratado. Cambiar de paso y renovar URLs de vista previa
+  no cuenta como edición. El listado muestra «Cambios pendientes» solo cuando el
+  borrador tiene diferencias reales o un envío offline explícitamente solicitado.
 - El reintento de fotos conserva el mismo anuncio pendiente y vuelve a usar el
   gateway autenticado. El Worker valida la propiedad con la credencial privada,
   porque el cliente no puede consultar directamente `owner_id`; el trigger de

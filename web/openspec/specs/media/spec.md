@@ -88,6 +88,12 @@ El sistema MUST mostrar placeholders o fondos seguros cuando falten imagenes.
 - THEN el formulario MUST detener los autoguardados pendientes y esperar cualquier escritura local en curso
 - AND MUST eliminar el borrador local sin que un temporizador pueda volver a crearlo
 
+#### Scenario: Abrir una edición sin modificarla
+- GIVEN el propietario abre un anuncio para editarlo
+- WHEN el formulario termina de restaurar el anuncio del servidor o una copia local
+- THEN MUST NOT crear un borrador de edición solo por hidratar el formulario o cambiar de paso
+- AND el listado MUST indicar cambios pendientes solo cuando el borrador difiera del anuncio guardado o el usuario haya solicitado enviar al recuperar conexión
+
 ### Requirement: Validacion de media en publicacion
 El sistema MUST validar tipo, cantidad y peso de imagenes antes de subir o persistir.
 

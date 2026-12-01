@@ -340,10 +340,12 @@ describe('MaterialListingSubmissionPage', () => {
 
     render(<MaterialListingSubmissionPage onBack={vi.fn()} onRequireLogin={vi.fn()} userId="test-user" listingId={listingId} />)
     await screen.findByRole('heading', { name: 'Edita tu anuncio' })
-    await waitFor(() => expect(materialMocks.saveDraft).toHaveBeenCalled())
+    await new Promise((resolve) => window.setTimeout(resolve, 250))
+    expect(materialMocks.saveDraft).not.toHaveBeenCalled()
     await advanceMaterialTo(4)
     fireEvent.change(screen.getByLabelText(/Fotos del producto/), { target: { files: [new File(['photo'], 'producto.jpg', { type: 'image/jpeg' })] } })
     await screen.findByText('1 de 10 fotos. La primera será la portada del anuncio.')
+    await waitFor(() => expect(materialMocks.saveDraft).toHaveBeenCalled())
 
     await advanceMaterialTo(5)
     const autosaveCountBeforeSubmit = materialMocks.saveDraft.mock.calls.length

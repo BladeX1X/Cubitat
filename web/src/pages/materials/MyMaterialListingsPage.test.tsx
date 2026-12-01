@@ -3,13 +3,23 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { MyMaterialListingsPage } from './MyMaterialListingsPage'
 import { fetchMyMaterialListings } from '../../modules/materials/materialRepository'
 
+const draftMocks = vi.hoisted(() => ({ listEditDrafts: vi.fn(async () => [] as Array<Record<string, unknown>>) }))
 vi.mock('../../modules/materials/materialRepository', () => ({
   fetchMyMaterialListings: vi.fn(),
+}))
+vi.mock('../publish/marketplaceDraftStorage', () => ({
+  listMarketplaceDrafts: vi.fn(async () => []),
+  listMarketplaceEditDrafts: draftMocks.listEditDrafts,
+  readOwnedMarketplaceSnapshot: vi.fn(async () => null),
+  saveOwnedMarketplaceSnapshot: vi.fn(async () => {}),
+  removeMarketplaceDraft: vi.fn(async () => {}),
 }))
 vi.mock('../../shared/config/features', () => ({ PHASE_TWO_ENABLED: true }))
 
 describe('MyMaterialListingsPage account navigation', () => {
   beforeEach(() => {
+    draftMocks.listEditDrafts.mockReset()
+    draftMocks.listEditDrafts.mockResolvedValue([])
     vi.mocked(fetchMyMaterialListings).mockResolvedValue([])
   })
 
@@ -71,5 +81,30 @@ describe('MyMaterialListingsPage account navigation', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Publicados 1' }))
     expect(screen.getByText('Cemento gris')).toBeInTheDocument()
     expect(screen.queryByText('Varilla corrugada')).not.toBeInTheDocument()
+  })
+
+  it('does not show a pending badge for an autosave that matches the server listing', async () => {
+    const listing = {
+      id: 'pending-material', slug: 'cemento', title: 'Cemento gris', category: 'cemento' as const,
+      description: 'Sacos disponibles', price: 12.5, currency: 'USD' as const, province: 'La Habana',
+      municipality: 'Plaza', coordinates: null, availability: 'available' as const, phone: null,
+      whatsapp: null, photoUrls: [], photoPaths: ['owner/material/cover.webp'], updatedAt: '2026-12-01T10:00:00Z',
+      status: 'pending_review' as const,
+    }
+    vi.mocked(fetchMyMaterialListings).mockResolvedValue([listing])
+    draftMocks.listEditDrafts.mockResolvedValue([{
+      id: `edit:${listing.id}`, kind: 'material', userId: 'owner', targetId: listing.id,
+      updatedAt: '2026-12-01T10:01:00Z', photos: [], submitWhenOnline: false,
+      value: { title: listing.title, category: listing.category, description: listing.description,
+        province: listing.province, municipality: listing.municipality, coordinates: listing.coordinates,
+        price: String(listing.price), currency: listing.currency, availability: listing.availability,
+        phone: '', whatsapp: '', photoPaths: listing.photoPaths, step: 4 },
+    }])
+
+    render(<MyMaterialListingsPage onCreate={vi.fn()} onEdit={vi.fn()} onNavigateAccount={vi.fn()} onNavigateFavorites={vi.fn()} onNavigateMyProperties={vi.fn()} onNavigateMyMaterials={vi.fn()} userId="owner" />)
+
+    expect(await screen.findByRole('heading', { name: listing.title })).toBeInTheDocument()
+    expect(screen.queryByText('Cambios pendientes de enviar')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Editar' })).toBeInTheDocument()
   })
 })

@@ -11,6 +11,7 @@ import { PublicationFormShell } from '../publish/PublicationFormShell'
 import { PublicationLocationField } from '../publish/PublicationLocationField'
 import { PublicationStepLayout, type PublicationStep } from '../publish/PublicationStepLayout'
 import { readMarketplaceDraft, readOwnedMarketplaceSnapshot, removeMarketplaceDraft, removeOwnedMarketplaceSnapshot, saveMarketplaceDraft, saveOwnedMarketplaceSnapshot } from '../publish/marketplaceDraftStorage'
+import { materialEditFormSignature } from '../../modules/materials/materialEditDraft'
 
 type MaterialListingSubmissionPageProps = {
   onBack: () => void
@@ -78,6 +79,8 @@ export function MaterialListingSubmissionPage({ onBack, onSubmitted, onRequireLo
   const editAutosaveTimerRef = useRef<number | null>(null)
   const editAutosaveSuppressedRef = useRef(false)
   const editAutosaveWriteRef = useRef<Promise<void>>(Promise.resolve())
+  const editHydrationCompleteRef = useRef(false)
+  const editBaselineRef = useRef<string | null>(null)
   const currencyOptions: MaterialCurrency[] = [...MATERIAL_PUBLICATION_CURRENCIES]
   if (currency !== 'USD' && currency !== 'CUP') currencyOptions.push(currency)
 
@@ -131,6 +134,7 @@ export function MaterialListingSubmissionPage({ onBack, onSubmitted, onRequireLo
 
   useEffect(() => {
     if (!listingId) return
+    editHydrationCompleteRef.current = false
     let active = true
     void (async () => {
       let listings
@@ -189,13 +193,24 @@ export function MaterialListingSubmissionPage({ onBack, onSubmitted, onRequireLo
         if (editDraft.submitWhenOnline) setDraftMessage('Cambios pendientes. Se enviarán cuando vuelva la conexión.')
         setStep(typeof value.step === 'number' ? Math.min(materialPublicationSteps.length, Math.max(1, value.step)) : 1)
       }
+      editHydrationCompleteRef.current = true
     })().catch(() => { if (active) setError('No se pudo cargar el anuncio para editar, tampoco hay una copia offline de este anuncio.') })
       .finally(() => { if (active) setLoadingExisting(false) })
     return () => { active = false }
   }, [listingId, userId])
 
   useEffect(() => {
-    if (!listingId || loadingExisting || saving || submitted || editAutosaveSuppressedRef.current) return
+    if (!listingId || loadingExisting || !editHydrationCompleteRef.current) return
+    editBaselineRef.current = materialEditFormSignature({ title, category, description, province, municipality, coordinates, price, currency, availability, phone, whatsapp, photoPaths, photoFiles, removedPhotoPaths, submitWhenOnline })
+    editHydrationCompleteRef.current = true
+  // The baseline is intentionally captured once after the server/local state has hydrated.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [listingId, loadingExisting])
+
+  useEffect(() => {
+    if (!listingId || loadingExisting || !editHydrationCompleteRef.current || saving || submitted || editAutosaveSuppressedRef.current) return
+    const snapshot = { title, category, description, province, municipality, coordinates, price, currency, availability, phone, whatsapp, photoPaths, photoFiles, removedPhotoPaths, submitWhenOnline }
+    if (materialEditFormSignature(snapshot) === editBaselineRef.current) return
     const timer = window.setTimeout(() => {
       editAutosaveWriteRef.current = saveMarketplaceDraft({
         kind: 'material', userId, id: `edit:${listingId}`, targetId: listingId,
