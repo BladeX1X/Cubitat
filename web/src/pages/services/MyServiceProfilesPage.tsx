@@ -59,7 +59,7 @@ export function MyServiceProfilesPage({
     } catch {
       const cached = await readOwnedMarketplaceSnapshot<OwnedHomeServiceProvider>('service', userId).catch(() => null)
       if (cached) { setProfiles(cached); setShowingOfflineCopy(true) }
-      else setError(true)
+      setError(true)
     } finally {
       setLoading(false)
     }

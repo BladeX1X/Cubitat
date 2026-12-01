@@ -107,7 +107,7 @@ test('Mis publicaciones reintenta Storage temporal y muestra la portada privada'
       propertyType: 'casa', operation: 'venta', municipality: 'Playa', province: 'La Habana',
       location: 'Playa, La Habana', priceUsd: '100',
     }))
-    const request = indexedDB.open('cubitat-publication-drafts', 1)
+    const request = indexedDB.open('cubitat-publication-drafts')
     const db = await new Promise<IDBDatabase>((resolve, reject) => {
       request.onupgradeneeded = () => request.result.createObjectStore('drafts')
       request.onsuccess = () => resolve(request.result)
@@ -158,7 +158,9 @@ test('Mis publicaciones reintenta Storage temporal y muestra la portada privada'
 
   await filters.getByRole('button', { name: /Todas/ }).click()
   await expect(page.getByRole('heading', { name: 'Casa publicada QA' })).toBeVisible()
-  expect(storageDownloads).toBe(2)
+  // Development StrictMode may mount the page twice; require that a retry
+  // happened without coupling the scenario to the number of effect mounts.
+  expect(storageDownloads).toBeGreaterThanOrEqual(2)
   expect(propertyWrites).toBe(0)
 })
 
