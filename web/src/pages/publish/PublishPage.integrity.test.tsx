@@ -23,6 +23,7 @@ const saved = { formData: { contactName: 'Ana', contactPhone: '+525512345678', d
 
 beforeEach(() => {
   vi.clearAllMocks()
+  Object.defineProperty(navigator, 'onLine', { configurable: true, value: true })
   vi.stubGlobal('alert', vi.fn())
   vi.stubGlobal('confirm', vi.fn(() => true))
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true }))
@@ -219,6 +220,33 @@ describe('publication integrity', () => {
     expect(await screen.findByDisplayValue('Edición offline')).toBeInTheDocument()
     expect(screen.getByText(/última copia guardada/i)).toBeInTheDocument()
     expect(onBack).not.toHaveBeenCalled()
+  })
+
+  it('queues a new property offline and submits it when the connection returns', async () => {
+    Object.defineProperty(navigator, 'onLine', { configurable: true, value: false })
+
+    render(<PublishPage userId="A" onBack={vi.fn()} onSubmitSuccess={vi.fn()} resumeDraft />)
+
+    await screen.findByDisplayValue('Ana')
+    await screen.findByRole('button', { name: 'Publicar Propiedad' })
+    fireEvent.click(screen.getByRole('button', { name: 'Publicar Propiedad' }))
+
+    expect(await screen.findByRole('status')).toHaveTextContent(/envío pendiente/i)
+    await waitFor(() => expect(saveCompleteDraft).toHaveBeenLastCalledWith('A', expect.objectContaining({
+      submitWhenOnline: true,
+      formData: expect.objectContaining({ contactName: 'Ana' }),
+      images: saved.images,
+    }), undefined))
+    expect(mocks.insert).not.toHaveBeenCalled()
+    expect(mocks.uploadPropertyImage).not.toHaveBeenCalled()
+
+    Object.defineProperty(navigator, 'onLine', { configurable: true, value: true })
+    fireEvent(window, new Event('online'))
+
+    expect(await screen.findByRole('heading', { name: '¡Publicación recibida!' })).toBeInTheDocument()
+    expect(mocks.insert).toHaveBeenCalledOnce()
+    expect(mocks.uploadPropertyImage).toHaveBeenCalledTimes(saved.images.length)
+    expect(removeCompleteDraft).toHaveBeenCalledWith('A', undefined)
   })
 
   it('offers a retry and recovers an existing photo when its first preview download fails', async () => {
