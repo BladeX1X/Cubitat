@@ -1758,7 +1758,6 @@ function SimilarProperties({ currentProperty }: { currentProperty: Property }) {
           <PropertyCard 
             key={prop.id} 
             property={prop} 
-            isSelected={false}
             onSelect={() => {
               const typeStr = prop.propertyType === 'apartamento' ? 'apartamento' : prop.propertyType === 'casa' ? 'casa' : 'terreno'
               const opStr = prop.operation === 'alquiler' ? 'renta' : prop.operation === 'venta' ? 'venta' : 'permuta'

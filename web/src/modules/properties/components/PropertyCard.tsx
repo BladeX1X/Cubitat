@@ -34,14 +34,12 @@ const VerificationBadge = PHASE_TWO_ENABLED
 
 type PropertyCardProps = {
   property: Property
-  isSelected: boolean
   onSelect: (propertyId: string, autoScroll?: boolean) => void
   prioritizeImage?: boolean
 }
 
 export function PropertyCard({
   property,
-  isSelected,
   onSelect,
   prioritizeImage = false,
 }: PropertyCardProps) {
@@ -75,7 +73,7 @@ export function PropertyCard({
   }, [carouselApi])
 
   return (
-    <CatalogCardFrame className={`property-card ${isSelected ? 'is-selected' : ''}`}>
+    <CatalogCardFrame className="property-card">
       <button
         className="property-card-hit-target"
         type="button"

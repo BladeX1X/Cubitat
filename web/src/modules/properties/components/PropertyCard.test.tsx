@@ -43,12 +43,12 @@ const property = {
 
 describe('PropertyCard verified seller badge', () => {
   it('shows the public seller badge only when the seller is verified', async () => {
-    render(<PropertyCard property={{ ...property, isVerifiedSeller: true }} isSelected={false} onSelect={vi.fn()} />)
+    render(<PropertyCard property={{ ...property, isVerifiedSeller: true }} onSelect={vi.fn()} />)
     expect(await screen.findByText('Vendedor verificado')).toBeInTheDocument()
   })
 
   it('does not show a verification badge for an unverified seller', () => {
-    render(<PropertyCard property={property} isSelected={false} onSelect={vi.fn()} />)
+    render(<PropertyCard property={property} onSelect={vi.fn()} />)
     expect(screen.queryByText('Vendedor verificado')).not.toBeInTheDocument()
     expect(screen.queryByText('Agente verificado')).not.toBeInTheDocument()
   })
@@ -56,8 +56,18 @@ describe('PropertyCard verified seller badge', () => {
 
 describe('PropertyCard editorial labels', () => {
   it.each(['nuevo', 'destacado', 'exclusivo'] as const)('does not display the %s listing label', (badge) => {
-    render(<PropertyCard property={{ ...property, badge }} isSelected={false} onSelect={vi.fn()} />)
+    render(<PropertyCard property={{ ...property, badge }} onSelect={vi.fn()} />)
     expect(screen.queryByText(badge)).not.toBeInTheDocument()
+  })
+})
+
+describe('PropertyCard map selection presentation', () => {
+  it('keeps the standard card class without a selection outline class', () => {
+    const { container } = render(<PropertyCard property={property} onSelect={vi.fn()} />)
+    const card = container.querySelector('.property-card')
+
+    expect(card).toBeInTheDocument()
+    expect(card).not.toHaveClass('is-selected')
   })
 })
 
@@ -69,7 +79,7 @@ describe('PropertyCard contact actions', () => {
     vi.mocked(fetchMarketplaceContact).mockResolvedValue({ phone: '+53512345678', whatsapp: '+53512345678' })
 
     render(
-      <PropertyCard property={property} isSelected={false} onSelect={onSelect} />,
+      <PropertyCard property={property} onSelect={onSelect} />,
     )
 
     fireEvent.click(screen.getByRole('button', { name: /contactar/i }))
@@ -89,7 +99,7 @@ describe('PropertyCard contact actions', () => {
     vi.mocked(fetchMarketplaceContact).mockResolvedValue({ phone: '+53512345678', whatsapp: '+53512345678' })
 
     render(
-      <PropertyCard property={property} isSelected={false} onSelect={vi.fn()} />,
+      <PropertyCard property={property} onSelect={vi.fn()} />,
     )
 
     fireEvent.click(screen.getByRole('button', { name: /consultar/i }))

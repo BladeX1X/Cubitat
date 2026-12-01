@@ -139,6 +139,7 @@ export function ResultsPage({
   useEffect(() => {
     if (viewMode === 'list') {
       setMapResultScope(EMPTY_MAP_RESULT_SCOPE)
+      setDesktopMapPropertyId(undefined)
     }
   }, [viewMode])
 
@@ -440,7 +441,6 @@ export function ResultsPage({
                 >
                   <PropertyCard
                     property={property}
-                    isSelected={property.id === selectedPropertyId || property.id === desktopMapPropertyId}
                     onSelect={onSelectProperty}
                     prioritizeImage={index < 2}
                   />

@@ -86,7 +86,7 @@ El modulo MUST exponer un panel aislado para vista dividida desktop (lista + map
 - GIVEN el panel desktop de mapa muestra pines
 - WHEN el usuario pulsa un pin
 - THEN el modulo MUST notificar el id via `onSelectProperty`
-- AND la pagina MUST resaltar la card en la lista y hacer scroll hacia ella
+- AND la pagina MUST hacer scroll hacia la card correspondiente sin cambiar su borde ni agregarle un halo verde
 - AND NO MUST navegar al detalle de la propiedad
 
 #### Scenario: Sin pin seleccionado
@@ -132,6 +132,14 @@ El modulo MUST exponer un panel aislado para vista dividida desktop (lista + map
 - THEN el modulo MUST notificar los ids del cluster via `onSelectCluster`
 - AND la pagina MUST mostrar solo esas propiedades en la lista
 - AND MUST seleccionar la primera del grupo
+- AND MUST NOT aplicar bordes verdes ni halos a las tarjetas del listado
+
+#### Scenario: Ocultar y volver a abrir el mapa limpia la selección anterior
+- GIVEN el usuario seleccionó un pin o cluster en el mapa de escritorio
+- WHEN oculta el mapa para volver al listado y después lo abre de nuevo
+- THEN la página MUST limpiar el pin y el grupo seleccionados previamente
+- AND MUST mostrar todos los resultados según el área visible actual
+- AND MUST NOT resaltar un cluster como seleccionado hasta que el usuario seleccione uno
 
 ### Requirement: Chips de contexto
 El modulo MUST mostrar filtros activos como contexto visual sobre el mapa.

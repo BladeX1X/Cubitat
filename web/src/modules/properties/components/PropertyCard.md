@@ -15,7 +15,6 @@
 ```ts
 type PropertyCardProps = {
   property: Property
-  isSelected: boolean
   onSelect: (propertyId: string) => void
 }
 ```
@@ -86,9 +85,9 @@ En dispositivos táctiles, las flechas de la galería se amplían a 48 × 48 px;
   - Eleva la tarjeta.
   - Cambia borde a verde suave.
   - Aumenta sombra.
-- Seleccionado:
-  - Usa borde `var(--blue)`.
-  - Agrega anillo suave para relacionarlo con mapa/detalle.
+- Selección desde el mapa:
+  - Filtra los resultados y mantiene los clusters seleccionados resaltados en el mapa.
+  - No agrega borde ni halo a las tarjetas del listado.
 - Movil:
   - Mantiene una sola columna.
   - Imagen arriba y CTA abajo.
