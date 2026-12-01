@@ -1232,3 +1232,7 @@ PR #309/#310 integradas en `main` (`44f555a`). Worker `cubitat1` versión `ad56a
 La matriz requerida de GitHub (`quality`, `database-security`) pasó; el check opcional `Workers Builds: cubitat1-phase2-dev` falló. No se atribuye causa porque Cloudflare pide autenticación para mostrar el detalle. Este fallo DEV no demuestra un fallo del Worker de producción. El PR #330 se cerró como duplicado después de verificar que el árbol de su rama y `main` era idéntico; no se descartaron cambios únicos.
 
 F4 sigue pendiente de QA autenticado y prueba en dispositivo real para crear/editar y sincronizar offline→online en los tres tipos de publicación, con fotos. No hay Background Sync al cerrar la app.
+
+## Vulnerabilidad `ws` en herramientas de desarrollo — 2026-12-01
+
+La alerta Dependabot #2/CVE-2026-140009 afectaba `ws@8.21.0`, dependencia transitiva de Wrangler/Miniflare y happy-dom. Se fijó el override global a `ws@8.23.1`, versión corregida; `npm ci --ignore-scripts`, `npm audit --audit-level=low`, lint, 1.285 pruebas y build estándar pasan. No cambia el bundle de cliente ni el Worker productivo y no requiere otro despliegue. Evidencia: PR documental/correctivo de auditoría abierto desde `docs/audit-closeout-20261201`.

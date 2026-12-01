@@ -4298,3 +4298,8 @@ PR #288 integrado y controles requeridos `quality`/`database-security` PASS. Mig
 - No hubo DDL ni escrituras de negocio. PR #330 se cerró como duplicado: la comparación SHA de árboles confirmó igualdad entre su rama y `main` en `4f0ea79`; no se descartó contenido exclusivo.
 - `quality` y `database-security` requeridos PASS. El check opcional Workers Builds DEV falló; la causa queda pendiente de acceso autenticado al panel de Cloudflare.
 - F4 no se cierra hasta QA autenticado y dispositivo físico offline→reconexión para Inmueble/Servicio/Material con fotos. El tracker de cierre por fases está en [[Cubitat - Revisión de errores y cierre Fases 1-4 Producción 2026-12-01]]. F1–F3 siguen pendientes según esa nota.
+
+## Mitigación Dependabot ws — 2026-12-01
+- Dependabot #2 reportaba `ws@8.21.0` por debajo de la versión corregida `8.23.0`; estaba bajo Wrangler/Miniflare y happy-dom (solo desarrollo).
+- `overrides.ws=8.23.1` actualizado en package.json/lockfile. `npm ci --ignore-scripts`: 0 vulnerabilidades; `npm audit --audit-level=low`: 0; lint PASS, 276 archivos/1.285 pruebas PASS, build estándar PASS.
+- No modifica código de aplicación ni bundle del Worker; no necesita despliegue productivo. La alerta se reconciliará al integrar el override.
