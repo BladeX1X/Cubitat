@@ -1,5 +1,15 @@
 # Fase 4 — módulos independientes
 
+> **Estado ejecutivo verificado — 2026-12-01:** Servicios y Materiales están
+> desplegados en Producción; los cinco módulos de negocio no están todos
+> activos. Reseñas continúan ocultas y Valoración (F4-VAL) está aplazada; no hay
+> pagos. El Worker `cubitat1` quedó al 100 % en la versión
+> `ac0f02b5-e40b-4811-b849-b892db719d39` tras [PR #325](https://github.com/BladeX1X/Cubitat/pull/325).
+> La revisión visual general no cierra la matriz autenticada de edición, fotos
+> privadas ni sincronización PWA.
+> Este estado sustituye los encabezados de release de noviembre y los bloques
+> DEV que siguen como historial; no implica cierre de QA de todos los módulos.
+
 Estado de release al 2026-11-05: los cinco módulos de negocio se prepararon
 para publicación productiva junto con el shell. La aplicación de migraciones y
 el Worker siguen condicionados a los workflows protegidos y a los checks de
@@ -101,15 +111,10 @@ restantes, revisar dependencias, rollback y pruebas antes de cada aplicación.
 
 ## Estado actual
 
-F4-SVC, F4-REV y F4-MAT tienen migraciones base separadas aplicadas en DEV y
-están incluidos en el perfil DEV; BIZ/VAL permanecen apagados. El bundle
-productivo los excluye. La extensión F4-MAT Storage y F4-BIZ están
-implementadas y verificadas localmente; sus migraciones no se aplicaron ni se
-desplegaron y requieren turno exclusivo. El Worker DEV conserva la versión
-anterior sin Storage/BIZ. Los gates completos de F4-BIZ pasan localmente. Las
-nueve migraciones anteriores del historial y la migración F3 siguen pendientes
-de reconciliación antes de escrituras F3; no se deben marcar aplicadas sin
-probar equivalencia de esquema. F4-BIZ tiene
-componente administrativo autónomo; su registro visual corresponde al shell
-F4-SHELL. Los recorridos autenticados y móviles de SVC/REV/MAT siguen pendientes
-en DEV.
+El párrafo de estado anterior quedó supersedido por la evidencia de producción
+del 2026-12-01 enlazada arriba. SVC y MAT están activos; REV permanece oculto,
+BIZ es de concesión manual sin cobros y VAL está aplazado. Los recorridos
+autenticados de mutación SVC/MAT y la sincronización offline→online de PWA aún
+requieren verificación. La reconciliación de migraciones F3 sigue siendo un
+control previo a cualquier nueva escritura F3; no se deben marcar aplicadas sin
+probar equivalencia de esquema.
