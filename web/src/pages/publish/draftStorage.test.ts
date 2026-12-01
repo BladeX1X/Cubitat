@@ -60,22 +60,22 @@ describe('publication draft storage isolation', () => {
   })
 
   it('keeps multiple drafts for one user and removes only the selected draft', () => {
-    savePublicationDraft('owner-a', { title: 'Primero' }, 'draft-1')
-    savePublicationDraft('owner-a', { title: 'Segundo' }, 'draft-2')
+    savePublicationDraft('owner-a', { title: 'Primero' }, 'draft-1', '2026-11-30T12:00:00.000Z')
+    savePublicationDraft('owner-a', { title: 'Segundo' }, 'draft-2', '2026-12-01T12:00:00.000Z')
 
     expect(listPublicationDrafts('owner-a')).toEqual([
-      { id: 'draft-1', formData: { title: 'Primero' } },
-      { id: 'draft-2', formData: { title: 'Segundo' } },
+      { id: 'draft-1', formData: { title: 'Primero' }, updatedAt: '2026-11-30T12:00:00.000Z' },
+      { id: 'draft-2', formData: { title: 'Segundo' }, updatedAt: '2026-12-01T12:00:00.000Z' },
     ])
 
     removePublicationDraft('owner-a', 'draft-1')
 
-    expect(listPublicationDrafts('owner-a')).toEqual([{ id: 'draft-2', formData: { title: 'Segundo' } }])
+    expect(listPublicationDrafts('owner-a')).toEqual([{ id: 'draft-2', formData: { title: 'Segundo' }, updatedAt: '2026-12-01T12:00:00.000Z' }])
   })
 
-  it('lists the older account-scoped draft as a resumable legacy entry', () => {
-    savePublicationDraft('owner-a', { title: 'Anterior' })
+  it('lists an older account-scoped draft as resumable without inventing a date', () => {
+    localStorage.setItem(getPublicationDraftKey('owner-a'), JSON.stringify({ title: 'Anterior' }))
 
-    expect(listPublicationDrafts('owner-a')).toEqual([{ id: 'legacy', formData: { title: 'Anterior' } }])
+    expect(listPublicationDrafts('owner-a')).toEqual([{ id: 'legacy', formData: { title: 'Anterior' }, updatedAt: null }])
   })
 })

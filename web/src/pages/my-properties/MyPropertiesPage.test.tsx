@@ -51,6 +51,16 @@ describe('getPropertyStatusConfig', () => {
     expect(screen.getByText('142')).toBeInTheDocument()
   })
 
+  it('does not present the current date as the save date for a legacy local draft', () => {
+    render(<PropertyCard property={{
+      id: 'local_draft:legacy', title: 'Borrador antiguo', location: 'La Habana', price_usd: 0,
+      cover_image: null, status: 'local_draft', moderation_message: null,
+      created_at: '', user_id: 'user-456',
+    }} onEdit={vi.fn()} onDelete={vi.fn()} onHide={vi.fn()} onRestore={vi.fn()} actionLoading={false} />)
+
+    expect(screen.getByText('Fecha no disponible')).toBeInTheDocument()
+  })
+
   it('renders the authenticated private image preview on the publication card', () => {
     render(
       <PropertyCard
