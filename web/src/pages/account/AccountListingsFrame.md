@@ -12,6 +12,10 @@ filtros accesibles con conteos y área de estados/listado.
   restricciones de edición.
 - Las etiquetas de filtro reflejan el conteo del estado y deshabilitan estados
   vacíos, salvo el filtro general.
+- Mientras se cargan los anuncios remotos o los borradores locales, el contador
+  muestra un estado accesible de carga y no presenta un cero provisional. Las
+  páginas de gestión también conservan su estado de carga hasta resolver ambas
+  fuentes, sin enseñar una lista vacía provisional.
 - El listado se adapta a una, dos o tres columnas según el ancho disponible.
 - La navegación de escritorio y móvil sigue siendo responsabilidad de
   `AccountLayout`.

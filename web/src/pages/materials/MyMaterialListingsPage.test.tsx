@@ -3,12 +3,15 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { MyMaterialListingsPage } from './MyMaterialListingsPage'
 import { fetchMyMaterialListings } from '../../modules/materials/materialRepository'
 
-const draftMocks = vi.hoisted(() => ({ listEditDrafts: vi.fn(async () => [] as Array<Record<string, unknown>>) }))
+const draftMocks = vi.hoisted(() => ({
+  listDrafts: vi.fn(async () => [] as Array<Record<string, unknown>>),
+  listEditDrafts: vi.fn(async () => [] as Array<Record<string, unknown>>),
+}))
 vi.mock('../../modules/materials/materialRepository', () => ({
   fetchMyMaterialListings: vi.fn(),
 }))
 vi.mock('../publish/marketplaceDraftStorage', () => ({
-  listMarketplaceDrafts: vi.fn(async () => []),
+  listMarketplaceDrafts: draftMocks.listDrafts,
   listMarketplaceEditDrafts: draftMocks.listEditDrafts,
   readOwnedMarketplaceSnapshot: vi.fn(async () => null),
   saveOwnedMarketplaceSnapshot: vi.fn(async () => {}),
@@ -19,8 +22,30 @@ vi.mock('../../shared/config/features', () => ({ PHASE_TWO_ENABLED: true }))
 describe('MyMaterialListingsPage account navigation', () => {
   beforeEach(() => {
     draftMocks.listEditDrafts.mockReset()
+    draftMocks.listDrafts.mockReset()
+    draftMocks.listDrafts.mockResolvedValue([])
     draftMocks.listEditDrafts.mockResolvedValue([])
     vi.mocked(fetchMyMaterialListings).mockResolvedValue([])
+  })
+
+  it('shows a loading count instead of zero before material listings arrive', async () => {
+    let resolveListings: (listings: Awaited<ReturnType<typeof fetchMyMaterialListings>>) => void = () => {}
+    let resolveDrafts: (drafts: Array<Record<string, unknown>>) => void = () => {}
+    vi.mocked(fetchMyMaterialListings).mockReturnValue(new Promise((resolve) => { resolveListings = resolve }))
+    draftMocks.listDrafts.mockReturnValue(new Promise((resolve) => { resolveDrafts = resolve }))
+
+    render(<MyMaterialListingsPage onCreate={vi.fn()} onEdit={vi.fn()} onNavigateAccount={vi.fn()} onNavigateFavorites={vi.fn()} onNavigateMyProperties={vi.fn()} onNavigateMyMaterials={vi.fn()} userId="owner" />)
+
+    expect(within(screen.getByRole('region', { name: 'Mis materiales' })).getByText('Cargando anuncios…', { selector: 'span' })).toBeInTheDocument()
+    expect(screen.queryByText('0 anuncios o borradores')).not.toBeInTheDocument()
+
+    resolveListings([])
+    expect(await screen.findByText('Cargando anuncios…', { selector: 'span' })).toBeInTheDocument()
+    expect(screen.queryByText('Todavía no has publicado materiales')).not.toBeInTheDocument()
+
+    resolveDrafts([])
+    await screen.findByText('Todavía no has publicado materiales')
+    expect(screen.getByRole('region', { name: 'Mis materiales' })).toHaveTextContent(/0 anuncios o borradores/)
   })
 
   it('keeps the agent dashboard in the account sidebar', async () => {

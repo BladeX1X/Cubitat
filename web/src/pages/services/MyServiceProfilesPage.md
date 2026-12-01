@@ -22,6 +22,9 @@ aparecer en el directorio hasta que Moderación lo apruebe nuevamente.
   conexión. Los autoguardados idénticos no muestran estado pendiente; la
   comparación ignora el paso del formulario y las URLs firmadas temporales.
 - La página conserva los estados de carga, error, vacío, reintento y copia offline.
+- El contador permanece en carga hasta resolver los perfiles remotos y los
+  borradores locales, y la cuadrícula conserva su estado de carga en ese
+  intervalo; así no aparecen un cero ni un estado vacío provisionales.
 - La gestión se integra en `AccountLayout`; los roles agente/admin conservan el
   acceso al Panel de Agente.
 
@@ -33,6 +36,7 @@ si falla la lectura remota. El cierre de sesión elimina las copias privadas.
 
 ## Verificación
 
-`MyServiceProfilesPage.test.tsx` cubre el marco compartido, conteos y filtros.
+`MyServiceProfilesPage.test.tsx` cubre el marco compartido, carga inicial,
+conteos y filtros.
 Probar también con cuentas distintas, borradores locales y estados de revisión;
 la propiedad y persistencia deben verificarse contra Supabase.

@@ -91,6 +91,13 @@ mediante anuncios, disponibilidad declarada y consultas directas.
 
 ### Publicación
 
+#### Scenario: Mostrar el total de anuncios después de completar la carga
+- GIVEN una cuenta que puede tener anuncios remotos y borradores locales
+- WHEN se abre Mis materiales
+- THEN el contador MUST mostrar un estado de carga hasta resolver ambas fuentes
+- AND MUST NOT mostrar cero antes de confirmar que no hay anuncios ni borradores
+- AND MUST mantener el listado en carga, sin presentar un estado vacío provisional
+
 - **GIVEN** un vendedor autenticado
 - **WHEN** crea o modifica un anuncio
 - **THEN** el anuncio requiere revisión antes de hacerse público

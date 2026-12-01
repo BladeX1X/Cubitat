@@ -21,6 +21,9 @@ estado y permite editar los no archivados.
   offline guarda rutas, nunca URLs firmadas temporales.
 - La página distingue carga, error, vacío y lista cargada. Un error inicial no
   aparece como lista vacía; una actualización fallida conserva resultados previos.
+- El contador permanece en carga hasta resolver los anuncios remotos y los
+  borradores locales, y la cuadrícula conserva su estado de carga en ese
+  intervalo; así no aparecen un cero ni un estado vacío provisionales.
 - La gestión se integra en `AccountLayout`; los roles agente/admin conservan el
   acceso al Panel de Agente.
 
@@ -32,7 +35,8 @@ si falla la lectura remota. El cierre de sesión elimina las copias privadas.
 
 ## Verificación
 
-`MyMaterialListingsPage.test.tsx` verifica presentación, conteos y filtros.
+`MyMaterialListingsPage.test.tsx` verifica presentación, carga inicial, conteos
+y filtros.
 `e2e/my-marketplace-listings.spec.ts` valida estados y política de edición con
 una API simulada. La propiedad y persistencia deben verificarse aparte contra
 Supabase.
