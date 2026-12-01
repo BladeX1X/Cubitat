@@ -1290,6 +1290,7 @@ export function CubitatApp() {
         {pageMode === 'my-properties' && user && (
           <MyPropertiesPage
             userId={user.id}
+            userRole={userRole}
             onBack={navigateHome}
             onNavigateAccount={navigateAccount}
             onNavigateFavorites={navigateFavorites}
@@ -1342,7 +1343,6 @@ export function CubitatApp() {
         )}
         {PHASE_FOUR_SVC_ENABLED && MyServiceProfilesPage && pageMode === 'my-services' && user && (
           <MyServiceProfilesPage
-            onBack={navigateServices}
             onCreate={navigateServiceSubmission}
             onEdit={navigateEditServiceProfile}
             onNavigateAccount={navigateAccount}
@@ -1352,6 +1352,8 @@ export function CubitatApp() {
             onNavigateMyMaterials={PHASE_FOUR_MAT_ENABLED ? navigateMyMaterialListings : undefined}
             userId={user.id}
             onResumeDraft={(draftId) => navigateServiceSubmission(false, draftId)}
+            onNavigateAgentDashboard={PHASE_TWO_ENABLED ? navigateAgentDashboard : undefined}
+            userRole={userRole}
           />
         )}
         {PHASE_FOUR_MAT_ENABLED && MaterialsMarketplacePage && pageMode === 'materials' && (
@@ -1365,7 +1367,6 @@ export function CubitatApp() {
         )}
         {PHASE_FOUR_MAT_ENABLED && MyMaterialListingsPage && pageMode === 'my-materials' && user && (
           <MyMaterialListingsPage
-            onBack={navigateMaterials}
             onCreate={navigateMaterialSubmission}
             onEdit={navigateEditMaterialListing}
             onNavigateAccount={navigateAccount}
@@ -1375,6 +1376,8 @@ export function CubitatApp() {
             onNavigateMyMaterials={navigateMyMaterialListings}
             userId={user.id}
             onResumeDraft={(draftId) => navigateMaterialSubmission(false, draftId)}
+            onNavigateAgentDashboard={PHASE_TWO_ENABLED ? navigateAgentDashboard : undefined}
+            userRole={userRole}
           />
         )}
         {PHASE_FOUR_VAL_ENABLED && PropertyValuationPage && pageMode === 'valuation' && (
@@ -1384,6 +1387,7 @@ export function CubitatApp() {
         {pageMode === 'favorites' && (
           <FavoritesPage
             properties={properties}
+            userRole={userRole}
             onNavigateAccount={navigateAccount}
             onNavigateFavorites={navigateFavorites}
             onNavigateMyProperties={navigateMyProperties}
