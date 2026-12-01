@@ -4,6 +4,7 @@ import { MaterialsMarketplacePage } from './MaterialsMarketplacePage'
 import { fetchMaterialListing, fetchMaterialListings, fetchMaterialListingsForMap, sendMaterialInquiry } from '../../modules/materials/materialRepository'
 
 vi.mock('../../shared/hooks/useSEO', () => ({ useSEO: vi.fn() }))
+vi.mock('../../shared/ui/FeaturedHomeServicesSection', () => ({ FeaturedHomeServicesSection: () => null }))
 vi.mock('../../shared/ui/MarketplaceContactActions', () => ({ MarketplaceContactActions: () => <div><button type="button">Contactar</button><button type="button">Consultar</button></div> }))
 vi.mock('../../modules/materials/materialRepository', () => ({
   fetchMaterialListing: vi.fn(),
@@ -68,6 +69,7 @@ describe('MaterialsMarketplacePage filter loading', () => {
     render(<MaterialsMarketplacePage onRequireLogin={vi.fn()} />)
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Cemento gris' })).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByRole('main', { name: 'Cargando anuncio' })).not.toBeInTheDocument())
     expect(screen.getByRole('button', { name: 'Volver al catálogo' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Información del material' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Descripción del material' })).toBeInTheDocument()
