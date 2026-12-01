@@ -1224,3 +1224,15 @@ PR #290 añade la plaza administrativa a la lista de Moderación sin permitir re
 ## Publicaciones offline de la PWA — producción — 2026-11-30
 
 PR #309/#310 integradas en `main` (`44f555a`). Worker `cubitat1` versión `ad56aabc-f153-4c78-b451-9576b86bcc68` al 100 %. `npm run deploy` ejecutó lint, 270 archivos de prueba (1,246 PASS, 1 omitida), build Fase 4 y verificadores de bundle/secreto; todo PASS. CI `quality` y `database-security` PASS. Smoke HTTP 200 en `/`, `/publicar`, `/mis-propiedades`, `/servicios`, `/materiales`, `/sw.js` y bundle de publicación. Sin migraciones ni escrituras de datos. Limitación: no hay Background Sync; el usuario debe reabrir un borrador pendiente si cerró la app. QA autenticado offline/online y validación en dispositivo físico pendientes. Preview opcional de Cloudflare DEV falló; no bloqueó el despliegue.
+
+## Publicación offline y persistencia de borradores — producción — 2026-12-01
+
+`cubitat1` se publicó al 100 % en la versión `8326af7d-0585-41ab-94f2-bf633976b857`. `npm run deploy` pasó lint, 276 archivos/1.285 pruebas, build `phase4-production`, sitemap dinámico de 446 URLs y verificadores F2–F4. El HTML de Producción referencia el mismo bundle principal que el build; el asset responde HTTP 200. Home, resultados, Servicios, Materiales y Publicar responden HTTP 200. No se ejecutaron migraciones ni escrituras de datos. La configuración pública de Supabase se suministró solo como variable temporal durante el build, no se guardó en archivos.
+
+La matriz requerida de GitHub (`quality`, `database-security`) pasó; el check opcional `Workers Builds: cubitat1-phase2-dev` falló. No se atribuye causa porque Cloudflare pide autenticación para mostrar el detalle. Este fallo DEV no demuestra un fallo del Worker de producción. El PR #330 se cerró como duplicado después de verificar que el árbol de su rama y `main` era idéntico; no se descartaron cambios únicos.
+
+F4 sigue pendiente de QA autenticado y prueba en dispositivo real para crear/editar y sincronizar offline→online en los tres tipos de publicación, con fotos. No hay Background Sync al cerrar la app.
+
+## Vulnerabilidad `ws` en herramientas de desarrollo — 2026-12-01
+
+La alerta Dependabot #2/CVE-2026-140009 afectaba `ws@8.21.0`, dependencia transitiva de Wrangler/Miniflare y happy-dom. Se fijó el override global a `ws@8.23.1`, versión corregida; `npm ci --ignore-scripts`, `npm audit --audit-level=low`, lint, 1.285 pruebas y build estándar pasan. No cambia el bundle de cliente ni el Worker productivo y no requiere otro despliegue. Evidencia: PR documental/correctivo de auditoría abierto desde `docs/audit-closeout-20261201`.
