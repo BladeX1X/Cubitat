@@ -6,6 +6,15 @@
 guard defensivo por rol, el encabezado y la navegación entre secciones. No debe
 consultar Supabase ni contener lógica de moderación.
 
+La navegación se organiza en tres grupos para evitar una única fila desbordada:
+**Publicaciones** (Propiedades y, según disponibilidad, Servicios y Materiales),
+**Solicitudes** (Postulaciones, KYC y Documentos habilitados) y **Operación**
+(Reportes, Bitácora y Métricas). Al cambiar de grupo se abre su primera sección;
+los grupos sin módulos habilitados no se muestran. La sección de Reseñas queda
+oculta temporalmente mientras no haya reseñas que revisar.
+`AdminSectionNavigation` presenta estos grupos a partir de descriptores y no
+contiene consultas ni reglas de moderación.
+
 El guard principal de ruta sigue en `CubitatApp`; el guard de esta página se
 mantiene como segunda barrera visual. La autorización efectiva continúa
 dependiendo de las políticas RLS y de las funciones administrativas del backend.
@@ -113,6 +122,8 @@ comprueba el perfil documental separado y su destino de Supabase productivo.
 `AdminMfaGate.test.tsx` cubre también que una sesión expirada oculte el
 formulario, ejecute el callback de recuperación y mantenga el guard bloqueado
 si ese cierre falla.
+`AdminPage.test.tsx` verifica los grupos, el cambio entre ellos y que Reseñas no
+aparezca en la navegación.
 
 La acción «Ocultar propiedad» del módulo `reports` llama a
 `resolve_property_report` con los IDs del reporte y de la propiedad. La función

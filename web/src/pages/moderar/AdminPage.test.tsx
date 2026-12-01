@@ -153,6 +153,21 @@ describe('AdminPage - Panel de Moderacion y Reportes', () => {
     expect(screen.queryByRole('heading', { name: 'Beneficios comerciales' })).not.toBeInTheDocument()
   })
 
+  it('agrupa las secciones de moderación y oculta Reseñas por ahora', async () => {
+    render(<AdminPage userRole="admin" onNavigateHome={vi.fn()} onSessionExpired={vi.fn()} phaseTwoEnabled />)
+    await screen.findByText('Panel de moderación')
+
+    expect(screen.getByRole('navigation', { name: 'Grupos de moderación' })).toBeInTheDocument()
+    expect(screen.getByRole('navigation', { name: 'Secciones de Publicaciones' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Propiedades' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Reseñas' })).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Operación' }))
+    expect(screen.getByRole('navigation', { name: 'Secciones de Operación' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Reportes' }))
+    expect(await screen.findByText(/Fraude o estafa/i)).toBeInTheDocument()
+  })
+
   it('oculta KYC cuando Fase 2 está deshabilitada en producción', async () => {
     render(<AdminPage userRole="admin" onNavigateHome={vi.fn()} onSessionExpired={vi.fn()} phaseTwoEnabled={false} />)
     await screen.findByText('Panel de moderación')
@@ -163,6 +178,7 @@ describe('AdminPage - Panel de Moderacion y Reportes', () => {
   it('muestra Documentos como sección aislada cuando Fase 2 está habilitada', async () => {
     render(<AdminPage userRole="admin" onNavigateHome={vi.fn()} onSessionExpired={vi.fn()} phaseTwoEnabled />)
     await screen.findByText('Panel de moderación')
+    fireEvent.click(screen.getByRole('button', { name: 'Solicitudes' }))
     fireEvent.click(screen.getByRole('button', { name: 'Documentos' }))
 
     await waitFor(() => {
@@ -175,6 +191,7 @@ describe('AdminPage - Panel de Moderacion y Reportes', () => {
     await screen.findByText('Panel de moderación')
 
     // Hacer clic en la pestaña Reportes
+    fireEvent.click(screen.getByRole('button', { name: 'Operación' }))
     const tabButton = screen.getByRole('button', { name: /reportes/i })
     fireEvent.click(tabButton)
 
@@ -190,6 +207,7 @@ describe('AdminPage - Panel de Moderacion y Reportes', () => {
     await screen.findByText('Panel de moderación')
 
     // Cambiar a pestaña reportes
+    fireEvent.click(screen.getByRole('button', { name: 'Operación' }))
     fireEvent.click(screen.getByRole('button', { name: /reportes/i }))
 
     await waitFor(() => {
@@ -212,6 +230,7 @@ describe('AdminPage - Panel de Moderacion y Reportes', () => {
     await screen.findByText('Panel de moderación')
 
     // Cambiar a pestaña reportes
+    fireEvent.click(screen.getByRole('button', { name: 'Operación' }))
     fireEvent.click(screen.getByRole('button', { name: /reportes/i }))
 
     await waitFor(() => {
@@ -240,6 +259,7 @@ describe('AdminPage - Panel de Moderacion y Reportes', () => {
 
     render(<AdminPage userRole="admin" onNavigateHome={vi.fn()} onSessionExpired={vi.fn()} />)
     await screen.findByText('Panel de moderación')
+    fireEvent.click(screen.getByRole('button', { name: 'Operación' }))
     fireEvent.click(screen.getByRole('button', { name: 'Métricas' }))
 
     await waitFor(() => {
@@ -258,6 +278,7 @@ describe('AdminPage - Panel de Moderacion y Reportes', () => {
   it('abre la bitácora como una sección administrativa aislada', async () => {
     render(<AdminPage userRole="admin" onNavigateHome={vi.fn()} onSessionExpired={vi.fn()} />)
     await screen.findByText('Panel de moderación')
+    fireEvent.click(screen.getByRole('button', { name: 'Operación' }))
     fireEvent.click(screen.getByRole('button', { name: 'Bitácora' }))
 
     await waitFor(() => {

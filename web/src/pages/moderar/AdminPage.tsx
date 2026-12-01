@@ -9,6 +9,7 @@ import type { AdminSection } from '../../modules/admin/core/types'
 import { useSEO } from '../../shared/hooks/useSEO'
 import { Button } from '../../shared/ui/button'
 import { PHASE_TWO_ENABLED } from '../../shared/config/features'
+import { AdminSectionNavigation, type AdminNavigationGroup } from './AdminSectionNavigation'
 
 type AdminPageProps = {
   userRole?: string
@@ -56,13 +57,9 @@ const AgentApplicationsModerationTab = PHASE3_APPLICATIONS_ADMIN_UI_ENABLED
   : null
 
 const PHASE4_SVC_ENABLED = import.meta.env.VITE_PHASE4_SVC_ENABLED === 'true'
-const PHASE4_REV_ENABLED = import.meta.env.VITE_PHASE4_REV_ENABLED === 'true'
 const PHASE4_MAT_ENABLED = import.meta.env.VITE_PHASE4_MAT_ENABLED === 'true'
 const ServiceProviderModerationTab = PHASE4_SVC_ENABLED
   ? lazy(() => import('../../modules/admin/home-services/ServiceProviderModerationTab').then((module) => ({ default: module.ServiceProviderModerationTab })))
-  : null
-const ServiceReviewModerationTab = PHASE4_REV_ENABLED
-  ? lazy(() => import('../../modules/admin/service-reviews/ServiceReviewModerationTab').then((module) => ({ default: module.ServiceReviewModerationTab })))
   : null
 const MaterialModerationTab = PHASE4_MAT_ENABLED
   ? lazy(() => import('../../modules/admin/materials/MaterialModerationTab').then((module) => ({ default: module.MaterialModerationTab })))
@@ -79,17 +76,31 @@ export function AdminPage({
   const [activeSection, setActiveSection] = useState<AdminSection>('properties')
   const hasKycAdmin = KycModerationTab !== null && (phaseTwoEnabled || import.meta.env.VITE_KYC_UI_ENABLED === 'true')
   const hasPropertyVerificationAdmin = phaseTwoEnabled && PropertyVerificationModerationTab !== null
-  const sections = [
-    ...BASE_SECTIONS.slice(0, 2),
-    ...(hasKycAdmin ? [{ id: 'kyc' as const, label: 'KYC' }] : []),
-    ...(hasPropertyVerificationAdmin ? [{ id: 'property-verification' as const, label: 'Documentos' }] : []),
-    ...(AgentApplicationsModerationTab ? [{ id: 'agent-applications' as const, label: 'Postulaciones' }] : []),
-    ...(ServiceProviderModerationTab ? [{ id: 'home-services' as const, label: 'Servicios' }] : []),
-    ...(ServiceReviewModerationTab ? [{ id: 'service-reviews' as const, label: 'Reseñas' }] : []),
-    ...(MaterialModerationTab ? [{ id: 'materials' as const, label: 'Materiales' }] : []),
-    ...BASE_SECTIONS.slice(2),
-  ]
-
+  const groups: ReadonlyArray<AdminNavigationGroup> = [
+    {
+      label: 'Publicaciones',
+      sections: [
+        { id: 'properties' as const, label: 'Propiedades' },
+        ...(ServiceProviderModerationTab ? [{ id: 'home-services' as const, label: 'Servicios' }] : []),
+        ...(MaterialModerationTab ? [{ id: 'materials' as const, label: 'Materiales' }] : []),
+      ],
+    },
+    {
+      label: 'Solicitudes',
+      sections: [
+        ...(AgentApplicationsModerationTab ? [{ id: 'agent-applications' as const, label: 'Postulaciones' }] : []),
+        ...(hasKycAdmin ? [{ id: 'kyc' as const, label: 'KYC' }] : []),
+        ...(hasPropertyVerificationAdmin ? [{ id: 'property-verification' as const, label: 'Documentos' }] : []),
+      ],
+    },
+    {
+      label: 'Operación',
+      sections: [
+        { id: 'reports' as const, label: 'Reportes' },
+        ...BASE_SECTIONS.slice(2),
+      ],
+    },
+  ].filter((group) => group.sections.length > 0)
   if (userRole === undefined) {
     return (
       <div className="flex min-h-screen items-center justify-center px-4 py-20">
@@ -121,7 +132,7 @@ export function AdminPage({
   return (
     <AdminMfaGate onSessionExpired={onSessionExpired}>
       <div className="mx-auto max-w-5xl px-4 py-8">
-        <header className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <header className="mb-8 flex flex-col gap-5">
           <div>
           <p className="text-xs font-black uppercase tracking-[0.22em] text-neutral-400">Administración</p>
           <h1 className="mt-2 text-2xl font-black tracking-tight text-neutral-900 sm:text-[28px]">
@@ -132,23 +143,7 @@ export function AdminPage({
           </p>
           </div>
 
-          <nav aria-label="Secciones de moderación" className="flex h-fit w-full gap-2 overflow-x-auto rounded-xl bg-neutral-100 p-1.5 sm:w-fit sm:rounded-full">
-            {sections.map((section) => (
-              <button
-                key={section.id}
-                type="button"
-                aria-current={activeSection === section.id ? 'page' : undefined}
-                onClick={() => setActiveSection(section.id)}
-                className={`shrink-0 rounded-full px-4 py-1.5 text-xs font-bold transition-all ${
-                  activeSection === section.id
-                    ? 'bg-[#035f53] text-white shadow-sm'
-                    : 'text-neutral-600 hover:text-neutral-900'
-                }`}
-              >
-                {section.label}
-              </button>
-            ))}
-          </nav>
+          <AdminSectionNavigation groups={groups} activeSection={activeSection} onSelect={setActiveSection} />
         </header>
 
         {activeSection === 'properties' && <PropertiesTab />}
@@ -169,7 +164,6 @@ export function AdminPage({
           </Suspense>
         )}
         {ServiceProviderModerationTab && activeSection === 'home-services' && <Suspense fallback={<Loader2 className="mx-auto h-8 w-8 animate-spin text-[#035f53]" />}><ServiceProviderModerationTab /></Suspense>}
-        {ServiceReviewModerationTab && activeSection === 'service-reviews' && <Suspense fallback={<Loader2 className="mx-auto h-8 w-8 animate-spin text-[#035f53]" />}><ServiceReviewModerationTab /></Suspense>}
         {MaterialModerationTab && activeSection === 'materials' && <Suspense fallback={<Loader2 className="mx-auto h-8 w-8 animate-spin text-[#035f53]" />}><MaterialModerationTab /></Suspense>}
         {activeSection === 'metrics' && <MetricsTab />}
         {activeSection === 'audit' && <AuditLogTab />}
