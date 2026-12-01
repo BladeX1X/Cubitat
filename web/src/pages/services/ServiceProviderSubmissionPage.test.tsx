@@ -131,6 +131,34 @@ describe('ServiceProviderSubmissionPage', () => {
     expect(onSubmitted).toHaveBeenCalledOnce()
   })
 
+  it('does not recreate the edit draft after a successful update submission', async () => {
+    const profileId = 'service-edit-qa'
+    serviceMocks.fetchMine.mockResolvedValue([{
+      id: profileId, slug: 'plomeria-playa', displayName: 'Plomería en Playa',
+      category: 'plomeria', description: 'Reparación de tuberías y mantenimiento residencial.',
+      province: 'La Habana', municipalities: ['Playa'], coordinates: { latitude: 23.1, longitude: -82.4 },
+      phone: null, whatsapp: null, galleryUrls: [], galleryReferences: [],
+      updatedAt: '2026-11-30T12:00:00.000Z', status: 'published',
+    }])
+
+    render(<ServiceProviderSubmissionPage onBack={vi.fn()} onRequireLogin={vi.fn()} userId="owner" profileId={profileId} />)
+    await screen.findByDisplayValue('Plomería en Playa')
+    await new Promise((resolve) => window.setTimeout(resolve, 250))
+    expect(serviceMocks.saveDraft).not.toHaveBeenCalled()
+
+    fireEvent.change(screen.getByLabelText('Descripción'), { target: { value: 'Reparación de tuberías y mantenimiento de viviendas.' } })
+    await waitFor(() => expect(serviceMocks.saveDraft).toHaveBeenCalled())
+    await advanceServiceTo(4)
+    const autosaveCountBeforeSubmit = serviceMocks.saveDraft.mock.calls.length
+    fireEvent.submit(document.querySelector('form')!)
+
+    expect(await screen.findByText('Perfil enviado a revisión')).toBeInTheDocument()
+    await new Promise((resolve) => window.setTimeout(resolve, 250))
+
+    expect(serviceMocks.removeDraft).toHaveBeenCalledWith('service', 'owner', `edit:${profileId}`)
+    expect(serviceMocks.saveDraft).toHaveBeenCalledTimes(autosaveCountBeforeSubmit)
+  })
+
   it('keeps a requested service submission locally while offline', async () => {
     Object.defineProperty(navigator, 'onLine', { configurable: true, value: false })
     render(<ServiceProviderSubmissionPage onBack={vi.fn()} onRequireLogin={vi.fn()} userId="owner-offline" />)

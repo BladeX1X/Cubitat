@@ -57,6 +57,10 @@ export function ServiceProviderSubmissionPage({ onBack, onSubmitted, onRequireLo
   const formRef = useRef<HTMLFormElement>(null)
   const queuedSubmitRef = useRef<() => Promise<void>>(async () => {})
   const retryAttemptedRef = useRef(false)
+  const editAutosaveTimerRef = useRef<number | null>(null)
+  const editAutosaveSuppressedRef = useRef(false)
+  const editAutosaveWriteRef = useRef<Promise<void>>(Promise.resolve())
+  const editBaselineRef = useRef<string | null>(null)
 
   function nextStep() {
     const activePanel = formRef.current?.querySelector<HTMLElement>(`[data-publication-step="${step}"]`)
@@ -157,15 +161,29 @@ export function ServiceProviderSubmissionPage({ onBack, onSubmitted, onRequireLo
 
   useEffect(() => {
     if (!profileId || loadingProfile) return
+    editBaselineRef.current = JSON.stringify({ displayName, category, description, province, municipality, municipalities, coordinates, phone, whatsapp, galleryReferences, galleryUrls, files: photoFiles.map(({ name, size, lastModified, type }) => ({ name, size, lastModified, type })) })
+  // Capture the loaded server/local snapshot once; it is the clean edit baseline.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [profileId, loadingProfile])
+
+  useEffect(() => {
+    if (!profileId || loadingProfile || saving || submitted || editAutosaveSuppressedRef.current) return
+    const snapshot = JSON.stringify({ displayName, category, description, province, municipality, municipalities, coordinates, phone, whatsapp, galleryReferences, galleryUrls, files: photoFiles.map(({ name, size, lastModified, type }) => ({ name, size, lastModified, type })) })
+    if (snapshot === editBaselineRef.current) return
     const timer = window.setTimeout(() => {
-      void saveMarketplaceDraft({
+      if (editAutosaveTimerRef.current === timer) editAutosaveTimerRef.current = null
+      editAutosaveWriteRef.current = saveMarketplaceDraft({
         kind: 'service', userId, id: `edit:${profileId}`, targetId: profileId,
         updatedAt: new Date().toISOString(), photos: photoFiles, submitWhenOnline,
         value: { displayName, category, description, province, municipality, municipalities, coordinates, phone, whatsapp, galleryReferences, galleryUrls, step, newProviderId },
       }).catch(() => setDraftMessage('No se pudieron guardar los cambios offline en este dispositivo.'))
     }, 200)
-    return () => window.clearTimeout(timer)
-  }, [profileId, loadingProfile, userId, photoFiles, submitWhenOnline, displayName, category, description, province, municipality, municipalities, coordinates, phone, whatsapp, galleryReferences, galleryUrls, step, newProviderId])
+    editAutosaveTimerRef.current = timer
+    return () => {
+      window.clearTimeout(timer)
+      if (editAutosaveTimerRef.current === timer) editAutosaveTimerRef.current = null
+    }
+  }, [profileId, loadingProfile, saving, submitted, userId, photoFiles, submitWhenOnline, displayName, category, description, province, municipality, municipalities, coordinates, phone, whatsapp, galleryReferences, galleryUrls, step, newProviderId])
 
   useSEO({ title: 'Publicar un servicio para el hogar | Cubitat', description: 'Presenta tus servicios para vivienda en el directorio de Cubitat.' })
 
@@ -212,6 +230,14 @@ export function ServiceProviderSubmissionPage({ onBack, onSubmitted, onRequireLo
       }
       return
     }
+    if (profileId) {
+      editAutosaveSuppressedRef.current = true
+      if (editAutosaveTimerRef.current !== null) {
+        window.clearTimeout(editAutosaveTimerRef.current)
+        editAutosaveTimerRef.current = null
+      }
+      await editAutosaveWriteRef.current
+    }
     setSaving(true)
     setError('')
     let newlyUploadedPaths: string[] = []
@@ -246,6 +272,7 @@ export function ServiceProviderSubmissionPage({ onBack, onSubmitted, onRequireLo
       setSubmitted(true)
       setSubmitWhenOnline(false)
     } catch (submitError) {
+      if (profileId) editAutosaveSuppressedRef.current = false
       if (submitWhenOnline) setDraftMessage('El envío sigue pendiente. Intentaremos de nuevo al recuperar la conexión.')
       if (submitError instanceof Error && submitError.message === 'AUTH_REQUIRED') {
         if (newlyUploadedPaths.length) await removeUnattachedHomeServicePhotos(newlyUploadedPaths)

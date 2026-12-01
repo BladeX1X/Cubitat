@@ -70,6 +70,16 @@ calidad del trabajo.
 - AND MUST ignorar la posición del paso y las URLs firmadas temporales de la galería
 - AND un autoguardado idéntico MUST NOT habilitar la reanudación ni mostrarse como pendiente
 
+#### Scenario: Guardar únicamente cambios de una edición y retirar el borrador tras el envío
+- GIVEN un perfil propio abierto en el formulario de edición
+- WHEN el perfil termina de cargarse sin cambios
+- THEN MUST NOT crear un borrador local de edición
+- WHEN el propietario cambia campos y el envío termina correctamente
+- THEN el sistema MUST retirar el borrador local de edición
+- AND MUST NOT recrear ese borrador por un autoguardado pendiente o un cambio de estado posterior al éxito
+- WHEN falla el envío
+- THEN el formulario MUST reanudar el autoguardado para conservar los cambios y permitir reintentar
+
 Mientras las fotos se preparan, el formulario bloquea el envío y no crea ni
 actualiza el perfil antes de completar el lote.
 
