@@ -2,7 +2,6 @@ import { test, expect } from '@playwright/test'
 
 const E2E_EMAIL = process.env.CUBITAT_E2E_EMAIL
 const E2E_PASSWORD = process.env.CUBITAT_E2E_PASSWORD
-const BASE_URL = process.env.CUBITAT_E2E_BASE_URL ?? 'http://127.0.0.1:5174'
 
 test('Auditoría completa de páginas de Cubitat', async ({ page }, testInfo) => {
   const consoleErrors: string[] = []
@@ -11,13 +10,13 @@ test('Auditoría completa de páginas de Cubitat', async ({ page }, testInfo) =>
   })
 
   // 1. Visitar Home Page
-  await page.goto(`${BASE_URL}/`)
+  await page.goto('/')
   await page.waitForTimeout(4000)
   await page.screenshot({ path: testInfo.outputPath('audit_1_home.png') })
   expect(await page.title()).not.toBeNull()
 
   // 2. Validar el listado público antes del tramo autenticado.
-  await page.goto(`${BASE_URL}/resultados`)
+  await page.goto('/resultados')
   await page.waitForTimeout(5000)
   await page.screenshot({ path: testInfo.outputPath('audit_2_resultados_publicos.png') })
   expect(await page.title()).not.toBeNull()
@@ -40,17 +39,17 @@ test('Auditoría completa de páginas de Cubitat', async ({ page }, testInfo) =>
   await page.screenshot({ path: testInfo.outputPath('audit_3_login_ok.png') })
 
   // 4. Ir a Favoritos
-  await page.goto(`${BASE_URL}/favoritos`)
+  await page.goto('/favoritos')
   await page.waitForTimeout(4000)
   await page.screenshot({ path: testInfo.outputPath('audit_4_favoritos.png') })
 
   // 5. Ir a Mi Cuenta
-  await page.goto(`${BASE_URL}/mi-cuenta`)
+  await page.goto('/mi-cuenta')
   await page.waitForTimeout(4000)
   await page.screenshot({ path: testInfo.outputPath('audit_5_cuenta.png') })
 
   // 6. Ir a Mis Publicaciones
-  await page.goto(`${BASE_URL}/mis-propiedades`)
+  await page.goto('/mis-propiedades')
   await page.waitForTimeout(4000)
   await page.screenshot({ path: testInfo.outputPath('audit_6_mis_propiedades.png') })
 

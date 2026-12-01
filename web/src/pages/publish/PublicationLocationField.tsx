@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { Crosshair, MapPin } from 'lucide-react'
 import { cubanMunicipalities, cubanProvinces } from '../../shared/data/cubaLocations'
 
@@ -9,17 +9,29 @@ type PublicationLocationFieldProps = {
   municipality: string
   latitude: number | null
   longitude: number | null
+  active?: boolean
   onProvinceChange: (province: string) => void
   onMunicipalityChange: (municipality: string) => void
   onCoordinatesChange: (latitude: number, longitude: number) => void
   onClear: () => void
 }
 
-export function PublicationLocationField({ province, municipality, latitude, longitude, onProvinceChange, onMunicipalityChange, onCoordinatesChange, onClear }: PublicationLocationFieldProps) {
+export function PublicationLocationField({ province, municipality, latitude, longitude, active = true, onProvinceChange, onMunicipalityChange, onCoordinatesChange, onClear }: PublicationLocationFieldProps) {
+  const [isOnline, setIsOnline] = useState(() => navigator.onLine)
   const [locationStatus, setLocationStatus] = useState('')
   const [locationError, setLocationError] = useState('')
   const municipalities = province ? cubanMunicipalities[province] ?? [] : []
   const showMap = Boolean((province && municipality) || (latitude !== null && longitude !== null))
+
+  useEffect(() => {
+    const updateConnection = () => setIsOnline(navigator.onLine)
+    window.addEventListener('online', updateConnection)
+    window.addEventListener('offline', updateConnection)
+    return () => {
+      window.removeEventListener('online', updateConnection)
+      window.removeEventListener('offline', updateConnection)
+    }
+  }, [])
 
   function useDeviceLocation() {
     setLocationStatus('')
@@ -86,7 +98,11 @@ export function PublicationLocationField({ province, municipality, latitude, lon
         </div>
       )}
 
-      {showMap ? (
+      {showMap && !isOnline ? (
+        <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-5 text-center text-sm text-amber-900">El mapa necesita conexión. Puedes conservar esta ubicación y el formulario seguirá guardando el borrador en este dispositivo.</p>
+      ) : showMap && !active ? (
+        <p className="rounded-xl border border-dashed border-neutral-300 bg-white px-4 py-8 text-center text-sm text-neutral-600">El mapa se cargará al abrir este paso.</p>
+      ) : showMap ? (
         <Suspense fallback={<div className="flex min-h-[280px] items-center justify-center rounded-xl border border-neutral-200 bg-white text-sm text-neutral-500">Cargando mapa…</div>}>
           <AddressMap province={province} municipality={municipality} latitude={latitude} longitude={longitude} onCoordinatesChange={onCoordinatesChange} />
         </Suspense>

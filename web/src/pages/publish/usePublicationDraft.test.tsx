@@ -20,14 +20,15 @@ describe('publication autosave lifecycle', () => {
   it('autosaves changed photos and step and never recreates a removed successful draft', async () => {
     vi.mocked(readCompleteDraft).mockResolvedValue(null)
     const restore = vi.fn()
-    const { result, rerender, unmount } = renderHook(({ draft }) => usePublicationDraft('A', undefined, false, draft, restore), { initialProps: { draft: value } })
+    const changedValue = { ...value, edited: true }
+    const { result, rerender, unmount } = renderHook(({ draft }) => usePublicationDraft('A', undefined, false, draft, restore), { initialProps: { draft: changedValue } })
     await waitFor(() => expect(result.current.ready).toBe(true))
-    const updated = { ...value, step: 8, images: [] }
+    const updated = { ...changedValue, step: 8, images: [] }
     rerender({ draft: updated })
     await waitFor(() => expect(saveCompleteDraft).toHaveBeenLastCalledWith('A', updated, undefined))
     await act(async () => result.current.discard())
     const calls = vi.mocked(saveCompleteDraft).mock.calls.length
-    rerender({ draft: value })
+    rerender({ draft: changedValue })
     unmount()
     expect(saveCompleteDraft).toHaveBeenCalledTimes(calls)
     expect(removeCompleteDraft).toHaveBeenCalledWith('A', undefined)
@@ -102,14 +103,49 @@ describe('publication autosave lifecycle', () => {
   it('saves and discards one of multiple drafts without affecting the other', async () => {
     vi.mocked(readCompleteDraft).mockResolvedValue(null)
     const restore = vi.fn()
-    const first = renderHook(() => usePublicationDraft('A', undefined, false, value, restore, false, 'draft-1'))
-    const second = renderHook(() => usePublicationDraft('A', undefined, false, value, restore, false, 'draft-2'))
-    await waitFor(() => expect(saveCompleteDraft).toHaveBeenCalledWith('A', value, undefined, 'draft-2', expect.any(Number)))
+    const changedValue = { ...value, edited: true }
+    const first = renderHook(() => usePublicationDraft('A', undefined, false, changedValue, restore, false, 'draft-1'))
+    const second = renderHook(() => usePublicationDraft('A', undefined, false, changedValue, restore, false, 'draft-2'))
+    await waitFor(() => expect(saveCompleteDraft).toHaveBeenCalledWith('A', changedValue, undefined, 'draft-2', expect.any(Number)))
 
     await act(async () => first.result.current.discard())
 
     expect(removeCompleteDraft).toHaveBeenCalledWith('A', undefined, 'draft-1')
     expect(removeCompleteDraft).not.toHaveBeenCalledWith('A', undefined, 'draft-2')
     second.unmount()
+  })
+
+  it('does not persist a pristine new form until the user edits it', async () => {
+    vi.mocked(readCompleteDraft).mockResolvedValue(null)
+    const restore = vi.fn()
+    const pristine = { ...value, edited: false }
+    const { result, rerender } = renderHook(({ draft }) => usePublicationDraft('A', undefined, false, draft, restore, false, 'new-draft'), {
+      initialProps: { draft: pristine },
+    })
+
+    await waitFor(() => expect(result.current.ready).toBe(true))
+    expect(saveCompleteDraft).not.toHaveBeenCalled()
+
+    const edited = { ...pristine, edited: true, formData: { ...pristine.formData, description: 'Mi anuncio' } }
+    rerender({ draft: edited })
+    await waitFor(() => expect(saveCompleteDraft).toHaveBeenCalledWith('A', edited, undefined, 'new-draft', expect.any(Number)))
+  })
+
+  it('does not recreate an empty draft after an explicit clear', async () => {
+    vi.mocked(readCompleteDraft).mockResolvedValue(null)
+    const restore = vi.fn()
+    const changed = { ...value, edited: true }
+    const pristine = { ...changed, formData: { description: '' }, images: [], step: 1, edited: false }
+    const { result, rerender } = renderHook(({ draft }) => usePublicationDraft('A', undefined, false, draft, restore, false, 'new-draft'), {
+      initialProps: { draft: changed },
+    })
+
+    await waitFor(() => expect(saveCompleteDraft).toHaveBeenCalled())
+    await act(async () => result.current.discard(false))
+    vi.mocked(saveCompleteDraft).mockClear()
+    rerender({ draft: pristine })
+    await waitFor(() => expect(result.current.ready).toBe(true))
+    expect(saveCompleteDraft).not.toHaveBeenCalled()
+    expect(removeCompleteDraft).toHaveBeenCalledWith('A', undefined, 'new-draft')
   })
 })

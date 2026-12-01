@@ -16,3 +16,7 @@ Campo de ubicación compartido por la publicación de servicios y materiales.
   anterior para evitar asociar coordenadas a otra zona.
 - En perfiles de servicio, el municipio elegido se añade a los municipios de
   cobertura junto con las zonas adicionales escritas por el anunciante.
+- El mapa se carga solo al entrar al paso de ubicación; si la PWA está offline,
+  mantiene los selectores y coordenadas y muestra que el mapa requiere conexión.
+  Así el recurso cartográfico no impide reabrir ni completar otros pasos del
+  formulario offline.

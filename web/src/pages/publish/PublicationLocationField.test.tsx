@@ -10,10 +10,12 @@ vi.mock('../../modules/maps/components/AddressMap', () => ({
 
 describe('PublicationLocationField', () => {
   const geolocationDescriptor = Object.getOwnPropertyDescriptor(navigator, 'geolocation')
+  const wasOnline = navigator.onLine
   afterEach(() => {
     vi.restoreAllMocks()
     if (geolocationDescriptor) Object.defineProperty(navigator, 'geolocation', geolocationDescriptor)
     else Reflect.deleteProperty(navigator, 'geolocation')
+    Object.defineProperty(navigator, 'onLine', { configurable: true, value: wasOnline })
   })
 
   it('offers Cuba municipalities and updates the selected municipality', () => {
@@ -57,5 +59,21 @@ describe('PublicationLocationField', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Usar mi ubicación' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Permítelo en la configuración del sitio del navegador')
+  })
+
+  it('keeps the location form usable offline without loading the uncached map bundle', () => {
+    Object.defineProperty(navigator, 'onLine', { configurable: true, value: false })
+    render(<PublicationLocationField province="La Habana" municipality="Playa" latitude={23.1} longitude={-82.4} onProvinceChange={vi.fn()} onMunicipalityChange={vi.fn()} onCoordinatesChange={vi.fn()} onClear={vi.fn()} />)
+
+    expect(screen.getByRole('status')).toHaveTextContent('El mapa necesita conexión')
+    expect(screen.queryByTestId('address-map')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Provincia')).toHaveValue('La Habana')
+  })
+
+  it('does not load the map while its publication step is hidden', () => {
+    render(<PublicationLocationField active={false} province="La Habana" municipality="Playa" latitude={23.1} longitude={-82.4} onProvinceChange={vi.fn()} onMunicipalityChange={vi.fn()} onCoordinatesChange={vi.fn()} onClear={vi.fn()} />)
+
+    expect(screen.getByText('El mapa se cargará al abrir este paso.')).toBeInTheDocument()
+    expect(screen.queryByTestId('address-map')).not.toBeInTheDocument()
   })
 })

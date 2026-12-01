@@ -488,6 +488,14 @@ El sistema MUST manejar estados de anuncio de forma consistente entre resultados
 - WHEN el usuario elige reanudar un borrador desde Mis publicaciones o editar una propiedad
 - THEN MUST abrir directamente los datos guardados que corresponden a esa acción
 
+### Scenario: Abandonar un formulario nuevo vacío
+- GIVEN el usuario abre un formulario nuevo sin reanudar un borrador existente
+- WHEN aún no ha cambiado ningún campo ni ha solicitado enviar sin conexión
+- THEN MUST NOT persistir automáticamente una entrada de borrador
+- AND MUST NOT mostrar un borrador vacío en Mis publicaciones si el usuario abandona mediante la navegación del sitio o del navegador
+- WHEN el usuario guarda manualmente el borrador
+- THEN MUST persistir los datos actuales aunque el formulario esté incompleto
+
 ### Requirement: Cola local explícita de envíos nuevos
 Si la persona solicita enviar una publicación nueva sin conexión, la PWA MUST guardar los datos y las imágenes en el borrador local y marcarlo como pendiente. MUST distinguir ese estado de una publicación confirmada. Con la aplicación abierta, la PWA MUST reintentar cuando el navegador notifique que volvió la conexión; al reabrir el borrador, MUST conservar el estado pendiente y volver a intentarlo. Un error o una respuesta no confirmada MUST NOT borrar el borrador.
 
@@ -500,6 +508,13 @@ Si la persona solicita enviar una publicación nueva sin conexión, la PWA MUST 
 - THEN MUST reintentar el flujo de envío existente y retirar el estado pendiente solo después de confirmación
 
 La cola actual cubre altas y ediciones de vivienda, servicios y materiales. Los formularios guardan el envío pendiente en IndexedDB y reintentan al recuperar conexión mientras siguen abiertos; tras cerrar la aplicación, el usuario puede reanudar el borrador pendiente desde su área de publicaciones. Mis publicaciones conserva en el dispositivo una copia por cuenta para permitir abrir anuncios propios sin conexión; las copias se eliminan al cerrar sesión. No se cachean respuestas REST en el service worker ni se muestran los envíos como exitosos antes de la respuesta del servidor.
+
+#### Scenario: Reabrir formulario de servicio o material sin conexión
+- GIVEN el borrador local de servicio o material ya está disponible en IndexedDB
+- WHEN se abre o recarga su formulario sin conexión
+- THEN MUST permitir revisar y guardar el borrador sin cargar el bundle del mapa fuera de caché
+- AND MUST mostrar una indicación de que el mapa requiere conexión cuando se abre el paso de ubicación
+- AND MUST conservar los selectores de provincia/municipio y las coordenadas ya guardadas
 
 ### Flujo por pasos para Servicios y Materiales — 2026-11-24
 

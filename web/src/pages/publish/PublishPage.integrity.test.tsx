@@ -55,13 +55,17 @@ describe('publication integrity', () => {
     expect(await screen.findByRole('heading', { name: 'Publicar propiedad' })).toBeInTheDocument()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(screen.queryByDisplayValue('Ana')).not.toBeInTheDocument()
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Guardar Borrador' })).toBeEnabled())
+    expect(saveCompleteDraft).not.toHaveBeenCalled()
+    expect(readCompleteDraft).not.toHaveBeenCalled()
+    expect(removeCompleteDraft).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar Borrador' }))
     await waitFor(() => expect(saveCompleteDraft).toHaveBeenCalledWith('A', expect.objectContaining({
       formData: expect.objectContaining({ contactName: '', contactPhone: '', description: '' }),
       images: [],
       step: 1,
     }), undefined, expect.any(String), expect.any(Number)))
-    expect(readCompleteDraft).not.toHaveBeenCalled()
-    expect(removeCompleteDraft).not.toHaveBeenCalled()
   })
 
   it('restores a saved draft only when resumption is explicitly requested', async () => {

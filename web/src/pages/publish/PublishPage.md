@@ -20,6 +20,7 @@ Formulario guiado de publicación y edición con ocho pasos, compresión WebP y 
 - Si no hubo un guardado manual durante esta sesión, se conserva la instantánea que existía al entrar. El borrador continúa disponible para reanudarlo; no se elimina ni se escribe la propiedad remota.
 - En modo edición de una propiedad existente, la acción sigue eliminando únicamente el borrador local de edición para que al volver se carguen los valores remotos originales.
 - El formulario iniciado como propiedad nueva sin borrador previo sigue descartando su borrador transitorio al salir. «Borrar Borrador» conserva su significado explícito de eliminación.
+- Un formulario nuevo permanece solo en memoria hasta que el anunciante cambie un dato o solicite enviar sin conexión. Abrir y abandonar el formulario por navegación del sitio o del navegador no crea tarjetas vacías en Mis publicaciones; «Guardar Borrador» sí persiste explícitamente incluso un formulario todavía incompleto.
 - La regresión E2E guarda un cambio, modifica el campo otra vez, sale sin guardar y confirma que al reabrir solo permanece el valor guardado manualmente.
 
 ## Integridad de fotos y borradores — 2026-09-12
