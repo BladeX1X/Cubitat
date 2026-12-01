@@ -63,6 +63,16 @@ describe('MaterialsMarketplacePage filter loading', () => {
     vi.mocked(sendMaterialInquiry).mockReset()
   })
 
+  it('shows filters before the shared materials heading and puts the result total in that heading', async () => {
+    render(<MaterialsMarketplacePage onRequireLogin={vi.fn()} />)
+
+    const heading = await screen.findByRole('heading', { level: 1, name: 'Materiales de construcción' })
+    const toolbar = document.querySelector('.marketplace-filter-toolbar')
+    expect(toolbar).toBeInTheDocument()
+    expect(toolbar!.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.getByText('1 anuncio disponible')).toBeInTheDocument()
+  })
+
   it('renders the shared detail design with material-specific information', async () => {
     window.history.replaceState(null, '', '/materiales/cemento-gris')
     vi.mocked(fetchMaterialListing).mockResolvedValueOnce({ ...listing, photoUrls: ['/material-one.webp', '/material-two.webp'] })

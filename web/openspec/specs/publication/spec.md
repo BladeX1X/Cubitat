@@ -496,6 +496,13 @@ El sistema MUST manejar estados de anuncio de forma consistente entre resultados
 - WHEN el usuario guarda manualmente el borrador
 - THEN MUST persistir los datos actuales aunque el formulario esté incompleto
 
+### Scenario: Mostrar la fecha real del borrador local
+- GIVEN un borrador local guardado con metadatos de última actualización válidos
+- WHEN Mis publicaciones muestra su tarjeta
+- THEN MUST mostrar la fecha de esa actualización
+- GIVEN un borrador heredado sin metadatos de fecha confiables
+- THEN MUST mostrar «Fecha no disponible» y MUST NOT sustituirla por la fecha actual
+
 ### Requirement: Cola local explícita de envíos nuevos
 Si la persona solicita enviar una publicación nueva sin conexión, la PWA MUST guardar los datos y las imágenes en el borrador local y marcarlo como pendiente. MUST distinguir ese estado de una publicación confirmada. Con la aplicación abierta, la PWA MUST reintentar cuando el navegador notifique que volvió la conexión; al reabrir el borrador, MUST conservar el estado pendiente y volver a intentarlo. Un error o una respuesta no confirmada MUST NOT borrar el borrador.
 

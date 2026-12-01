@@ -26,6 +26,14 @@ fotos que no pasan por el proxy o no corresponden al dueño no se descargan.
 
 La tarjeta del borrador local toma su primera imagen desde IndexedDB (`data:image/...`), donde el formulario conserva las fotos preparadas. La miniatura no genera una solicitud remota. Si IndexedDB o la foto no están disponibles, se conserva el placeholder y el anuncio local sigue apareciendo.
 
+## Fecha de borradores locales — corrección local — 2026-12-01
+
+Los metadatos de cada borrador guardan la fecha de última actualización junto
+con los campos. La tarjeta muestra esa fecha cuando existe; las entradas
+históricas sin metadatos indican «Fecha no disponible» y no reciben una fecha
+inventada al abrir la lista. Implementación y pruebas locales; pendiente integrar
+y verificar en Producción.
+
 ## Filtro de publicaciones
 
 La lista permite filtrar en memoria por todas, en revisión, publicadas,

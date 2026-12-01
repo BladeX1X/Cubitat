@@ -106,6 +106,7 @@ function formatPrice(value: number | null | undefined, currency: 'USD' | 'CUP' |
 }
 
 function formatDate(iso: string): string {
+  if (!iso || !Number.isFinite(Date.parse(iso))) return 'Fecha no disponible'
   return new Date(iso).toLocaleDateString('es-MX', {
     day: 'numeric',
     month: 'short',
@@ -420,7 +421,9 @@ export function MyPropertiesPage({
               cover_image: localDraftCover,
               status: 'local_draft',
               moderation_message: null,
-              created_at: new Date().toISOString(),
+              // Legacy localStorage drafts have no trustworthy creation date.
+              // Show an actual save date only when the draft metadata provides one.
+              created_at: draftSummary.updatedAt ?? '',
               user_id: userId,
             })
           }
