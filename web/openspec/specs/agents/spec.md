@@ -491,6 +491,22 @@ secretos y una prueba de extremo a extremo en un entorno persistente autorizado.
   el registro de atribución para altas y un registro de pagos confirmados para
   usuarios pagadores
 
+### Requisito: precarga de la última elegibilidad del agente
+
+- GIVEN un agente cuyo rol/KYC ya se confirmó en una sesión anterior
+- WHEN vuelve a abrir el Panel de Agente con la misma cuenta
+- THEN la interfaz MUST restaurar primero la última elegibilidad positiva ligada a su UID y presentar los datos guardados mientras revalida en segundo plano
+- AND la copia local MUST NOT sustituir las comprobaciones de rol/KYC ni la autorización de las RPC en el servidor
+- AND si el servidor confirma que la cuenta ya no es elegible, la interfaz MUST ocultar el panel y borrar la elegibilidad local
+- AND la copia de elegibilidad MUST borrarse al cerrar sesión
+
+#### Escenario: panel disponible antes de la revalidación
+
+- GIVEN una elegibilidad positiva guardada para el UID autenticado
+- WHEN la consulta de perfil todavía está pendiente
+- THEN el agente ve su enlace y sus métricas guardadas sin una pantalla vacía
+- AND si el servidor revoca el acceso al terminar la consulta, el panel desaparece
+
 ### Requisito: Conteo privado de usuarios captados
 
 - GIVEN un agente verificado que abre el panel

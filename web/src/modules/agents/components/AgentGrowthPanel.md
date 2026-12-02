@@ -26,6 +26,9 @@ con el repositorio de referidos; no accede directamente a tablas.
   bajo una clave ligada al UID, para mostrarlos antes de consultar al servidor.
   La actualización ocurre en segundo plano; el cierre de sesión elimina esa
   copia y una cuenta distinta nunca la recibe.
+- `AgentDashboardPage` también restaura la última elegibilidad positiva ligada
+  al UID para mostrar esta vista de inmediato mientras revalida rol/KYC. La
+  copia no autoriza consultas: las RPC siguen comprobando el acceso en servidor.
 - Esta vista no consulta ni presenta oportunidades, publicaciones, visitas,
   contactos atribuidos ni comisiones.
 - Sin copia local, muestra carga y error de lectura con reintento; con una copia
