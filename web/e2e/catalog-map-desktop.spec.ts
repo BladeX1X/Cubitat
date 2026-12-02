@@ -54,3 +54,35 @@ for (const { path, name } of [
     await expect(page.getByRole('button', { name: 'Mostrar mapa' })).toBeVisible()
   })
 }
+
+test('Comprar: mantiene la lista y el mapa dentro de un marco centrado', async ({ page }) => {
+  test.setTimeout(60_000)
+  await page.setViewportSize({ width: 1894, height: 1000 })
+  await page.route('**/rest/v1/properties**', async route => {
+    if (route.request().method() === 'OPTIONS') {
+      await route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET, OPTIONS', 'access-control-allow-headers': '*', 'access-control-max-age': '86400' } })
+      return
+    }
+    await route.fulfill({ status: 200, headers: { 'content-range': '*/0', 'access-control-allow-origin': '*', 'access-control-expose-headers': 'content-range' }, contentType: 'application/json', body: '[]' })
+  })
+
+  await page.goto('/resultados?operacion=venta')
+  const openMapButton = page.getByRole('button', { name: 'Mostrar mapa' })
+  await expect(openMapButton).toBeVisible({ timeout: 30_000 })
+  await openMapButton.click()
+
+  const workspace = page.locator('.workspace-catalog')
+  const desktopShell = page.locator('.results-desktop-shell.is-map-open')
+  const mapPanel = page.locator('.results-desktop-map-panel')
+  await expect(desktopShell).toBeVisible()
+  await expect(mapPanel).toBeVisible()
+
+  const workspaceBounds = await workspace.boundingBox()
+  const mapBounds = await mapPanel.boundingBox()
+  expect(workspaceBounds).not.toBeNull()
+  expect(mapBounds).not.toBeNull()
+  expect(workspaceBounds!.width).toBeLessThanOrEqual(1536)
+  expect(Math.abs(workspaceBounds!.x + workspaceBounds!.width / 2 - 1894 / 2)).toBeLessThanOrEqual(2)
+  expect(mapBounds!.width).toBeGreaterThanOrEqual(390)
+  expect(mapBounds!.width).toBeLessThan(workspaceBounds!.width * 0.5)
+})

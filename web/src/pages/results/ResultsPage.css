@@ -332,7 +332,9 @@
   }
 
   .app-shell.is-results-page .workspace-catalog:has(.results-desktop-shell.is-map-open) {
-    max-width: none;
+    width: calc(100% - 48px);
+    max-width: 96rem;
+    margin-inline: auto;
   }
 
   .app-shell.is-results-page .results-toolbar-full {
@@ -348,7 +350,8 @@
   }
 
   .app-shell.is-results-page .results-desktop-shell.is-map-open {
-    grid-template-columns: minmax(0, 1fr) minmax(420px, 44vw);
+    grid-template-columns: minmax(0, 1.08fr) minmax(390px, 0.92fr);
+    gap: 20px;
     min-height: calc(100dvh - 76px);
   }
 
@@ -479,7 +482,7 @@
   }
 
   .app-shell.is-results-page .results-desktop-shell.is-map-open {
-    grid-template-columns: minmax(0, 1fr) minmax(390px, 46vw);
+    grid-template-columns: minmax(0, 1fr) minmax(340px, 0.85fr);
   }
 
   .app-shell.is-results-page .results-desktop-shell .property-catalog-grid {
