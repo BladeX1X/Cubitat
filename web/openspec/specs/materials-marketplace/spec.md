@@ -188,9 +188,11 @@ mediante anuncios, disponibilidad declarada y consultas directas.
   voluntariamente en su anuncio.
 - El catálogo filtra únicamente disponibilidad activa (`available`, `limited`,
   `made_to_order`); anuncios agotados no forman parte de resultados públicos.
-- El filtro municipal requiere primero una migración reconciliada que añada la
-  ubicación a `material_listings` y a sus flujos de alta/edición. Hasta entonces,
-  el catálogo no debe ofrecer un filtro municipal de materiales.
+- `municipality` ya forma parte del contrato desplegado de alta, edición y
+  lectura propietaria de materiales. El catálogo muestra el municipio cuando
+  está disponible y conserva la provincia en registros históricos. Los filtros
+  públicos siguen siendo texto, categoría, provincia y disponibilidad; no se
+  ofrece filtro municipal en el alcance actual.
 
 ### Mapa adaptable
 
@@ -221,6 +223,9 @@ mediante anuncios, disponibilidad declarada y consultas directas.
   para preservar esa posición móvil.
 - Si falla la carga inicial del estilo del mapa, se puede reintentar desde el
   mismo panel sin cerrar el mapa ni abandonar los filtros del catálogo.
+- La consulta cartográfica firma únicamente la portada por anuncio en lotes de
+  Storage, sin transformación individual por anuncio. Las tarjetas resultantes
+  de una selección del mapa deben conservar sus fotos visibles.
 
 ## Contrato de imágenes
 

@@ -147,6 +147,9 @@ actualiza el perfil antes de completar el lote.
   para preservar esa posición móvil.
 - Si falla la carga inicial del estilo del mapa, se puede reintentar desde el
   mismo panel sin cerrar el mapa ni abandonar los filtros del directorio.
+- La consulta cartográfica firma únicamente la portada por perfil, agrupando
+  firmas de Storage por página y sin transformación individual. Las tarjetas
+  filtradas por puntos o grupos deben conservar sus fotos visibles.
 - El directorio firma las fotos de la galería para permitir recorrerlas en la
   tarjeta; Favoritos firma solo la portada y la ficha firma la galería completa
   al abrirse. Las tarjetas cargan imágenes bajo demanda, con prioridad para las

@@ -197,8 +197,10 @@ describe('ServiceDirectoryPage filter loading', () => {
   })
 
   it('selects a map point without navigating or outlining its card', async () => {
+    const mapCover = 'https://example.test/provider-map-cover.webp'
+    const providerWithMapCover = { ...provider, galleryUrls: [mapCover] }
     const secondProvider = { ...provider, id: 'provider-2', slug: 'segundo', displayName: 'Segundo profesional' }
-    vi.mocked(fetchHomeServiceProvidersForMap).mockResolvedValueOnce([provider, secondProvider])
+    vi.mocked(fetchHomeServiceProvidersForMap).mockResolvedValueOnce([providerWithMapCover, secondProvider])
     render(<ServiceDirectoryPage onRequireLogin={vi.fn()} />)
     await screen.findByText('Fontanero del Centro')
     fireEvent.click(screen.getByRole('button', { name: 'Mostrar mapa' }))
@@ -207,6 +209,7 @@ describe('ServiceDirectoryPage filter loading', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Seleccionar punto' }))
     expect(screen.getByTestId('map-selection')).toHaveTextContent('provider-1')
     expect(screen.getByText('Fontanero del Centro')).toBeInTheDocument()
+    expect(document.querySelector(`img[src="${mapCover}"]`)).toBeInTheDocument()
     expect(screen.queryByText('Segundo profesional')).not.toBeInTheDocument()
     expect(document.querySelector('.catalog-card.is-map-selected')).not.toBeInTheDocument()
     expect(window.location.pathname).toBe(initialPath)

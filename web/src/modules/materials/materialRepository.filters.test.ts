@@ -45,23 +45,28 @@ describe('fetchMaterialListings filters and pagination', () => {
   })
 
   it('loads every filtered map page with only cover images and public coordinates', async () => {
+    const coverPath = 'f7adba7c-367d-42a8-933a-af01f7f9155a/45c8e993-b64a-4d1c-9e58-20ad1a25eb6b/72b35ff4-8507-4950-ab14-ed1d9dd34042.webp'
     const rows = Array.from({ length: 61 }, (_, index) => ({
       id: `material-${index}`, slug: `material-${index}`, title: `Material ${index}`, category: 'cemento',
       description: 'Material de construcción', price: 12, currency: 'USD', province: 'La Habana', municipality: 'Playa',
-      coordinates: { latitude: 23.11, longitude: -82.36 }, availability: 'available', photo_urls: [],
+      coordinates: { latitude: 23.11, longitude: -82.36 }, availability: 'available', photo_urls: index === 0 ? [coverPath] : [],
       updated_at: '2026-11-05T00:00:00Z',
     }))
     query.range.mockImplementation((start: number) => {
       Object.assign(query, { data: rows.slice(start, start + 60), count: 61 })
       return query
     })
+    createSignedUrls.mockResolvedValue({ data: [{ path: coverPath, signedUrl: 'https://example.test/material-thumbnail' }], error: null })
 
     const items = await fetchMaterialListingsForMap({ province: 'La Habana', category: 'cemento' })
 
     expect(items).toHaveLength(61)
-    expect(items[0]).toMatchObject({ municipality: 'Playa', coordinates: { latitude: 23.11, longitude: -82.36 }, photoUrls: [] })
+    expect(items[0]).toMatchObject({ municipality: 'Playa', coordinates: { latitude: 23.11, longitude: -82.36 }, photoUrls: ['https://example.test/material-thumbnail'] })
     expect(query.range.mock.calls).toEqual([[0, 59], [60, 119]])
     expect(query.eq).toHaveBeenCalledWith('province', 'La Habana')
+    expect(createSignedUrl).not.toHaveBeenCalled()
+    expect(createSignedUrls).toHaveBeenCalledWith([coverPath], 3600)
+    expect(items[0]?.photoUrls).toEqual(['https://example.test/material-thumbnail'])
   })
 
   it('marks a referenced private photo unavailable when Storage cannot sign it', async () => {

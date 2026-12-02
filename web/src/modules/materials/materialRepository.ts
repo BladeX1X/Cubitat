@@ -160,6 +160,7 @@ export async function fetchMaterialListings(filters: {
   offset?: number
   pageSize?: number
   coverOnly?: boolean
+  transformCover?: boolean
 } = {}): Promise<{ items: MaterialListing[]; total: number }> {
   try {
     let query = supabase
@@ -177,7 +178,7 @@ export async function fetchMaterialListings(filters: {
     const { data, error, count } = await query
     if (error) return throwLoadError('fetch_material_list', error)
     const listings = (Array.isArray(data) ? data : []).map(parseMaterial).filter((row): row is MaterialListing => row !== null)
-    return { items: await signMaterialPhotos(listings, { coverOnly: filters.coverOnly, transformCover: filters.coverOnly }), total: count ?? listings.length }
+    return { items: await signMaterialPhotos(listings, { coverOnly: filters.coverOnly, transformCover: filters.transformCover ?? filters.coverOnly }), total: count ?? listings.length }
   } catch (error) {
     return throwLoadError('fetch_material_list_exception', error)
   }
@@ -193,7 +194,7 @@ export async function fetchMaterialListingsForMap(filters: {
   const items: MaterialListing[] = []
   let total = 0
   do {
-    const page = await fetchMaterialListings({ ...filters, offset: items.length, pageSize: 60, coverOnly: true })
+    const page = await fetchMaterialListings({ ...filters, offset: items.length, pageSize: 60, coverOnly: true, transformCover: false })
     items.push(...page.items)
     total = page.total
     if (page.items.length === 0) break

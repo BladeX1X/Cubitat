@@ -1,17 +1,19 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { query, from } = vi.hoisted(() => {
+const { query, from, createSignedUrls } = vi.hoisted(() => {
   const query = {
     select: vi.fn(), eq: vi.fn(), order: vi.fn(), range: vi.fn(), contains: vi.fn(), or: vi.fn(),
   }
   Object.values(query).forEach((method) => method.mockReturnValue(query))
-  return { query, from: vi.fn(() => query) }
+  return { query, from: vi.fn(() => query), createSignedUrls: vi.fn() }
 })
 
-vi.mock('../../shared/lib/supabaseClient', () => ({ supabase: { from } }))
+vi.mock('../../shared/lib/supabaseClient', () => ({ supabase: { from, storage: { from: () => ({ createSignedUrls }) } } }))
 vi.mock('../../shared/lib/logger', () => ({ logSafeEvent: vi.fn(), sanitizeErrorReason: vi.fn(() => 'test') }))
+vi.mock('../../shared/lib/catalogStorageImage', () => ({ signCatalogCardImage: vi.fn() }))
 
 import { fetchHomeServiceProviders, fetchHomeServiceProvidersForMap } from './homeServiceRepository'
+import { signCatalogCardImage } from '../../shared/lib/catalogStorageImage'
 
 describe('fetchHomeServiceProviders filters and pagination', () => {
   beforeEach(() => {
@@ -22,6 +24,7 @@ describe('fetchHomeServiceProviders filters and pagination', () => {
       error: null,
       count: 61,
     })
+    createSignedUrls.mockResolvedValue({ data: [], error: null })
   })
 
   it('filters by name, category, province and municipality while returning the exact count', async () => {
@@ -55,5 +58,20 @@ describe('fetchHomeServiceProviders filters and pagination', () => {
     expect(query.range.mock.calls).toEqual([[0, 59], [60, 119]])
     expect(query.eq).toHaveBeenCalledWith('province', 'La Habana')
     expect(query.contains).toHaveBeenCalledWith('municipalities', ['Playa'])
+  })
+
+  it('signs only the map card covers in one storage batch without image transformations', async () => {
+    const coverPath = 'f7adba7c-367d-42a8-933a-af01f7f9155a/72b35ff4-8507-4950-ab14-ed1d9dd34042.webp'
+    Object.assign(query, {
+      data: [{ id: '1', slug: 'fontanero', display_name: 'Fontanero', category: 'plomeria', description: 'Reparación', province: 'La Habana', municipalities: ['Playa'], gallery_urls: [coverPath], updated_at: '2026-11-05T00:00:00Z' }],
+      count: 1,
+    })
+    createSignedUrls.mockResolvedValue({ data: [{ path: coverPath, signedUrl: 'https://example.test/provider-cover' }], error: null })
+
+    const items = await fetchHomeServiceProvidersForMap()
+
+    expect(createSignedUrls).toHaveBeenCalledWith([coverPath], 3600)
+    expect(signCatalogCardImage).not.toHaveBeenCalled()
+    expect(items[0]?.galleryUrls).toEqual(['https://example.test/provider-cover'])
   })
 })
