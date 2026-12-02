@@ -41,7 +41,7 @@ const listing = {
   availability: 'available' as const,
   phone: null,
   whatsapp: null,
-  photoUrls: [],
+  photoUrls: [] as string[],
   updatedAt: '2026-11-09T12:00:00.000Z',
 }
 
@@ -170,6 +170,27 @@ describe('MaterialsMarketplacePage filter loading', () => {
     expect(screen.queryByRole('main', { name: 'Cargando materiales' })).not.toBeInTheDocument()
     expect(screen.getByRole('status', { name: 'Actualizando materiales' })).toBeInTheDocument()
     refresh.resolve({ items: [listing], total: 1 })
+  })
+
+  it('keeps the catalog visible and its unchanged photo URL during refresh after reactivation', async () => {
+    const originalPhoto = 'https://images.example/material-cover.webp'
+    const initialListing = { ...listing, photoUrls: [originalPhoto] }
+    vi.mocked(fetchMaterialListings).mockResolvedValueOnce({ items: [initialListing], total: 1 })
+    const view = render(<MaterialsMarketplacePage onRequireLogin={vi.fn()} isActive />)
+    expect(await screen.findByText('Cemento gris')).toBeInTheDocument()
+
+    view.rerender(<MaterialsMarketplacePage onRequireLogin={vi.fn()} isActive={false} />)
+    const refresh = deferred<{ items: Array<typeof listing>; total: number }>()
+    vi.mocked(fetchMaterialListings).mockReturnValueOnce(refresh.promise)
+    view.rerender(<MaterialsMarketplacePage onRequireLogin={vi.fn()} isActive />)
+
+    expect(screen.getByText('Cemento gris')).toBeInTheDocument()
+    expect(screen.queryByRole('main', { name: 'Cargando materiales' })).not.toBeInTheDocument()
+    expect(screen.getByRole('status', { name: 'Actualizando materiales' })).toBeInTheDocument()
+    await waitFor(() => expect(fetchMaterialListings).toHaveBeenCalledTimes(2))
+
+    refresh.resolve({ items: [{ ...listing, photoUrls: ['https://images.example/new-signed-cover.webp'] }], total: 1 })
+    await waitFor(() => expect(document.querySelector('.catalog-card img')).toHaveAttribute('src', originalPhoto))
   })
 
   it('fetches a numbered server page instead of appending more listings', async () => {

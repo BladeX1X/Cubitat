@@ -58,6 +58,7 @@ const [pageMode, setPageMode] = useState<PageMode>(getInitialPageMode)
 ## Decisiones de Implementacion
 
 - La app mantiene estado local simple para el MVP y usa navegacion interna ligera antes de incorporar React Router.
+- Después de la primera visita en una sesión de la aplicación, Servicios y Materiales permanecen montados al cambiar de catálogo. Al reactivar uno, conserva la cuadrícula y sus imágenes mientras actualiza los datos; al salir se cierra su mapa y se descarta el detalle abierto. El estado no se guarda offline.
 - La portada se extrajo a `src/pages/home/HomePage.tsx` para que la pagina principal evolucione sin hacer crecer `CubitatApp`.
 - Las lecturas públicas usan la proyección compartida `PUBLIC_PROPERTY_SELECT`; el contacto legado `properties.contact_info` está revocado en PostgREST y se resuelve por el canal protegido de contacto, no desde la consulta del catálogo.
 - La portada se renderiza aunque Supabase este cargando o devuelva error. Esto protege la experiencia PWA/mobile-first: el usuario siempre debe poder abrir `/` y usar el buscador inicial.

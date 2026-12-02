@@ -37,7 +37,7 @@ const provider = {
   coordinates: { latitude: 23.135, longitude: -82.383 },
   phone: null,
   whatsapp: null,
-  galleryUrls: [],
+  galleryUrls: [] as string[],
   updatedAt: '2026-11-09T12:00:00.000Z',
 }
 
@@ -164,6 +164,27 @@ describe('ServiceDirectoryPage filter loading', () => {
     expect(screen.queryByRole('main', { name: 'Cargando servicios' })).not.toBeInTheDocument()
     expect(screen.getByRole('status', { name: 'Actualizando profesionales' })).toBeInTheDocument()
     refresh.resolve({ items: [provider], total: 1 })
+  })
+
+  it('keeps the catalog visible and its unchanged photo URL during refresh after reactivation', async () => {
+    const originalPhoto = 'https://images.example/service-cover.webp'
+    const initialProvider = { ...provider, galleryUrls: [originalPhoto] }
+    vi.mocked(fetchHomeServiceProviders).mockResolvedValueOnce({ items: [initialProvider], total: 1 })
+    const view = render(<ServiceDirectoryPage onRequireLogin={vi.fn()} isActive />)
+    expect(await screen.findByText('Fontanero del Centro')).toBeInTheDocument()
+
+    view.rerender(<ServiceDirectoryPage onRequireLogin={vi.fn()} isActive={false} />)
+    const refresh = deferred<{ items: Array<typeof provider>; total: number }>()
+    vi.mocked(fetchHomeServiceProviders).mockReturnValueOnce(refresh.promise)
+    view.rerender(<ServiceDirectoryPage onRequireLogin={vi.fn()} isActive />)
+
+    expect(screen.getByText('Fontanero del Centro')).toBeInTheDocument()
+    expect(screen.queryByRole('main', { name: 'Cargando servicios' })).not.toBeInTheDocument()
+    expect(screen.getByRole('status', { name: 'Actualizando profesionales' })).toBeInTheDocument()
+    await waitFor(() => expect(fetchHomeServiceProviders).toHaveBeenCalledTimes(2))
+
+    refresh.resolve({ items: [{ ...provider, galleryUrls: ['https://images.example/new-signed-cover.webp'] }], total: 1 })
+    await waitFor(() => expect(document.querySelector('.catalog-card img')).toHaveAttribute('src', originalPhoto))
   })
 
   it('fetches a numbered server page instead of appending more professionals', async () => {

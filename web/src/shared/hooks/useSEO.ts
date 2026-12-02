@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 
 interface SEOProps {
   title: string
+  enabled?: boolean
   description?: string
   image?: string
   url?: string
@@ -21,8 +22,9 @@ function getCleanDocumentUrl(url?: string) {
   }
 }
 
-export function useSEO({ title, description, image, url, type = 'website' }: SEOProps) {
+export function useSEO({ title, description, image, url, type = 'website', enabled = true }: SEOProps) {
   useEffect(() => {
+    if (!enabled) return
     // 1. Actualizar título
     const formattedTitle = title.includes('Cubitat') ? title : `${title} | Cubitat`
     document.title = formattedTitle
@@ -68,5 +70,5 @@ export function useSEO({ title, description, image, url, type = 'website' }: SEO
     setMetaTag('name', 'twitter:title', formattedTitle)
     setMetaTag('name', 'twitter:description', resolvedDescription)
     setMetaTag('name', 'twitter:image', resolvedImage)
-  }, [title, description, image, url, type])
+  }, [title, description, image, url, type, enabled])
 }
