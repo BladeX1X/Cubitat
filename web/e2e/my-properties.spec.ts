@@ -1,6 +1,70 @@
 import { expect, test } from '@playwright/test'
 import { mockDirectSupabaseReads } from './propertyFixtures'
 
+test('Mis publicaciones muestra su copia local mientras carga y no presenta el aviso de actualización', async ({ page }) => {
+  const ownerId = '11111111-1111-4111-8111-111111111111'
+  let releasePropertiesResponse: (() => void) | null = null
+  const propertiesResponse = new Promise<void>(resolve => { releasePropertiesResponse = resolve })
+
+  await mockDirectSupabaseReads(page)
+  await page.route('**/api/supabase/**', async route => {
+    const request = route.request()
+    const url = new URL(request.url())
+    if (url.pathname.endsWith('/auth/v1/user')) {
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({
+        id: ownerId, email: 'qa@example.com', user_metadata: { full_name: 'QA local' }, role: 'authenticated', aud: 'authenticated',
+      }) })
+      return
+    }
+    if (url.pathname.endsWith('/rest/v1/properties') && request.method() === 'GET') {
+      await propertiesResponse
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([{
+        id: 'fresh-property', title: 'Casa actualizada desde el servidor', location: 'La Habana', price_usd: 50000,
+        cover_image: null, status: 'published', moderation_message: null, created_at: '2026-12-02T12:00:00.000Z', user_id: ownerId,
+      }]) })
+      return
+    }
+    await route.fulfill({ status: 200, contentType: 'application/json', body: '[]' })
+  })
+
+  await page.goto('/')
+  await page.evaluate(async owner => {
+    const expiresAt = Math.floor(Date.now() / 1000) + 3600
+    window.localStorage.setItem('cubitat-auth-token', JSON.stringify({
+      access_token: 'dummy-token', token_type: 'bearer', expires_in: 3600, expires_at: expiresAt,
+      refresh_token: 'dummy-refresh', user: { id: owner, email: 'qa@example.com', user_metadata: { full_name: 'QA local' } },
+    }))
+    const request = indexedDB.open('cubitat-publication-drafts', 2)
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      request.onupgradeneeded = () => {
+        if (!request.result.objectStoreNames.contains('drafts')) request.result.createObjectStore('drafts')
+        if (!request.result.objectStoreNames.contains('owned-properties')) request.result.createObjectStore('owned-properties')
+      }
+      request.onsuccess = () => resolve(request.result)
+      request.onerror = () => reject(request.error)
+    })
+    const tx = db.transaction('owned-properties', 'readwrite')
+    tx.objectStore('owned-properties').put({
+      userId: owner,
+      savedAt: '2026-12-01T12:00:00.000Z',
+      properties: [{
+        id: 'cached-property', title: 'Casa guardada localmente', location: 'Playa, La Habana', price_usd: 50000,
+        cover_image: null, status: 'published', moderation_message: null, created_at: '2026-12-01T12:00:00.000Z', user_id: owner,
+      }],
+    }, owner)
+    await new Promise<void>((resolve, reject) => { tx.oncomplete = () => resolve(); tx.onerror = () => reject(tx.error) })
+    db.close()
+  }, ownerId)
+
+  await page.goto('/mis-propiedades')
+  await expect(page.getByRole('heading', { name: 'Casa guardada localmente' })).toBeVisible()
+  await expect(page.getByText('Cargando tus propiedades…')).toHaveCount(0)
+  await expect(page.getByText(/Mostrando la copia guardada|mientras actualizamos/i)).toHaveCount(0)
+
+  releasePropertiesResponse?.()
+  await expect(page.getByRole('heading', { name: 'Casa actualizada desde el servidor' })).toBeVisible()
+})
+
 test('Mis publicaciones reintenta Storage temporal y muestra la portada privada', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 })
   const ownerId = '11111111-1111-4111-8111-111111111111'
