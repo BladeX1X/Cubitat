@@ -272,6 +272,10 @@ export function CubitatApp() {
   const [selectedAgentId, setSelectedAgentId] = useState<string | undefined>(getInitialSelectedAgentId)
   const { isLoginOpen, openLogin, closeLogin, isSavePromptOpen, closeSavePrompt } = useAuthModal()
   const [pageMode, setPageMode] = useState<PageMode>(getInitialPageMode)
+  const [mountedPublicCatalogs, setMountedPublicCatalogs] = useState(() => {
+    const initialMode = getInitialPageMode()
+    return { services: initialMode === 'services', materials: initialMode === 'materials' }
+  })
   const [user, setUser] = useState<User | null>(null)
   const [isAuthLoading, setIsAuthLoading] = useState(true)
   const [pendingAuthPath, setPendingAuthPath] = useState<string | null>(null)
@@ -652,7 +656,11 @@ export function CubitatApp() {
 
   useEffect(() => {
     function handlePopState() {
-      setPageMode(getInitialPageMode())
+      const nextMode = getInitialPageMode()
+      setPageMode(nextMode)
+      if (nextMode === 'services' || nextMode === 'materials') {
+        setMountedPublicCatalogs((current) => ({ ...current, [nextMode]: true }))
+      }
       setFilters(getInitialFilters())
       setSelectedPropertyId(getInitialSelectedPropertyId())
       setSeoResultsRoute(parseSeoResultsRoute(window.location.pathname))
@@ -851,6 +859,7 @@ export function CubitatApp() {
   function navigateServices() {
     if (!PHASE_FOUR_SVC_ENABLED) return
     window.history.pushState(null, '', '/servicios')
+    setMountedPublicCatalogs((current) => ({ ...current, services: true }))
     setPageMode('services')
     setSelectedPropertyId(undefined)
     window.scrollTo(0, 0)
@@ -859,6 +868,7 @@ export function CubitatApp() {
   function navigateMaterials() {
     if (!PHASE_FOUR_MAT_ENABLED) return
     window.history.pushState(null, '', '/materiales')
+    setMountedPublicCatalogs((current) => ({ ...current, materials: true }))
     setPageMode('materials')
     setSelectedPropertyId(undefined)
     window.scrollTo(0, 0)
@@ -1357,8 +1367,10 @@ export function CubitatApp() {
           <AgentApplicationPage user={user} onBack={navigateHome} />
         )}
 
-        {PHASE_FOUR_SVC_ENABLED && ServiceDirectoryPage && pageMode === 'services' && (
-          <ServiceDirectoryPage onRequireLogin={openLogin} />
+        {PHASE_FOUR_SVC_ENABLED && ServiceDirectoryPage && mountedPublicCatalogs.services && (
+          <div hidden={pageMode !== 'services'}>
+            <ServiceDirectoryPage onRequireLogin={openLogin} isActive={pageMode === 'services'} />
+          </div>
         )}
         {PHASE_FOUR_SVC_ENABLED && MyServiceProfilesPage && pageMode === 'my-services' && user && (
           <MyServiceProfilesPage
@@ -1375,8 +1387,10 @@ export function CubitatApp() {
             userRole={userRole}
           />
         )}
-        {PHASE_FOUR_MAT_ENABLED && MaterialsMarketplacePage && pageMode === 'materials' && (
-          <MaterialsMarketplacePage onRequireLogin={openLogin} />
+        {PHASE_FOUR_MAT_ENABLED && MaterialsMarketplacePage && mountedPublicCatalogs.materials && (
+          <div hidden={pageMode !== 'materials'}>
+            <MaterialsMarketplacePage onRequireLogin={openLogin} isActive={pageMode === 'materials'} />
+          </div>
         )}
         {PHASE_FOUR_SVC_ENABLED && ServiceProviderSubmissionPage && pageMode === 'service-submit' && user && (
           <ServiceProviderSubmissionPage onBack={new URLSearchParams(window.location.search).get('origen') === 'publicar' ? navigatePublish : navigateMyServiceProfiles} onSubmitted={navigateMyServiceProfiles} onRequireLogin={openLogin} profileId={new URLSearchParams(window.location.search).get('edit') || undefined} userId={user.id} draftId={new URLSearchParams(window.location.search).get('draft_id') || undefined} />

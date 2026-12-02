@@ -78,6 +78,11 @@ y el centro de cuenta, respectivamente.
   pública por hasta 45 minutos, la presenta de inmediato y la refresca en
   segundo plano. No persiste entre sesiones ni funciona offline; las URLs
   firmadas de fotos duran una hora.
+- Si la aplicación conserva montado el directorio al cambiar de catálogo, la
+  cuadrícula se mantiene visible y se refresca al volver. Para perfiles sin
+  cambios (`updatedAt` idéntico), reutiliza URLs de foto que sigan vigentes; si
+  la firma está por expirar, el perfil cambió o varió la galería, usa las fotos
+  nuevas de la respuesta.
 - La paginación numerada consulta 15 profesionales por página y vuelve a la
   página 1 al cambiar o limpiar filtros.
 - En móvil, mapa y estados de carga/error ocupan la pantalla y se cierran con el

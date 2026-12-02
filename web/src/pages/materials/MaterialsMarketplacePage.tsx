@@ -26,10 +26,12 @@ import type { CatalogMapListing } from '../../modules/maps/types'
 import { MATERIAL_CATEGORIES, MATERIAL_CATEGORY_LABELS, type MaterialCategory, type MaterialListing } from '../../modules/materials/types'
 import { cubanProvinces } from '../../shared/data/cubaLocations'
 import { createCatalogSnapshotCache } from '../../modules/catalog-explorer/catalogSnapshotCache'
+import { preserveFreshCatalogPhotos } from '../../modules/catalog-explorer/preserveCatalogPhotos'
 import '../marketplace/MarketplaceDirectoryMap.css'
 
 type MaterialsMarketplacePageProps = {
   onRequireLogin: () => void
+  isActive?: boolean
 }
 
 const MATERIAL_CATALOG_CACHE_TTL_MS = 45 * 60_000
@@ -67,7 +69,7 @@ function formatDate(value: string) {
 function formatLocation(listing: Pick<MaterialListing, 'municipality' | 'province'>) {
   return listing.municipality ? `${listing.municipality}, ${listing.province}` : listing.province
 }
-export function MaterialsMarketplacePage({ onRequireLogin }: MaterialsMarketplacePageProps) {
+export function MaterialsMarketplacePage({ onRequireLogin, isActive = true }: MaterialsMarketplacePageProps) {
   const [slug, setSlug] = useState<string | null>(getSlugFromPath)
   const [category, setCategory] = useState<MaterialCategory | ''>('')
   const [province, setProvince] = useState('')
@@ -77,6 +79,7 @@ export function MaterialsMarketplacePage({ onRequireLogin }: MaterialsMarketplac
   const initialSnapshot = !slug ? materialCatalogCache.get(materialCatalogCacheKey({ category, province, availability, search, page: currentPage })) : null
   const [total, setTotal] = useState(() => initialSnapshot?.total ?? 0)
   const [listings, setListings] = useState<MaterialListing[]>(() => initialSnapshot?.items ?? [])
+  const listingsRef = useRef(listings)
   const [listing, setListing] = useState<MaterialListing | null>(null)
   const [loading, setLoading] = useState(!initialSnapshot)
   const [loadError, setLoadError] = useState(false)
@@ -92,9 +95,13 @@ export function MaterialsMarketplacePage({ onRequireLogin }: MaterialsMarketplac
   const [mapReloadKey, setMapReloadKey] = useState(0)
   const [mapScope, setMapScope] = useState(EMPTY_CATALOG_MAP_SCOPE)
   const hasLoadedRef = useRef(Boolean(initialSnapshot))
+  const wasActiveRef = useRef(isActive)
   const [reloadKey, setReloadKey] = useState(0)
 
+  useEffect(() => { listingsRef.current = listings }, [listings])
+
   useSEO({
+    enabled: isActive,
     title: listing ? `${listing.title} | Materiales para el hogar` : 'Materiales para construcción y reparación | Cubitat',
     description: listing?.description || 'Explora materiales para construir, reparar y mejorar tu vivienda en Cuba.',
   })
@@ -127,7 +134,7 @@ export function MaterialsMarketplacePage({ onRequireLogin }: MaterialsMarketplac
         setTotal(cached.total)
       }
       void fetchMaterialListings({ category: category || undefined, province: province || undefined, availability: availability || undefined, search, offset: (currentPage - 1) * CATALOG_PAGE_SIZE, pageSize: CATALOG_PAGE_SIZE })
-        .then(({ items, total: resultCount }) => { if (active) { setListings(items); setTotal(resultCount); materialCatalogCache.set(cacheKey, { items, total: resultCount }) } })
+        .then(({ items, total: resultCount }) => { if (active) { const refreshed = preserveFreshCatalogPhotos(listingsRef.current, items, (item) => item.photoUrls, (item, photoUrls) => ({ ...item, photoUrls })); setListings(refreshed); setTotal(resultCount); materialCatalogCache.set(cacheKey, { items: refreshed, total: resultCount }) } })
         .catch(() => { if (active && !cached) setLoadError(true) })
         .finally(() => { if (active) { hasLoadedRef.current = true; setLoading(false) } })
     } else {
@@ -138,6 +145,19 @@ export function MaterialsMarketplacePage({ onRequireLogin }: MaterialsMarketplac
     }
     return () => { active = false }
   }, [slug, category, province, availability, search, currentPage, reloadKey])
+
+  useEffect(() => {
+    if (isActive && !wasActiveRef.current && hasLoadedRef.current) setReloadKey((key) => key + 1)
+    if (!isActive && wasActiveRef.current) {
+      setMapOpen(false)
+      setMapScope(EMPTY_CATALOG_MAP_SCOPE)
+      if (slug) {
+        setListing(null)
+        setSlug(null)
+      }
+    }
+    wasActiveRef.current = isActive
+  }, [isActive, slug])
 
   useEffect(() => {
     if (!listing || !focusDetailTarget) return

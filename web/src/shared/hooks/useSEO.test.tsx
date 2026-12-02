@@ -62,4 +62,15 @@ describe('useSEO', () => {
     expect(canonicalHref()).toBe(`${window.location.origin}/mi-cuenta`)
     expect(canonicalHref()).not.toContain('token=secreto')
   })
+
+  it('no cambia metadatos mientras una vista montada permanece inactiva', () => {
+    document.title = 'Vista actual'
+    window.history.replaceState({}, '', '/vista-actual')
+    const currentCanonical = canonicalHref()
+
+    render(<SEOProbe title="Catálogo oculto" enabled={false} description="No aplicar" />)
+
+    expect(document.title).toBe('Vista actual')
+    expect(canonicalHref()).toBe(currentCanonical)
+  })
 })

@@ -140,6 +140,11 @@ actualiza el perfil antes de completar el lote.
   filtros desde memoria y la actualiza en segundo plano. La caché está aislada
   por filtros/página, dura hasta 45 minutos y no persiste ni habilita lectura
   offline; las URLs firmadas de fotos duran una hora.
+- Después de su primera visita en la sesión actual, el directorio permanece
+  montado mientras se navega entre catálogos. Al reactivarlo, conserva la
+  cuadrícula y refresca los datos en segundo plano; reutiliza las URLs de fotos
+  si `updatedAt` no cambió y las firmas siguen vigentes. Al salir cierra el mapa
+  y descarta una ficha de detalle abierta.
 - Los resultados muestran una página numerada a la vez, con navegación anterior,
   siguiente y por número; cambiar filtros vuelve a la página 1.
 - La API secundaria de consulta privada sigue exigiendo sesión y RLS para

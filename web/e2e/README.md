@@ -127,6 +127,11 @@ de carga, sin presentar brevemente un anuncio como inexistente, al abrir una
 tarjeta y al volver a la ficha con Atrás/Adelante. Las filas son sintéticas y
 las solicitudes de listado/detalle están interceptadas; no escribe datos.
 
+`catalog-menu-retention.spec.ts` comprueba que, después de visitar ambos
+catálogos, cambiar entre Servicios y Materiales conserva sus tarjetas sin la
+pantalla completa de carga mientras el refresco de red sigue pendiente. Usa
+filas sintéticas y respuestas interceptadas; no escribe datos.
+
 `edit-property-coordinates.spec.ts` selecciona un punto en el mapa del editor,
 recorre los pasos restantes y comprueba que las coordenadas llegan al guardado
 de la publicación. La propiedad y las llamadas a Supabase están simuladas; el

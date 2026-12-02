@@ -31,6 +31,11 @@ El encabezado del catálogo solo muestra el título. La publicación de material
 y la gestión de anuncios propios se acceden desde el flujo universal de
 publicación y el centro de cuenta, respectivamente.
 
+Tras la primera visita, la aplicación conserva este catálogo montado al navegar
+a Servicios u otra sección. Al regresar, conserva las tarjetas y refresca los
+datos en segundo plano; para anuncios sin cambios reutiliza las URLs de foto
+vigentes. No guarda el catálogo offline.
+
 La ficha reutiliza `MarketplaceListingDetail` con Servicios. Adapta las
 secciones a categoría, precio declarado, disponibilidad, provincia,
 actualización, descripción y aviso de inventario; conserva la galería original

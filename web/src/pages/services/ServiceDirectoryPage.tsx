@@ -25,11 +25,13 @@ import { EMPTY_CATALOG_MAP_SCOPE, getSelectedCatalogMapListingIds, preserveLoade
 import type { CatalogMapListing } from '../../modules/maps/types'
 import { cubanMunicipalities, cubanProvinces } from '../../shared/data/cubaLocations'
 import { createCatalogSnapshotCache } from '../../modules/catalog-explorer/catalogSnapshotCache'
+import { preserveFreshCatalogPhotos } from '../../modules/catalog-explorer/preserveCatalogPhotos'
 import { PHASE_FOUR_SVC_ENABLED } from '../../shared/config/features'
 import '../marketplace/MarketplaceDirectoryMap.css'
 
 type ServiceDirectoryPageProps = {
   onRequireLogin: () => void
+  isActive?: boolean
 }
 
 const SERVICE_CATALOG_CACHE_TTL_MS = 45 * 60_000
@@ -49,7 +51,7 @@ function formatDate(value: string) {
   return new Intl.DateTimeFormat('es', { year: 'numeric', month: 'short', day: 'numeric' }).format(new Date(value))
 }
 
-export function ServiceDirectoryPage({ onRequireLogin }: ServiceDirectoryPageProps) {
+export function ServiceDirectoryPage({ onRequireLogin, isActive = true }: ServiceDirectoryPageProps) {
   const [slug, setSlug] = useState<string | null>(getSlugFromPath)
   const [category, setCategory] = useState<HomeServiceCategory | ''>('')
   const [province, setProvince] = useState('')
@@ -58,6 +60,7 @@ export function ServiceDirectoryPage({ onRequireLogin }: ServiceDirectoryPagePro
   const [currentPage, setCurrentPage] = useState(1)
   const initialSnapshot = !slug ? serviceCatalogCache.get(serviceCatalogCacheKey({ category, province, municipality, search, page: currentPage })) : null
   const [providers, setProviders] = useState<HomeServiceProvider[]>(() => initialSnapshot?.items ?? [])
+  const providersRef = useRef(providers)
   const [total, setTotal] = useState(() => initialSnapshot?.total ?? 0)
   const [provider, setProvider] = useState<HomeServiceProvider | null>(null)
   const [loading, setLoading] = useState(!initialSnapshot)
@@ -74,9 +77,13 @@ export function ServiceDirectoryPage({ onRequireLogin }: ServiceDirectoryPagePro
   const [mapReloadKey, setMapReloadKey] = useState(0)
   const [mapScope, setMapScope] = useState(EMPTY_CATALOG_MAP_SCOPE)
   const hasLoadedRef = useRef(Boolean(initialSnapshot))
+  const wasActiveRef = useRef(isActive)
   const [reloadKey, setReloadKey] = useState(0)
 
+  useEffect(() => { providersRef.current = providers }, [providers])
+
   useSEO({
+    enabled: isActive,
     title: provider ? `${provider.displayName} | Servicios para el hogar` : 'Profesionales del hogar | Cubitat',
     description: provider?.description || 'Encuentra profesionales para reparar, mejorar y cuidar tu hogar en Cuba.',
   })
@@ -109,7 +116,7 @@ export function ServiceDirectoryPage({ onRequireLogin }: ServiceDirectoryPagePro
         setTotal(cached.total)
       }
       void fetchHomeServiceProviders({ category: category || undefined, province: province || undefined, municipality: municipality || undefined, search, offset: (currentPage - 1) * CATALOG_PAGE_SIZE, pageSize: CATALOG_PAGE_SIZE })
-        .then(({ items, total: resultCount }) => { if (active) { setProviders(items); setTotal(resultCount); serviceCatalogCache.set(cacheKey, { items, total: resultCount }) } })
+        .then(({ items, total: resultCount }) => { if (active) { const refreshed = preserveFreshCatalogPhotos(providersRef.current, items, (item) => item.galleryUrls, (item, galleryUrls) => ({ ...item, galleryUrls })); setProviders(refreshed); setTotal(resultCount); serviceCatalogCache.set(cacheKey, { items: refreshed, total: resultCount }) } })
         .catch(() => { if (active && !cached) setLoadError(true) })
         .finally(() => { if (active) { hasLoadedRef.current = true; setLoading(false) } })
     } else {
@@ -121,6 +128,19 @@ export function ServiceDirectoryPage({ onRequireLogin }: ServiceDirectoryPagePro
     }
     return () => { active = false }
   }, [slug, category, province, municipality, search, currentPage, reloadKey])
+
+  useEffect(() => {
+    if (isActive && !wasActiveRef.current && hasLoadedRef.current) setReloadKey((key) => key + 1)
+    if (!isActive && wasActiveRef.current) {
+      setMapOpen(false)
+      setMapScope(EMPTY_CATALOG_MAP_SCOPE)
+      if (slug) {
+        setProvider(null)
+        setSlug(null)
+      }
+    }
+    wasActiveRef.current = isActive
+  }, [isActive, slug])
 
   useEffect(() => {
     if (!provider || !focusDetailTarget) return
