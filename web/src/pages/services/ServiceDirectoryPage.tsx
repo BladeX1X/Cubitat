@@ -24,11 +24,19 @@ import { fetchHomeServiceProvider, fetchHomeServiceProviders, fetchHomeServicePr
 import { EMPTY_CATALOG_MAP_SCOPE, getSelectedCatalogMapListingIds, preserveLoadedCatalogMapPhotos, selectCatalogMapGroup, updateCatalogMapViewport } from '../../modules/catalog-explorer/catalogMapScope'
 import type { CatalogMapListing } from '../../modules/maps/types'
 import { cubanMunicipalities, cubanProvinces } from '../../shared/data/cubaLocations'
+import { createCatalogSnapshotCache } from '../../modules/catalog-explorer/catalogSnapshotCache'
 import { PHASE_FOUR_SVC_ENABLED } from '../../shared/config/features'
 import '../marketplace/MarketplaceDirectoryMap.css'
 
 type ServiceDirectoryPageProps = {
   onRequireLogin: () => void
+}
+
+const SERVICE_CATALOG_CACHE_TTL_MS = 45 * 60_000
+const serviceCatalogCache = createCatalogSnapshotCache<{ items: HomeServiceProvider[]; total: number }>(SERVICE_CATALOG_CACHE_TTL_MS)
+
+function serviceCatalogCacheKey(filters: { category: string; province: string; municipality: string; search: string; page: number }) {
+  return JSON.stringify(filters)
 }
 
 function getSlugFromPath(): string | null {
@@ -48,10 +56,11 @@ export function ServiceDirectoryPage({ onRequireLogin }: ServiceDirectoryPagePro
   const [municipality, setMunicipality] = useState('')
   const [search, setSearch] = useState('')
   const [currentPage, setCurrentPage] = useState(1)
-  const [total, setTotal] = useState(0)
-  const [providers, setProviders] = useState<HomeServiceProvider[]>([])
+  const initialSnapshot = !slug ? serviceCatalogCache.get(serviceCatalogCacheKey({ category, province, municipality, search, page: currentPage })) : null
+  const [providers, setProviders] = useState<HomeServiceProvider[]>(() => initialSnapshot?.items ?? [])
+  const [total, setTotal] = useState(() => initialSnapshot?.total ?? 0)
   const [provider, setProvider] = useState<HomeServiceProvider | null>(null)
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(!initialSnapshot)
   const [loadError, setLoadError] = useState(false)
   const [message, setMessage] = useState('')
   const [inquiryState, setInquiryState] = useState<'idle' | 'sending' | 'sent' | 'error' | 'invalid'>('idle')
@@ -64,7 +73,7 @@ export function ServiceDirectoryPage({ onRequireLogin }: ServiceDirectoryPagePro
   const [mapError, setMapError] = useState(false)
   const [mapReloadKey, setMapReloadKey] = useState(0)
   const [mapScope, setMapScope] = useState(EMPTY_CATALOG_MAP_SCOPE)
-  const hasLoadedRef = useRef(false)
+  const hasLoadedRef = useRef(Boolean(initialSnapshot))
   const [reloadKey, setReloadKey] = useState(0)
 
   useSEO({
@@ -92,9 +101,16 @@ export function ServiceDirectoryPage({ onRequireLogin }: ServiceDirectoryPagePro
     setLoadError(false)
     setProvider(null)
     if (!slug) {
+      const cacheKey = serviceCatalogCacheKey({ category, province, municipality, search, page: currentPage })
+      const cached = serviceCatalogCache.get(cacheKey)
+      if (cached) {
+        hasLoadedRef.current = true
+        setProviders(cached.items)
+        setTotal(cached.total)
+      }
       void fetchHomeServiceProviders({ category: category || undefined, province: province || undefined, municipality: municipality || undefined, search, offset: (currentPage - 1) * CATALOG_PAGE_SIZE, pageSize: CATALOG_PAGE_SIZE })
-        .then(({ items, total: resultCount }) => { if (active) { setProviders(items); setTotal(resultCount) } })
-        .catch(() => { if (active) setLoadError(true) })
+        .then(({ items, total: resultCount }) => { if (active) { setProviders(items); setTotal(resultCount); serviceCatalogCache.set(cacheKey, { items, total: resultCount }) } })
+        .catch(() => { if (active && !cached) setLoadError(true) })
         .finally(() => { if (active) { hasLoadedRef.current = true; setLoading(false) } })
     } else {
       void fetchHomeServiceProvider(slug).then((item) => {
