@@ -3,43 +3,47 @@ import { Copy, Link2, RefreshCw } from 'lucide-react'
 import { Button } from '../../../shared/ui/button'
 import { ensureAgentReferralCode, getAgentReferralLink, loadAgentReferralCode } from '../referrals/agentReferralRepository'
 import { loadAgentAcquisitionMetrics, type AgentAcquisitionMetrics } from '../referrals/agentAcquisitionMetricsRepository'
+import { readAgentGrowthSnapshot, saveAgentGrowthSnapshot } from '../referrals/agentGrowthCache'
 
-export function AgentGrowthPanel() {
-  const [loading, setLoading] = useState(true)
-  const [referralLink, setReferralLink] = useState<string | null>(null)
+export function AgentGrowthPanel({ userId }: { userId: string }) {
+  const [initialCache] = useState(() => readAgentGrowthSnapshot(userId))
+  const initialLink = initialCache.code ? getAgentReferralLink(initialCache.code) : null
+  const [loading, setLoading] = useState(!initialLink)
+  const [referralLink, setReferralLink] = useState<string | null>(initialLink)
   const [referralBusy, setReferralBusy] = useState(false)
   const [referralMessage, setReferralMessage] = useState<string | null>(null)
-  const [metrics, setMetrics] = useState<AgentAcquisitionMetrics | null>(null)
-  const [metricsLoading, setMetricsLoading] = useState(true)
+  const [metrics, setMetrics] = useState<AgentAcquisitionMetrics | null>(initialCache.metrics)
+  const [metricsLoading, setMetricsLoading] = useState(!initialCache.metrics)
   const [metricsFailed, setMetricsFailed] = useState(false)
 
   const reloadMetrics = useCallback(async () => {
-    setMetricsLoading(true)
+    if (!initialCache.metrics) setMetricsLoading(true)
     setMetricsFailed(false)
     try {
-      setMetrics(await loadAgentAcquisitionMetrics())
+      const nextMetrics = await loadAgentAcquisitionMetrics()
+      setMetrics(nextMetrics)
+      saveAgentGrowthSnapshot(userId, { metrics: nextMetrics })
     } catch {
-      setMetrics(null)
-      setMetricsFailed(true)
+      setMetricsFailed(!initialCache.metrics)
     } finally {
       setMetricsLoading(false)
     }
-  }, [])
+  }, [initialCache.metrics, userId])
 
   const reload = useCallback(async () => {
-    setLoading(true)
+    if (!initialLink) setLoading(true)
     try {
       const code = await loadAgentReferralCode()
       const savedLink = code ? getAgentReferralLink(code) : null
       setReferralLink(savedLink)
+      saveAgentGrowthSnapshot(userId, { code })
       setReferralMessage(savedLink ? 'Tu enlace guardado está listo para compartir.' : null)
     } catch {
-      setReferralLink(null)
-      setReferralMessage('No se pudo recuperar el enlace guardado. Vuelve a cargar el panel.')
+      if (!initialLink) setReferralMessage('No se pudo recuperar el enlace guardado. Vuelve a cargar el panel.')
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [initialLink, userId])
 
   useEffect(() => {
     void reload()
@@ -55,6 +59,7 @@ export function AgentGrowthPanel() {
       const link = getAgentReferralLink(code)
       if (!link) throw new Error('invalid_referral_link')
       setReferralLink(link)
+      saveAgentGrowthSnapshot(userId, { code })
       setReferralMessage('Tu enlace está listo para compartir.')
     } catch {
       setReferralMessage('No se pudo crear el enlace. Verifica que tu cuenta siga verificada e inténtalo de nuevo.')

@@ -23,16 +23,24 @@ export interface AgentDashboardData {
   contactMetricsAvailable: boolean
 }
 
-export async function loadAgentDashboard(ownerId: string): Promise<AgentDashboardData> {
-  const profileResult = await supabase.from('profiles')
+export type AgentEligibility = Pick<AgentDashboardData, 'role' | 'isVerifiedAgent'>
+
+/** Fetches only the role/KYC fields needed to gate the private agent panel. */
+export async function loadAgentEligibility(ownerId: string): Promise<AgentEligibility> {
+  const { data, error } = await supabase.from('profiles')
     .select('role, verification_status')
     .eq('id', ownerId)
     .maybeSingle()
-  if (profileResult.error) throw new Error('agent_profile_load_failed')
+  if (error) throw new Error('agent_profile_load_failed')
+  const role = data?.role ?? 'buyer'
+  return {
+    role,
+    isVerifiedAgent: (role === 'agent' || role === 'admin') && data?.verification_status === 'verified',
+  }
+}
 
-  const role = profileResult.data?.role ?? 'buyer'
-  const isVerifiedAgent = (role === 'agent' || role === 'admin')
-    && profileResult.data?.verification_status === 'verified'
+export async function loadAgentDashboard(ownerId: string): Promise<AgentDashboardData> {
+  const { role, isVerifiedAgent } = await loadAgentEligibility(ownerId)
   if (!isVerifiedAgent) return { role, isVerifiedAgent, properties: [], contactMetricsAvailable: false }
 
   const propertiesResult = await supabase

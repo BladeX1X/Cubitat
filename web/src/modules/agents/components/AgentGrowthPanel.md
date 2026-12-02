@@ -22,7 +22,12 @@ con el repositorio de referidos; no accede directamente a tablas.
   pueden leer, se muestra un error con reintento y no se inventa un cero.
 - El conteo de usuarios con plan pagado queda como «Aún no disponible» hasta que
   existan suscripciones y pagos confirmados; nunca se deriva de clics.
+- Guarda localmente solo el código de referido y agregados de captación propios,
+  bajo una clave ligada al UID, para mostrarlos antes de consultar al servidor.
+  La actualización ocurre en segundo plano; el cierre de sesión elimina esa
+  copia y una cuenta distinta nunca la recibe.
 - Esta vista no consulta ni presenta oportunidades, publicaciones, visitas,
   contactos atribuidos ni comisiones.
-- Muestra carga, error de lectura con reintento, enlace listo y resultado de
-  copia con controles táctiles accesibles.
+- Sin copia local, muestra carga y error de lectura con reintento; con una copia
+  local, mantiene el contenido visible durante el refresco y ante un fallo de red.
+  El enlace listo y el resultado de copia usan controles táctiles accesibles.

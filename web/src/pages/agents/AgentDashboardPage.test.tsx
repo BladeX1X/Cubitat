@@ -1,11 +1,10 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { AgentDashboardPage } from './AgentDashboardPage'
-import { loadAgentDashboard } from '../../modules/agents/agentDashboardRepository'
+import { loadAgentEligibility } from '../../modules/agents/agentDashboardRepository'
 
 vi.mock('../../modules/agents/agentDashboardRepository', () => ({
-  loadAgentDashboard: vi.fn(),
-  setOwnerPropertyVisibility: vi.fn(),
+  loadAgentEligibility: vi.fn(),
 }))
 vi.mock('../../shared/config/features', () => ({ PHASE_TWO_ENABLED: true }))
 
@@ -14,7 +13,7 @@ const mockUser = { id: 'agent-123', email: 'agente@cubitat.cu', app_metadata: {}
 describe('AgentDashboardPage', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    vi.mocked(loadAgentDashboard).mockResolvedValue({ role: 'agent', isVerifiedAgent: true, properties: [], contactMetricsAvailable: true })
+    vi.mocked(loadAgentEligibility).mockResolvedValue({ role: 'agent', isVerifiedAgent: true })
   })
 
   it('keeps the agent dashboard focused on acquisition, without property management', async () => {
@@ -26,7 +25,7 @@ describe('AgentDashboardPage', () => {
   })
 
   it('denies the dashboard to a user without verified agent status', async () => {
-    vi.mocked(loadAgentDashboard).mockResolvedValue({ role: 'user', isVerifiedAgent: false, properties: [], contactMetricsAvailable: false })
+    vi.mocked(loadAgentEligibility).mockResolvedValue({ role: 'user', isVerifiedAgent: false })
     const onNavigateAccount = vi.fn()
     render(<AgentDashboardPage user={mockUser} onNavigateAccount={onNavigateAccount} />)
     expect(await screen.findByRole('alert')).toHaveTextContent('verificación KYC aprobada')
@@ -35,13 +34,13 @@ describe('AgentDashboardPage', () => {
   })
 
   it('shows a safe load error and retries the profile request', async () => {
-    vi.mocked(loadAgentDashboard).mockRejectedValueOnce(new Error('private backend details'))
+    vi.mocked(loadAgentEligibility).mockRejectedValueOnce(new Error('private backend details'))
     render(<AgentDashboardPage user={mockUser} />)
     const alert = await screen.findByRole('alert')
     expect(alert).toHaveTextContent('No se pudo cargar')
     expect(alert).not.toHaveTextContent('private backend details')
-    vi.mocked(loadAgentDashboard).mockResolvedValue({ role: 'agent', isVerifiedAgent: true, properties: [], contactMetricsAvailable: true })
+    vi.mocked(loadAgentEligibility).mockResolvedValue({ role: 'agent', isVerifiedAgent: true })
     fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
-    await waitFor(() => expect(loadAgentDashboard).toHaveBeenCalledTimes(2))
+    await waitFor(() => expect(loadAgentEligibility).toHaveBeenCalledTimes(2))
   })
 })

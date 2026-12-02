@@ -56,7 +56,7 @@ describe('MyMaterialListingsPage account navigation', () => {
     expect(screen.getByRole('region', { name: 'Mis materiales' })).toHaveTextContent(/0 anuncios o borradores/)
   })
 
-  it('shows the owner snapshot immediately while refreshing material listings', async () => {
+  it('shows the owner snapshot immediately without a refresh banner or waiting for drafts', async () => {
     const cachedListing = {
       id: 'cached-material', slug: 'cached-material', title: 'Cemento guardado', category: 'cemento' as const,
       description: 'Anuncio guardado localmente', price: 12.5, currency: 'USD' as const, province: 'La Habana',
@@ -64,13 +64,16 @@ describe('MyMaterialListingsPage account navigation', () => {
       photoUrls: [], photoPaths: [], updatedAt: '2026-12-01T12:00:00.000Z', status: 'published' as const,
     }
     snapshotMocks.readOwned.mockResolvedValue([cachedListing])
+    draftMocks.listDrafts.mockReturnValue(new Promise(() => {}))
+    draftMocks.listEditDrafts.mockReturnValue(new Promise(() => {}))
     vi.mocked(fetchMyMaterialListings).mockReturnValue(new Promise(() => {}))
 
     render(<MyMaterialListingsPage onCreate={vi.fn()} onEdit={vi.fn()} onNavigateAccount={vi.fn()} onNavigateFavorites={vi.fn()} onNavigateMyProperties={vi.fn()} onNavigateMyMaterials={vi.fn()} userId="owner" />)
 
     expect(await screen.findByRole('heading', { name: 'Cemento guardado' })).toBeInTheDocument()
     expect(screen.queryByText('Cargando anuncios…')).not.toBeInTheDocument()
-    expect(screen.getByRole('status')).toHaveTextContent('mientras actualizamos los anuncios')
+    expect(screen.queryByText(/Mostrando tus datos guardados/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/cargando anuncios/i)).not.toBeInTheDocument()
   })
 
   it('keeps the agent dashboard in the account sidebar', async () => {

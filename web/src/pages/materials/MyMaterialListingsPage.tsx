@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Boxes, Loader2, MapPin, Pencil, RefreshCw, Trash2 } from 'lucide-react'
+import { Boxes, MapPin, Pencil, RefreshCw, Trash2 } from 'lucide-react'
 import { Button } from '../../shared/ui/button'
 import { fetchMyMaterialListings } from '../../modules/materials/materialRepository'
 import { hasPendingMaterialEdit } from '../../modules/materials/materialEditDraft'
@@ -108,7 +108,6 @@ export function MyMaterialListingsPage({ onCreate, onEdit, onNavigateAccount, on
   const draftsLoading = Boolean(userId) && draftsLoadedForUser !== userId
   const [editDrafts, setEditDrafts] = useState<MarketplaceDraft[]>([])
   const [error, setError] = useState(false)
-  const [snapshotStatus, setSnapshotStatus] = useState<'none' | 'refreshing' | 'offline'>('none')
   const [statusFilter, setStatusFilter] = useState<MaterialFilter>('all')
 
   useSEO({ title: 'Mis anuncios de materiales | Cubitat' })
@@ -116,8 +115,6 @@ export function MyMaterialListingsPage({ onCreate, onEdit, onNavigateAccount, on
   const load = useCallback(async () => {
     const requestId = ++loadRequestRef.current
     setError(false)
-    const hasCurrentSnapshot = listingsLoadedForUserRef.current === userId
-    if (hasCurrentSnapshot) setSnapshotStatus('refreshing')
     const cachedListingsPromise = userId
       ? readOwnedMarketplaceSnapshot<OwnedMaterialListing>('material', userId).catch(() => null)
       : Promise.resolve(null)
@@ -130,7 +127,6 @@ export function MyMaterialListingsPage({ onCreate, onEdit, onNavigateAccount, on
         setListingSnapshot({ userId, listings: cachedListings })
         listingsLoadedForUserRef.current = userId
         setListingsLoadedForUser(userId)
-        setSnapshotStatus('refreshing')
       }
       const ownListings = await remoteListingsPromise
       if (requestId !== loadRequestRef.current) return
@@ -138,14 +134,8 @@ export function MyMaterialListingsPage({ onCreate, onEdit, onNavigateAccount, on
       setListingSnapshot({ userId, listings: ownListings })
       listingsLoadedForUserRef.current = userId
       setListingsLoadedForUser(userId)
-      setSnapshotStatus('none')
     } catch {
       if (requestId !== loadRequestRef.current) return
-      if (cachedListings && listingsLoadedForUserRef.current === userId) {
-        setSnapshotStatus('offline')
-      } else if (hasCurrentSnapshot) {
-        setSnapshotStatus('offline')
-      }
       setError(true)
     } finally {
       if (requestId === loadRequestRef.current && listingsLoadedForUserRef.current !== userId) {
@@ -186,10 +176,9 @@ export function MyMaterialListingsPage({ onCreate, onEdit, onNavigateAccount, on
   const visibleDrafts = statusFilter === 'all' || statusFilter === 'draft' ? drafts : []
 
   return <AccountLayout active="materials" userRole={userRole} onNavigateAccount={onNavigateAccount} onNavigateFavorites={onNavigateFavorites} onNavigateMyProperties={onNavigateMyProperties} onNavigateMyServices={onNavigateMyServices} onNavigateMyMaterials={onNavigateMyMaterials} onNavigateAgentDashboard={onNavigateAgentDashboard}>
-    <AccountListingsFrame eyebrow="Materiales" title="Mis materiales" description="Administra, edita y controla los anuncios de materiales que has publicado en la plataforma." itemCount={itemCount} itemLabel="anuncio o borrador" itemLabelPlural="anuncios o borradores" loading={loading || draftsLoading} loadingLabel="Cargando anuncios…" createLabel="Anunciar material" onCreate={onCreate} secondaryAction={<Button variant="ghost" className="min-h-10" onClick={() => void load()}><RefreshCw size={15} className="mr-2" />Actualizar</Button>} filters={filters} activeFilter={statusFilter} onFilterChange={(filter) => setStatusFilter(filter as MaterialFilter)} filterLabel="Filtrar materiales por estado">
+    <AccountListingsFrame eyebrow="Materiales" title="Mis materiales" description="Administra, edita y controla los anuncios de materiales que has publicado en la plataforma." itemCount={itemCount} itemLabel="anuncio o borrador" itemLabelPlural="anuncios o borradores" loading={loading || (draftsLoading && listings.length === 0)} loadingLabel="Cargando anuncios…" createLabel="Anunciar material" onCreate={onCreate} secondaryAction={<Button variant="ghost" className="min-h-10" onClick={() => void load()}><RefreshCw size={15} className="mr-2" />Actualizar</Button>} filters={filters} activeFilter={statusFilter} onFilterChange={(filter) => setStatusFilter(filter as MaterialFilter)} filterLabel="Filtrar materiales por estado">
       {error && <div role="alert" className="mb-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">No se pudieron cargar tus anuncios.<button className="ml-2 inline-flex min-h-10 items-center gap-1 font-bold underline" onClick={() => void load()}><RefreshCw size={14} />Reintentar</button></div>}
-      {snapshotStatus !== 'none' && <p role="status" className="mb-5 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{snapshotStatus === 'refreshing' ? 'Mostrando tus datos guardados mientras actualizamos los anuncios.' : 'Mostrando la copia guardada en este dispositivo. Puede no incluir cambios recientes.'}</p>}
-      {loading || draftsLoading ? <div role="status" className="flex min-h-48 items-center justify-center gap-2 text-sm text-neutral-500"><Loader2 className="animate-spin" size={18} />Cargando anuncios…</div> : !error && itemCount === 0 ? <div className="rounded-xl border border-dashed border-neutral-200 px-6 py-12 text-center"><p className="font-semibold text-neutral-800">Todavía no has publicado materiales</p><p className="mt-1 text-sm text-neutral-500">Crea un anuncio para que pase a revisión.</p><Button className="mt-4 min-h-11" onClick={onCreate}>Anunciar material</Button></div> : !error && visibleListings.length + visibleDrafts.length === 0 ? <div className="rounded-xl border border-dashed border-neutral-200 px-6 py-12 text-center text-sm text-neutral-600">No hay anuncios en este estado.</div> : <section aria-label="Tus anuncios" className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">{visibleDrafts.map(draft => <MaterialDraftCard key={`draft:${draft.id}`} draft={draft} onResume={() => onResumeDraft?.(draft.id)} onDelete={() => void deleteDraft(draft.id)} />)}{visibleListings.map(listing => <MaterialCard key={listing.id} listing={listing} hasLocalEdit={editDrafts.some(draft => draft.targetId === listing.id && hasPendingMaterialEdit(listing, draft))} onEdit={() => onEdit(listing.id)} />)}</section>}
+      {loading || (draftsLoading && listings.length === 0) ? <div role="status" className="flex min-h-48 items-center justify-center gap-2 text-sm text-neutral-500">Cargando anuncios…</div> : !error && itemCount === 0 ? <div className="rounded-xl border border-dashed border-neutral-200 px-6 py-12 text-center"><p className="font-semibold text-neutral-800">Todavía no has publicado materiales</p><p className="mt-1 text-sm text-neutral-500">Crea un anuncio para que pase a revisión.</p><Button className="mt-4 min-h-11" onClick={onCreate}>Anunciar material</Button></div> : !error && visibleListings.length + visibleDrafts.length === 0 ? <div className="rounded-xl border border-dashed border-neutral-200 px-6 py-12 text-center text-sm text-neutral-600">No hay anuncios en este estado.</div> : <section aria-label="Tus anuncios" className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">{visibleDrafts.map(draft => <MaterialDraftCard key={`draft:${draft.id}`} draft={draft} onResume={() => onResumeDraft?.(draft.id)} onDelete={() => void deleteDraft(draft.id)} />)}{visibleListings.map(listing => <MaterialCard key={listing.id} listing={listing} hasLocalEdit={editDrafts.some(draft => draft.targetId === listing.id && hasPendingMaterialEdit(listing, draft))} onEdit={() => onEdit(listing.id)} />)}</section>}
     </AccountListingsFrame>
   </AccountLayout>
 }

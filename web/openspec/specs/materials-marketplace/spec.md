@@ -95,9 +95,10 @@ mediante anuncios, disponibilidad declarada y consultas directas.
 - GIVEN una cuenta que puede tener anuncios remotos y borradores locales
 - WHEN se abre Mis materiales
 - THEN si existe una copia guardada para el UID actual MUST mostrarla de inmediato
-- AND MUST indicar que se actualiza desde el servidor hasta recibir la respuesta
+- AND MUST actualizarla desde el servidor en segundo plano sin un aviso de copia en pantalla
 - AND una copia de otra cuenta MUST NOT mostrarse
-- AND si no existe copia, el contador MUST permanecer cargando hasta resolver ambas fuentes
+- AND la carga de borradores locales MUST NOT ocultar anuncios ya disponibles
+- AND si no existe copia ni anuncio, el contador MUST permanecer cargando hasta resolver ambas fuentes
 - AND MUST NOT mostrar cero ni un estado vacío antes de confirmar que no hay anuncios ni borradores
 
 - **GIVEN** un vendedor autenticado

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { BriefcaseBusiness, Loader2, MapPin, Pencil, RefreshCw, Trash2 } from 'lucide-react'
+import { BriefcaseBusiness, MapPin, Pencil, RefreshCw, Trash2 } from 'lucide-react'
 import { fetchMyHomeServiceProviders } from '../../modules/home-services/homeServiceRepository'
 import { hasPendingServiceEdit } from '../../modules/home-services/serviceEditDraft'
 import { HOME_SERVICE_CATEGORY_LABELS, type OwnedHomeServiceProvider } from '../../modules/home-services/types'
@@ -96,7 +96,6 @@ export function MyServiceProfilesPage({ onCreate, onEdit, onNavigateAccount, onN
   const draftsLoading = Boolean(userId) && draftsLoadedForUser !== userId
   const [editDrafts, setEditDrafts] = useState<MarketplaceDraft[]>([])
   const [error, setError] = useState(false)
-  const [snapshotStatus, setSnapshotStatus] = useState<'none' | 'refreshing' | 'offline'>('none')
   const [statusFilter, setStatusFilter] = useState<ServiceFilter>('all')
 
   useSEO({ title: 'Mis perfiles de servicios | Cubitat' })
@@ -104,8 +103,6 @@ export function MyServiceProfilesPage({ onCreate, onEdit, onNavigateAccount, onN
   const load = useCallback(async () => {
     const requestId = ++loadRequestRef.current
     setError(false)
-    const hasCurrentSnapshot = profilesLoadedForUserRef.current === userId
-    if (hasCurrentSnapshot) setSnapshotStatus('refreshing')
     const cachedProfilesPromise = userId
       ? readOwnedMarketplaceSnapshot<OwnedHomeServiceProvider>('service', userId).catch(() => null)
       : Promise.resolve(null)
@@ -118,7 +115,6 @@ export function MyServiceProfilesPage({ onCreate, onEdit, onNavigateAccount, onN
         setProfileSnapshot({ userId, profiles: cachedProfiles })
         profilesLoadedForUserRef.current = userId
         setProfilesLoadedForUser(userId)
-        setSnapshotStatus('refreshing')
       }
       const ownProfiles = await remoteProfilesPromise
       if (requestId !== loadRequestRef.current) return
@@ -126,14 +122,8 @@ export function MyServiceProfilesPage({ onCreate, onEdit, onNavigateAccount, onN
       setProfileSnapshot({ userId, profiles: ownProfiles })
       profilesLoadedForUserRef.current = userId
       setProfilesLoadedForUser(userId)
-      setSnapshotStatus('none')
     } catch {
       if (requestId !== loadRequestRef.current) return
-      if (cachedProfiles && profilesLoadedForUserRef.current === userId) {
-        setSnapshotStatus('offline')
-      } else if (hasCurrentSnapshot) {
-        setSnapshotStatus('offline')
-      }
       setError(true)
     } finally {
       if (requestId === loadRequestRef.current && profilesLoadedForUserRef.current !== userId) {
@@ -174,10 +164,9 @@ export function MyServiceProfilesPage({ onCreate, onEdit, onNavigateAccount, onN
   const visibleDrafts = statusFilter === 'all' || statusFilter === 'draft' ? drafts : []
 
   return <AccountLayout active="services" userRole={userRole} onNavigateAccount={onNavigateAccount} onNavigateFavorites={onNavigateFavorites} onNavigateMyProperties={onNavigateMyProperties} onNavigateMyServices={onNavigateMyServices} onNavigateMyMaterials={onNavigateMyMaterials} onNavigateAgentDashboard={onNavigateAgentDashboard}>
-    <AccountListingsFrame eyebrow="Servicios" title="Mis servicios" description="Administra, edita y controla los perfiles de servicios que has publicado en la plataforma." itemCount={itemCount} itemLabel="perfil o borrador" itemLabelPlural="perfiles o borradores" loading={loading || draftsLoading} loadingLabel="Cargando perfiles…" createLabel="Crear perfil" onCreate={onCreate} secondaryAction={<Button variant="ghost" className="min-h-10" onClick={() => void load()}><RefreshCw size={15} className="mr-2" />Actualizar</Button>} filters={filters} activeFilter={statusFilter} onFilterChange={(filter) => setStatusFilter(filter as ServiceFilter)} filterLabel="Filtrar servicios por estado">
+    <AccountListingsFrame eyebrow="Servicios" title="Mis servicios" description="Administra, edita y controla los perfiles de servicios que has publicado en la plataforma." itemCount={itemCount} itemLabel="perfil o borrador" itemLabelPlural="perfiles o borradores" loading={loading || (draftsLoading && profiles.length === 0)} loadingLabel="Cargando perfiles…" createLabel="Crear perfil" onCreate={onCreate} secondaryAction={<Button variant="ghost" className="min-h-10" onClick={() => void load()}><RefreshCw size={15} className="mr-2" />Actualizar</Button>} filters={filters} activeFilter={statusFilter} onFilterChange={(filter) => setStatusFilter(filter as ServiceFilter)} filterLabel="Filtrar servicios por estado">
       {error && <div role="alert" className="mb-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">No se pudieron cargar tus perfiles.<button className="ml-2 inline-flex min-h-10 items-center gap-1 font-bold underline" onClick={() => void load()}><RefreshCw size={14} />Reintentar</button></div>}
-      {snapshotStatus !== 'none' && <p role="status" className="mb-5 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{snapshotStatus === 'refreshing' ? 'Mostrando tus datos guardados mientras actualizamos los perfiles.' : 'Mostrando la copia guardada en este dispositivo. Puede no incluir cambios recientes.'}</p>}
-      {loading || draftsLoading ? <div role="status" className="flex min-h-48 items-center justify-center gap-2 text-sm text-neutral-500"><Loader2 className="animate-spin" size={18} />Cargando perfiles…</div> : !error && itemCount === 0 ? <div className="rounded-xl border border-dashed border-neutral-200 px-6 py-12 text-center"><p className="font-semibold text-neutral-800">Todavía no tienes perfiles de servicios</p><p className="mt-1 text-sm text-neutral-500">Crea un perfil para que pase a revisión.</p><Button className="mt-4 min-h-11" onClick={onCreate}>Crear perfil</Button></div> : !error && visibleProfiles.length + visibleDrafts.length === 0 ? <div className="rounded-xl border border-dashed border-neutral-200 px-6 py-12 text-center text-sm text-neutral-600">No hay perfiles en este estado.</div> : <section aria-label="Tus perfiles" className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">{visibleDrafts.map(draft => <ServiceDraftCard key={`draft:${draft.id}`} draft={draft} onResume={() => onResumeDraft?.(draft.id)} onDelete={() => void deleteDraft(draft.id)} />)}{visibleProfiles.map(profile => <ServiceCard key={profile.id} profile={profile} hasLocalEdit={editDrafts.some(draft => draft.targetId === profile.id && hasPendingServiceEdit(profile, draft))} onEdit={() => onEdit(profile.id)} />)}</section>}
+      {loading || (draftsLoading && profiles.length === 0) ? <div role="status" className="flex min-h-48 items-center justify-center gap-2 text-sm text-neutral-500">Cargando perfiles…</div> : !error && itemCount === 0 ? <div className="rounded-xl border border-dashed border-neutral-200 px-6 py-12 text-center"><p className="font-semibold text-neutral-800">Todavía no tienes perfiles de servicios</p><p className="mt-1 text-sm text-neutral-500">Crea un perfil para que pase a revisión.</p><Button className="mt-4 min-h-11" onClick={onCreate}>Crear perfil</Button></div> : !error && visibleProfiles.length + visibleDrafts.length === 0 ? <div className="rounded-xl border border-dashed border-neutral-200 px-6 py-12 text-center text-sm text-neutral-600">No hay perfiles en este estado.</div> : <section aria-label="Tus perfiles" className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">{visibleDrafts.map(draft => <ServiceDraftCard key={`draft:${draft.id}`} draft={draft} onResume={() => onResumeDraft?.(draft.id)} onDelete={() => void deleteDraft(draft.id)} />)}{visibleProfiles.map(profile => <ServiceCard key={profile.id} profile={profile} hasLocalEdit={editDrafts.some(draft => draft.targetId === profile.id && hasPendingServiceEdit(profile, draft))} onEdit={() => onEdit(profile.id)} />)}</section>}
     </AccountListingsFrame>
   </AccountLayout>
 }

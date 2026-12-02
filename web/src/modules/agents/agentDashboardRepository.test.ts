@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { loadAgentDashboard, setOwnerPropertyVisibility } from './agentDashboardRepository'
+import { loadAgentDashboard, loadAgentEligibility, setOwnerPropertyVisibility } from './agentDashboardRepository'
 import { supabase } from '../../shared/lib/supabaseClient'
 
 vi.mock('../../shared/lib/supabaseClient', () => ({
@@ -32,6 +32,14 @@ describe('agentDashboardRepository', () => {
     expect(result.isVerifiedAgent).toBe(false)
     expect(result.properties).toEqual([])
     expect(supabase.from).toHaveBeenCalledTimes(1)
+  })
+
+  it('checks only role and verification before opening the acquisition panel', async () => {
+    mockProfile('agent', 'verified')
+
+    await expect(loadAgentEligibility('agent-1')).resolves.toEqual({ role: 'agent', isVerifiedAgent: true })
+    expect(supabase.from).toHaveBeenCalledTimes(1)
+    expect(supabase.rpc).not.toHaveBeenCalled()
   })
 
   it('treats a verified administrator as an eligible agent', async () => {

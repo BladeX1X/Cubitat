@@ -64,9 +64,10 @@ calidad del trabajo.
 - GIVEN una cuenta que puede tener perfiles remotos y borradores locales
 - WHEN se abre Mis servicios
 - THEN si existe una copia guardada para el UID actual MUST mostrarla de inmediato
-- AND MUST indicar que se actualiza desde el servidor hasta recibir la respuesta
+- AND MUST actualizarla desde el servidor en segundo plano sin un aviso de copia en pantalla
 - AND una copia de otra cuenta MUST NOT mostrarse
-- AND si no existe copia, el contador MUST permanecer cargando hasta resolver ambas fuentes
+- AND la carga de borradores locales MUST NOT ocultar perfiles ya disponibles
+- AND si no existe copia ni perfil, el contador MUST permanecer cargando hasta resolver ambas fuentes
 - AND MUST NOT mostrar cero ni un estado vacío antes de confirmar que no hay perfiles ni borradores
 
 - **GIVEN** un usuario autenticado

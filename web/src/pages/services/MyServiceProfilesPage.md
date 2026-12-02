@@ -21,11 +21,11 @@ aparecer en el directorio hasta que Moderación lo apruebe nuevamente.
   servidor, fotos nuevas o una solicitud explícita de envío al recuperar
   conexión. Los autoguardados idénticos no muestran estado pendiente; la
   comparación ignora el paso del formulario y las URLs firmadas temporales.
-- La página conserva los estados de carga, error, vacío, reintento y copia offline.
-- Si existe una copia local del usuario actual, se muestra inmediatamente con
-  un aviso mientras se actualiza desde el servidor. Si no existe, el contador y
-  la cuadrícula permanecen cargando hasta resolver los perfiles y borradores;
-  así no aparecen un cero ni un estado vacío provisionales.
+- La página conserva los estados iniciales de carga, error, vacío y reintento.
+- Si existe una copia local del usuario actual, se muestra inmediatamente y se
+  actualiza en segundo plano sin un aviso de copia o sincronización. La carga de
+  borradores no bloquea perfiles que ya están disponibles; cuando no hay perfiles
+  conocidos, se espera a resolver perfiles y borradores antes de mostrar el vacío.
 - La copia está asociada al UID actual; nunca se presenta al cambiar de cuenta.
 - La gestión se integra en `AccountLayout`; los roles agente/admin conservan el
   acceso al Panel de Agente.
