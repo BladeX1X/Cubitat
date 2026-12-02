@@ -543,7 +543,6 @@
 /* Disable sticky positioning for the main header on the search results page */
 .is-results-page .site-header {
   position: relative;
-  min-height: 64px;
 }
 
 @media (max-width: 768px) {
@@ -553,26 +552,6 @@
 
   body:has(.app-shell.is-results-page) {
     padding-bottom: 0;
-  }
-
-  .app-shell.is-results-page .site-header {
-    min-height: 50px;
-    padding: 8px 16px;
-  }
-
-  .app-shell.is-results-page .brand-logo {
-    width: min(140px, 40vw);
-  }
-
-  .app-shell.is-results-page .mobile-header-actions {
-    gap: 8px;
-  }
-
-  .app-shell.is-results-page .mobile-notification-button,
-  .app-shell.is-results-page .mobile-menu-button,
-  .app-shell.is-results-page .mobile-notifications .notification-trigger {
-    width: 48px;
-    height: 48px;
   }
 
   .app-shell.is-results-page .mobile-bottom-nav {
