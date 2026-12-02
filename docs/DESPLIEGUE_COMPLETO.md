@@ -1237,7 +1237,7 @@ F4 sigue pendiente de QA autenticado y prueba en dispositivo real para crear/edi
 
 La alerta Dependabot #2/CVE-2026-140009 afectaba `ws@8.21.0`, dependencia transitiva de Wrangler/Miniflare y happy-dom. Se fijó el override global a `ws@8.23.1`, versión corregida; `npm ci --ignore-scripts`, `npm audit --audit-level=low`, lint, 1.285 pruebas y build estándar pasan. No cambia el bundle de cliente ni el Worker productivo y no requiere otro despliegue. Evidencia: PR documental/correctivo de auditoría abierto desde `docs/audit-closeout-20261201`.
 
-## Mapa de Servicios y Materiales conserva las fotos — candidata — 2026-12-02
+## Mapa de Servicios y Materiales conserva las fotos — Producción — 2026-12-02
 
 Comprar mantiene mapa, resultados y fotos en la misma colección de propiedades.
 Servicios y Materiales consultan además el conjunto cartográfico completo y
@@ -1247,6 +1247,20 @@ La corrección reutiliza las URLs firmadas ya cargadas por ID y conserva las del
 mapa para tarjetas que aparecen por primera vez. No modifica consultas de datos,
 coordenadas, publicaciones ni buckets.
 
-Verificación local: lint PASS, 276 archivos/1.293 pruebas PASS, build PASS y
-E2E de mapa escritorio/móvil 4/4 PASS. **Pendiente integrar y desplegar; no
-marcar como verificado en producción.**
+Verificación de release: lint PASS, 276 archivos/1.293 pruebas PASS, build
+estricto Fase 4 PASS, mapa escritorio/móvil E2E 4/4 PASS. PR #344 integrada en
+`main` (`509913bace3996f2afdbd92bc1e40da5a1fec490`). Worker `cubitat1` publicado
+al 100 % con versión `b4e5515b-7845-4090-a8f8-e8be4dee939e`.
+
+QA visual de solo lectura en Producción: `/servicios` muestra el directorio y
+abre su mapa; `/materiales` muestra 20 anuncios, abre el mapa, y al seleccionar
+un cluster actualiza el área visible a 8 anuncios. Tras la selección se
+conservaron 6 de las 7 URLs de imagen existentes en el conjunto visible y 4
+imágenes tenían carga completada en el viewport revisado. Los anuncios sin foto
+siguen mostrando su estado vacío original; no se generaron fotos. No se ejecutó
+una medición A/B de velocidad, por lo que no se afirma una mejora numérica.
+
+El check requerido de calidad y el de seguridad de base de datos pasaron en el
+PR. El check independiente del build Cloudflare `cubitat1-phase2-dev` falló; no
+bloqueó la integración ni el despliegue separado de Producción. No hubo cambios
+de base de datos ni escrituras en anuncios.
