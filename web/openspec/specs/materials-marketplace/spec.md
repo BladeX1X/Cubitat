@@ -94,9 +94,11 @@ mediante anuncios, disponibilidad declarada y consultas directas.
 #### Scenario: Mostrar el total de anuncios después de completar la carga
 - GIVEN una cuenta que puede tener anuncios remotos y borradores locales
 - WHEN se abre Mis materiales
-- THEN el contador MUST mostrar un estado de carga hasta resolver ambas fuentes
-- AND MUST NOT mostrar cero antes de confirmar que no hay anuncios ni borradores
-- AND MUST mantener el listado en carga, sin presentar un estado vacío provisional
+- THEN si existe una copia guardada para el UID actual MUST mostrarla de inmediato
+- AND MUST indicar que se actualiza desde el servidor hasta recibir la respuesta
+- AND una copia de otra cuenta MUST NOT mostrarse
+- AND si no existe copia, el contador MUST permanecer cargando hasta resolver ambas fuentes
+- AND MUST NOT mostrar cero ni un estado vacío antes de confirmar que no hay anuncios ni borradores
 
 - **GIVEN** un vendedor autenticado
 - **WHEN** crea o modifica un anuncio

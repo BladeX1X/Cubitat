@@ -7,14 +7,18 @@ const draftMocks = vi.hoisted(() => ({
   listDrafts: vi.fn(async () => [] as Array<Record<string, unknown>>),
   listEditDrafts: vi.fn(async () => [] as Array<Record<string, unknown>>),
 }))
+const snapshotMocks = vi.hoisted(() => ({
+  readOwned: vi.fn(async () => null as Array<Record<string, unknown>> | null),
+  saveOwned: vi.fn(async () => {}),
+}))
 vi.mock('../../modules/materials/materialRepository', () => ({
   fetchMyMaterialListings: vi.fn(),
 }))
 vi.mock('../publish/marketplaceDraftStorage', () => ({
   listMarketplaceDrafts: draftMocks.listDrafts,
   listMarketplaceEditDrafts: draftMocks.listEditDrafts,
-  readOwnedMarketplaceSnapshot: vi.fn(async () => null),
-  saveOwnedMarketplaceSnapshot: vi.fn(async () => {}),
+  readOwnedMarketplaceSnapshot: snapshotMocks.readOwned,
+  saveOwnedMarketplaceSnapshot: snapshotMocks.saveOwned,
   removeMarketplaceDraft: vi.fn(async () => {}),
 }))
 vi.mock('../../shared/config/features', () => ({ PHASE_TWO_ENABLED: true }))
@@ -23,8 +27,12 @@ describe('MyMaterialListingsPage account navigation', () => {
   beforeEach(() => {
     draftMocks.listEditDrafts.mockReset()
     draftMocks.listDrafts.mockReset()
+    snapshotMocks.readOwned.mockReset()
+    snapshotMocks.saveOwned.mockReset()
     draftMocks.listDrafts.mockResolvedValue([])
     draftMocks.listEditDrafts.mockResolvedValue([])
+    snapshotMocks.readOwned.mockResolvedValue(null)
+    snapshotMocks.saveOwned.mockResolvedValue()
     vi.mocked(fetchMyMaterialListings).mockResolvedValue([])
   })
 
@@ -46,6 +54,23 @@ describe('MyMaterialListingsPage account navigation', () => {
     resolveDrafts([])
     await screen.findByText('Todavía no has publicado materiales')
     expect(screen.getByRole('region', { name: 'Mis materiales' })).toHaveTextContent(/0 anuncios o borradores/)
+  })
+
+  it('shows the owner snapshot immediately while refreshing material listings', async () => {
+    const cachedListing = {
+      id: 'cached-material', slug: 'cached-material', title: 'Cemento guardado', category: 'cemento' as const,
+      description: 'Anuncio guardado localmente', price: 12.5, currency: 'USD' as const, province: 'La Habana',
+      municipality: 'Plaza', coordinates: null, availability: 'available' as const, phone: null, whatsapp: null,
+      photoUrls: [], photoPaths: [], updatedAt: '2026-12-01T12:00:00.000Z', status: 'published' as const,
+    }
+    snapshotMocks.readOwned.mockResolvedValue([cachedListing])
+    vi.mocked(fetchMyMaterialListings).mockReturnValue(new Promise(() => {}))
+
+    render(<MyMaterialListingsPage onCreate={vi.fn()} onEdit={vi.fn()} onNavigateAccount={vi.fn()} onNavigateFavorites={vi.fn()} onNavigateMyProperties={vi.fn()} onNavigateMyMaterials={vi.fn()} userId="owner" />)
+
+    expect(await screen.findByRole('heading', { name: 'Cemento guardado' })).toBeInTheDocument()
+    expect(screen.queryByText('Cargando anuncios…')).not.toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('mientras actualizamos los anuncios')
   })
 
   it('keeps the agent dashboard in the account sidebar', async () => {

@@ -22,9 +22,11 @@ aparecer en el directorio hasta que Moderación lo apruebe nuevamente.
   conexión. Los autoguardados idénticos no muestran estado pendiente; la
   comparación ignora el paso del formulario y las URLs firmadas temporales.
 - La página conserva los estados de carga, error, vacío, reintento y copia offline.
-- El contador permanece en carga hasta resolver los perfiles remotos y los
-  borradores locales, y la cuadrícula conserva su estado de carga en ese
-  intervalo; así no aparecen un cero ni un estado vacío provisionales.
+- Si existe una copia local del usuario actual, se muestra inmediatamente con
+  un aviso mientras se actualiza desde el servidor. Si no existe, el contador y
+  la cuadrícula permanecen cargando hasta resolver los perfiles y borradores;
+  así no aparecen un cero ni un estado vacío provisionales.
+- La copia está asociada al UID actual; nunca se presenta al cambiar de cuenta.
 - La gestión se integra en `AccountLayout`; los roles agente/admin conservan el
   acceso al Panel de Agente.
 

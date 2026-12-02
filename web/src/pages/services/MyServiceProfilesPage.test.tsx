@@ -7,14 +7,18 @@ const draftMocks = vi.hoisted(() => ({
   listDrafts: vi.fn(async () => [] as Array<Record<string, unknown>>),
   listEditDrafts: vi.fn(async () => [] as Array<Record<string, unknown>>),
 }))
+const snapshotMocks = vi.hoisted(() => ({
+  readOwned: vi.fn(async () => null as Array<Record<string, unknown>> | null),
+  saveOwned: vi.fn(async () => {}),
+}))
 vi.mock('../../modules/home-services/homeServiceRepository', () => ({
   fetchMyHomeServiceProviders: vi.fn(),
 }))
 vi.mock('../publish/marketplaceDraftStorage', () => ({
   listMarketplaceDrafts: draftMocks.listDrafts,
   listMarketplaceEditDrafts: draftMocks.listEditDrafts,
-  readOwnedMarketplaceSnapshot: vi.fn(async () => null),
-  saveOwnedMarketplaceSnapshot: vi.fn(async () => {}),
+  readOwnedMarketplaceSnapshot: snapshotMocks.readOwned,
+  saveOwnedMarketplaceSnapshot: snapshotMocks.saveOwned,
   removeMarketplaceDraft: vi.fn(async () => {}),
 }))
 vi.mock('../../shared/config/features', () => ({ PHASE_TWO_ENABLED: true }))
@@ -23,8 +27,12 @@ describe('MyServiceProfilesPage account navigation', () => {
   beforeEach(() => {
     draftMocks.listEditDrafts.mockReset()
     draftMocks.listDrafts.mockReset()
+    snapshotMocks.readOwned.mockReset()
+    snapshotMocks.saveOwned.mockReset()
     draftMocks.listDrafts.mockResolvedValue([])
     draftMocks.listEditDrafts.mockResolvedValue([])
+    snapshotMocks.readOwned.mockResolvedValue(null)
+    snapshotMocks.saveOwned.mockResolvedValue()
     vi.mocked(fetchMyHomeServiceProviders).mockResolvedValue([])
   })
 
@@ -46,6 +54,23 @@ describe('MyServiceProfilesPage account navigation', () => {
     resolveDrafts([])
     await screen.findByText('Todavía no tienes perfiles de servicios')
     expect(screen.getByRole('region', { name: 'Mis servicios' })).toHaveTextContent(/0 perfiles o borradores/)
+  })
+
+  it('shows the owner snapshot immediately while refreshing service profiles', async () => {
+    const cachedProfile = {
+      id: 'cached-service', slug: 'cached-service', displayName: 'Plomería guardada',
+      category: 'plomeria' as const, description: 'Servicio guardado localmente', province: 'La Habana',
+      municipalities: ['Plaza'], coordinates: null, phone: null, whatsapp: null,
+      galleryUrls: [], galleryReferences: [], updatedAt: '2026-12-01T12:00:00.000Z', status: 'published' as const,
+    }
+    snapshotMocks.readOwned.mockResolvedValue([cachedProfile])
+    vi.mocked(fetchMyHomeServiceProviders).mockReturnValue(new Promise(() => {}))
+
+    render(<MyServiceProfilesPage onCreate={vi.fn()} onEdit={vi.fn()} onNavigateAccount={vi.fn()} onNavigateFavorites={vi.fn()} onNavigateMyProperties={vi.fn()} onNavigateMyServices={vi.fn()} userId="owner" />)
+
+    expect(await screen.findByRole('heading', { name: 'Plomería guardada' })).toBeInTheDocument()
+    expect(screen.queryByText('Cargando perfiles…')).not.toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('mientras actualizamos los perfiles')
   })
 
   it('keeps the agent dashboard in the account sidebar', async () => {
