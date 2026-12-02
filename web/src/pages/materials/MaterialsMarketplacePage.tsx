@@ -21,7 +21,7 @@ import { MarketplaceMapToggle } from '../../modules/marketplace/MarketplaceMapTo
 import { MarketplaceCatalogHeader } from '../../modules/marketplace/MarketplaceCatalogHeader'
 import { PHASE_FOUR_MAT_ENABLED } from '../../shared/config/features'
 import { fetchMaterialListing, fetchMaterialListings, fetchMaterialListingsForMap, sendMaterialInquiry } from '../../modules/materials/materialRepository'
-import { EMPTY_CATALOG_MAP_SCOPE, getSelectedCatalogMapListingIds, selectCatalogMapGroup, updateCatalogMapViewport } from '../../modules/catalog-explorer/catalogMapScope'
+import { EMPTY_CATALOG_MAP_SCOPE, getSelectedCatalogMapListingIds, preserveLoadedCatalogMapPhotos, selectCatalogMapGroup, updateCatalogMapViewport } from '../../modules/catalog-explorer/catalogMapScope'
 import type { CatalogMapListing } from '../../modules/maps/types'
 import { MATERIAL_CATEGORIES, MATERIAL_CATEGORY_LABELS, type MaterialCategory, type MaterialListing } from '../../modules/materials/types'
 import { cubanProvinces } from '../../shared/data/cubaLocations'
@@ -152,8 +152,14 @@ export function MaterialsMarketplacePage({ onRequireLogin }: MaterialsMarketplac
   const visibleMapListings = useMemo(() => {
     if (!mapOpen || mapScope.listingIds === null) return null
     const ids = new Set(mapScope.listingIds)
-    return mapListingsData.filter((item) => ids.has(item.id))
-  }, [mapOpen, mapListingsData, mapScope.listingIds])
+    const selectedListings = mapListingsData.filter((item) => ids.has(item.id))
+    return preserveLoadedCatalogMapPhotos(
+      selectedListings,
+      listings,
+      (item) => item.photoUrls,
+      (item, photoUrls) => ({ ...item, photoUrls }),
+    )
+  }, [mapOpen, mapListingsData, mapScope.listingIds, listings])
   const displayedListings = visibleMapListings ?? listings
   const mapListings = useMemo<CatalogMapListing[]>(() => mapListingsData.map((item) => ({
     id: item.id,

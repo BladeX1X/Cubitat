@@ -150,6 +150,9 @@ actualiza el perfil antes de completar el lote.
 - La consulta cartográfica firma únicamente la portada por perfil, agrupando
   firmas de Storage por página y sin transformación individual. Las tarjetas
   filtradas por puntos o grupos deben conservar sus fotos visibles.
+- Si el resultado cartográfico coincide con perfiles de la página cargada, la
+  interfaz reutiliza sus URLs firmadas; los perfiles fuera de esa página usan
+  la portada firmada por la consulta del mapa.
 - El directorio firma las fotos de la galería para permitir recorrerlas en la
   tarjeta; Favoritos firma solo la portada y la ficha firma la galería completa
   al abrirse. Las tarjetas cargan imágenes bajo demanda, con prioridad para las

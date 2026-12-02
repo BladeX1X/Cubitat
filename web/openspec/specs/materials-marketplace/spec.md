@@ -226,6 +226,9 @@ mediante anuncios, disponibilidad declarada y consultas directas.
 - La consulta cartográfica firma únicamente la portada por anuncio en lotes de
   Storage, sin transformación individual por anuncio. Las tarjetas resultantes
   de una selección del mapa deben conservar sus fotos visibles.
+- Si el resultado cartográfico coincide con anuncios de la página cargada, la
+  interfaz reutiliza sus URLs firmadas; los anuncios fuera de esa página usan
+  la portada firmada por la consulta del mapa.
 
 ## Contrato de imágenes
 
