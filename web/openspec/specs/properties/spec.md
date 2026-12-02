@@ -205,6 +205,14 @@ La gestión de publicaciones MUST mostrar las fotos privadas del propietario usa
 - THEN el cliente MUST NOT descargar ni renderizar esa ruta privada
 - AND MUST mostrar el placeholder sin bloquear las acciones de la publicación
 
+#### Scenario: Mostrar publicaciones locales antes de terminar la actualización
+- GIVEN existe una copia local de las publicaciones del usuario autenticado
+- WHEN abre Mis Publicaciones y la consulta remota sigue en curso
+- THEN la lista local MUST aparecer sin esperar la respuesta remota ni la descarga de portadas privadas
+- AND la respuesta remota MUST actualizar la lista al terminar
+- AND si la consulta remota falla, MUST conservar la lista local sin mostrar un aviso de que está desactualizada
+- AND MUST NOT mostrar publicaciones de otra cuenta
+
 #### Scenario: Completar propiedades relacionadas sin repetir anuncios
 - GIVEN una ficha pública con menos de tres propiedades relacionadas en la misma provincia
 - WHEN el sistema consulta anuncios adicionales del mismo tipo y operación

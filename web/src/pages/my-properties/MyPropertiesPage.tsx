@@ -123,6 +123,63 @@ const PLACEHOLDER_IMAGE =
     </svg>`,
   )
 
+async function loadLocalDraftProperties(userId: string): Promise<Property[]> {
+  try {
+    const localDraftProperties: Property[] = []
+    for (const draftSummary of listPublicationDrafts(userId)) {
+      const draftId = draftSummary.id === 'legacy' ? undefined : draftSummary.id
+      let localDraftCover: string | null = null
+      try {
+        const completeDraft = draftId
+          ? await readCompleteDraft(userId, undefined, draftId)
+          : await readCompleteDraft(userId)
+        localDraftCover = getLocalDraftCoverImage(completeDraft?.images)
+      } catch (error) {
+        logSafeEvent({
+          module: 'my_properties',
+          action: 'load_local_draft_cover',
+          level: 'warn',
+          code: sanitizeErrorReason(error),
+        })
+      }
+      const parsed = draftSummary.formData
+      const municipality = typeof parsed.municipality === 'string' ? parsed.municipality : ''
+      const neighborhood = typeof parsed.neighborhood === 'string' ? parsed.neighborhood : ''
+      const province = typeof parsed.province === 'string' ? parsed.province : 'Cuba'
+      const location = typeof parsed.location === 'string'
+        ? parsed.location
+        : `${municipality}, ${province}`.replace(/^,\s*/, '').replace(/,\s*$/, '')
+      const propertyTypeName = parsed.propertyType === 'apartamento' ? 'Departamento' : parsed.propertyType === 'casa' ? 'Casa' : 'Terreno'
+      const operationName = parsed.operation === 'alquiler' ? 'en renta' : parsed.operation === 'venta' ? 'en venta' : 'en permuta'
+      const draftTitle = `${propertyTypeName} ${operationName} en ${municipality || neighborhood || 'Cuba'} (Borrador)`
+
+      localDraftProperties.push({
+        id: `local_draft:${draftSummary.id}`,
+        title: draftTitle,
+        location,
+        price_usd: parsed.priceUsd ? Number(parsed.priceUsd) : 0,
+        price_currency: parsed.priceCurrency === 'CUP' || parsed.priceCurrency === 'MLC' ? parsed.priceCurrency : 'USD',
+        cover_image: localDraftCover,
+        status: 'local_draft',
+        moderation_message: null,
+        // Legacy localStorage drafts have no trustworthy creation date.
+        // Show an actual save date only when the draft metadata provides one.
+        created_at: draftSummary.updatedAt ?? '',
+        user_id: userId,
+      })
+    }
+    return localDraftProperties
+  } catch (error) {
+    logSafeEvent({
+      module: 'my_properties',
+      action: 'parse_local_draft',
+      level: 'error',
+      code: sanitizeErrorReason(error),
+    })
+    return []
+  }
+}
+
 /* ------------------------------------------------------------------ */
 /*  Sub-components                                                     */
 /* ------------------------------------------------------------------ */
@@ -334,7 +391,6 @@ export function MyPropertiesPage({
   const [statusFilter, setStatusFilter] = useState<PropertyStatusFilter>('all')
   const privatePreviewRows = useRef<Property[]>([])
   const [loading, setLoading] = useState(true)
-  const [showingOfflineCopy, setShowingOfflineCopy] = useState(false)
   const [ownedListingsUnavailable, setOwnedListingsUnavailable] = useState(false)
   const [visibilityLoadingId, setVisibilityLoadingId] = useState<string | null>(null)
   const [visibilityMessage, setVisibilityMessage] = useState<{
@@ -351,96 +407,64 @@ export function MyPropertiesPage({
     async function load() {
       setLoading(true)
       setProperties([])
-      setShowingOfflineCopy(false)
       setOwnedListingsUnavailable(false)
-      try {
-        if (!active) return
+      const cachedPropertiesPromise = readOwnedPropertySnapshot(userId)
+        .then((cached) => cached as Property[] | null)
+        .catch(() => null)
+      const localDraftPropertiesPromise = loadLocalDraftProperties(userId)
+      const remotePropertiesPromise = (async () => {
+        const { data, error } = await supabase
+          .from('properties')
+          .select('id,title,location,price_usd,price_currency,cover_image,status,moderation_message,created_at,user_id,view_count')
+          .eq('user_id', userId)
+          .order('created_at', { ascending: false })
+        if (error) throw error
+        const ownedProperties = (data ?? []) as Property[]
+        void saveOwnedPropertySnapshot(userId, ownedProperties as Array<Record<string, unknown>>).catch(() => {})
+        return ownedProperties
+      })().then(
+        (ownedProperties) => ({ ownedProperties, failed: false }),
+        () => ({ ownedProperties: [] as Property[], failed: true }),
+      )
 
-        let finalProperties: Property[] = []
+      let cachedProperties: Property[] | null = null
+      let localDraftProperties: Property[] = []
+      cachedProperties = await cachedPropertiesPromise
+      if (!active) return
+      if (cachedProperties !== null) {
+        setProperties(cachedProperties)
+        setLoading(false)
+      }
+
+      localDraftProperties = await localDraftPropertiesPromise
+      if (!active) return
+      if (cachedProperties !== null || localDraftProperties.length > 0) {
+        setProperties([...localDraftProperties, ...(cachedProperties ?? [])])
+        setLoading(false)
+      }
+
+      const remoteResult = await remotePropertiesPromise
+      if (!active) return
+      if (remoteResult.failed) {
+        if (cachedProperties === null && localDraftProperties.length === 0) setOwnedListingsUnavailable(true)
+      } else {
+        const ownedProperties = remoteResult.ownedProperties
+        setProperties([...localDraftProperties, ...ownedProperties])
+        setLoading(false)
+
         try {
-          const { data, error } = await supabase
-            .from('properties')
-            .select('id,title,location,price_usd,price_currency,cover_image,status,moderation_message,created_at,user_id,view_count')
-            .eq('user_id', userId)
-            .order('created_at', { ascending: false })
-          if (error) throw error
-          const ownedProperties = (data ?? []) as Property[]
-          void saveOwnedPropertySnapshot(userId, ownedProperties as Array<Record<string, unknown>>).catch(() => {})
-          finalProperties = await createOwnedPropertyCoverPreviews(ownedProperties, userId)
+          const propertiesWithPreviews = await createOwnedPropertyCoverPreviews(ownedProperties, userId)
           if (!active) {
-            revokePrivateImagePreviewUrls(finalProperties)
+            revokePrivateImagePreviewUrls(propertiesWithPreviews)
             return
           }
-          privatePreviewRows.current = finalProperties
+          privatePreviewRows.current = propertiesWithPreviews
+          setProperties([...localDraftProperties, ...propertiesWithPreviews])
         } catch {
-          const cached = await readOwnedPropertySnapshot(userId).catch(() => null)
-          if (cached) {
-            finalProperties = cached as Property[]
-            if (active) setShowingOfflineCopy(true)
-          } else if (active) {
-            setOwnedListingsUnavailable(true)
-          }
+          // The listings remain usable even if private cover previews fail.
         }
-
-        // Listar todos los borradores guardados localmente para esta cuenta.
-        try {
-          const localDraftProperties: Property[] = []
-          for (const draftSummary of listPublicationDrafts(userId)) {
-            const draftId = draftSummary.id === 'legacy' ? undefined : draftSummary.id
-            let localDraftCover: string | null = null
-            try {
-              const completeDraft = draftId
-                ? await readCompleteDraft(userId, undefined, draftId)
-                : await readCompleteDraft(userId)
-              localDraftCover = getLocalDraftCoverImage(completeDraft?.images)
-            } catch (error) {
-              logSafeEvent({
-                module: 'my_properties',
-                action: 'load_local_draft_cover',
-                level: 'warn',
-                code: sanitizeErrorReason(error),
-              })
-          }
-            const parsed = draftSummary.formData
-            const municipality = typeof parsed.municipality === 'string' ? parsed.municipality : ''
-            const neighborhood = typeof parsed.neighborhood === 'string' ? parsed.neighborhood : ''
-            const province = typeof parsed.province === 'string' ? parsed.province : 'Cuba'
-            const location = typeof parsed.location === 'string'
-              ? parsed.location
-              : `${municipality}, ${province}`.replace(/^,\s*/, '').replace(/,\s*$/, '')
-            const propertyTypeName = parsed.propertyType === 'apartamento' ? 'Departamento' : parsed.propertyType === 'casa' ? 'Casa' : 'Terreno'
-            const operationName = parsed.operation === 'alquiler' ? 'en renta' : parsed.operation === 'venta' ? 'en venta' : 'en permuta'
-            const draftTitle = `${propertyTypeName} ${operationName} en ${municipality || neighborhood || 'Cuba'} (Borrador)`
-
-            localDraftProperties.push({
-              id: `local_draft:${draftSummary.id}`,
-              title: draftTitle,
-              location,
-              price_usd: parsed.priceUsd ? Number(parsed.priceUsd) : 0,
-              price_currency: parsed.priceCurrency === 'CUP' || parsed.priceCurrency === 'MLC' ? parsed.priceCurrency : 'USD',
-              cover_image: localDraftCover,
-              status: 'local_draft',
-              moderation_message: null,
-              // Legacy localStorage drafts have no trustworthy creation date.
-              // Show an actual save date only when the draft metadata provides one.
-              created_at: draftSummary.updatedAt ?? '',
-              user_id: userId,
-            })
-          }
-          finalProperties = [...localDraftProperties, ...finalProperties]
-        } catch (e) {
-          logSafeEvent({
-            module: 'my_properties',
-            action: 'parse_local_draft',
-            level: 'error',
-            code: sanitizeErrorReason(e),
-          })
-        }
-
-        if (active) setProperties(finalProperties)
-      } finally {
-        if (active) setLoading(false)
       }
+      if (active) setLoading(false)
     }
     void load()
     return () => {
@@ -548,7 +572,6 @@ export function MyPropertiesPage({
       onNavigateMyMaterials={onNavigateMyMaterials}
       onNavigateAgentDashboard={onNavigateAgentDashboard}
     >
-      {showingOfflineCopy && <p role="status" className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Mostrando la copia guardada en este dispositivo. Puede no incluir cambios recientes.</p>}
       <section className="relative overflow-hidden rounded-md bg-gradient-to-r from-[#155b55] to-[#007565] px-7 py-8 text-white shadow-sm">
         <p className="text-xs font-black uppercase tracking-[0.22em] text-white/60">
           Publicaciones

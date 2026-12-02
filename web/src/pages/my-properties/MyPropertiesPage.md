@@ -104,3 +104,7 @@ Mis publicaciones enumera todos los borradores locales de la cuenta. Cada tarjet
 ## Acceso offline a publicaciones propias — implementación local — 2026-11-30
 
 La lista privada de propiedades se guarda por userId en IndexedDB después de cargarla online. Sin red, Mis publicaciones muestra esa copia y conserva las acciones de edición; si no hay copia local, indica que se requiere conexión en vez de fingir que la cuenta no tiene publicaciones. El formulario de edición usa su borrador completo local previamente guardado como base. La copia de la lista se elimina al cerrar sesión. No se cachean respuestas REST en el service worker. Implementación local; pendiente despliegue.
+
+## Mostrar la copia local mientras se actualiza — implementación local — 2026-12-02
+
+Al abrir Mis publicaciones, la página presenta primero la copia privada de IndexedDB y los borradores locales de la cuenta. La consulta remota actualiza esas tarjetas cuando termina; las portadas privadas se preparan después de que el contenido y las acciones ya están disponibles. Si la consulta falla, se conserva silenciosamente el contenido local y no aparece un aviso que interrumpa la vista. Sin una copia local, se mantiene el estado de carga hasta obtener la primera respuesta remota. Implementación local; pendiente de validación completa e integración.
