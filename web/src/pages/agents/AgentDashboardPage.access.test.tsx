@@ -1,14 +1,13 @@
 import { render, screen, act } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
-const { loadAgentDashboard, loadAgentGrowthDashboard } = vi.hoisted(() => ({
-  loadAgentDashboard: vi.fn(),
+const { loadAgentEligibility, loadAgentGrowthDashboard } = vi.hoisted(() => ({
+  loadAgentEligibility: vi.fn(),
   loadAgentGrowthDashboard: vi.fn(),
 }))
 
 vi.mock('../../modules/agents/agentDashboardRepository', () => ({
-  loadAgentDashboard,
-  setOwnerPropertyVisibility: vi.fn(),
+  loadAgentEligibility,
 }))
 vi.mock('../../modules/agents/agentGrowthRepository', () => ({ loadAgentGrowthDashboard }))
 vi.mock('../../modules/agents/components/AgentGrowthPanel', () => ({
@@ -19,11 +18,11 @@ vi.mock('../../modules/agents/components/AgentGrowthPanel', () => ({
 }))
 
 describe('AgentDashboardPage private panel gate', () => {
-  it('waits for eligibility before loading opportunity data', async () => {
+  it('waits for eligibility before showing private acquisition data', async () => {
     vi.resetModules()
     vi.stubEnv('VITE_PHASE3_UI_ENABLED', 'true')
-    let resolveProfile!: (value: { role: string; isVerifiedAgent: boolean; properties: never[] }) => void
-    loadAgentDashboard.mockReturnValueOnce(new Promise((resolve) => { resolveProfile = resolve }))
+    let resolveProfile!: (value: { role: string; isVerifiedAgent: boolean }) => void
+    loadAgentEligibility.mockReturnValueOnce(new Promise((resolve) => { resolveProfile = resolve }))
     loadAgentGrowthDashboard.mockResolvedValue({ leads: [], events: [] })
 
     const { AgentDashboardPage } = await import('./AgentDashboardPage')
@@ -34,7 +33,7 @@ describe('AgentDashboardPage private panel gate', () => {
     expect(screen.queryByTestId('private-growth-panel')).not.toBeInTheDocument()
     expect(loadAgentGrowthDashboard).not.toHaveBeenCalled()
 
-    await act(async () => resolveProfile({ role: 'buyer', isVerifiedAgent: false, properties: [] }))
+    await act(async () => resolveProfile({ role: 'buyer', isVerifiedAgent: false }))
     expect(await screen.findByRole('alert')).toHaveTextContent('KYC aprobada')
     expect(loadAgentGrowthDashboard).not.toHaveBeenCalled()
 

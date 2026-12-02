@@ -19,12 +19,13 @@ estado y permite editar los no archivados.
   temporal. Solo se firma si la ruta pertenece al usuario y al anuncio; si
   Storage falla, la lista sigue disponible y muestra el fallback. La copia
   offline guarda rutas, nunca URLs firmadas temporales.
-- La página distingue carga, error, vacío y lista cargada. Un error inicial no
-  aparece como lista vacía; una actualización fallida conserva resultados previos.
-- Si existe una copia local del usuario actual, se muestra inmediatamente con
-  un aviso mientras se actualiza desde el servidor. Si no existe, el contador y
-  la cuadrícula permanecen cargando hasta resolver los anuncios y borradores;
-  así no aparecen un cero ni un estado vacío provisionales.
+- La página distingue carga inicial, error, vacío y lista cargada. Un error
+  inicial no aparece como lista vacía; una actualización fallida conserva
+  resultados previos.
+- Si existe una copia local del usuario actual, se muestra inmediatamente y se
+  actualiza en segundo plano sin un aviso de copia o sincronización. La carga de
+  borradores no bloquea anuncios disponibles; cuando no hay anuncios conocidos,
+  se espera a resolver anuncios y borradores antes de mostrar el vacío.
 - La copia está asociada al UID actual; nunca se presenta al cambiar de cuenta.
 - La gestión se integra en `AccountLayout`; los roles agente/admin conservan el
   acceso al Panel de Agente.

@@ -18,6 +18,9 @@ el resumen inmobiliario ni la lista de publicaciones del agente.
 - La navegación de cuenta mantiene el acceso al panel.
 - La sección principal invita a compartir el enlace personal de registro y
   permite recuperarlo, crearlo bajo acción explícita y copiarlo.
+- Tras confirmar el rol y el KYC en el servidor, el panel muestra primero el
+  enlace y los agregados de captación guardados para el UID actual; luego los
+  refresca en segundo plano. El cierre de sesión borra esa copia local.
 - El enlace guardado vuelve a cargarse después de una recarga; esa lectura no
   crea ni reactiva códigos.
 - No se presentan oportunidades ni herramientas para gestionarlas, y tampoco

@@ -21,6 +21,7 @@ import { clearCachedProperties, saveCachedProperties, getCachedProperties, saveS
 import { removeLegacyPublicationDraft } from '../pages/publish/draftStorage'
 import { removeOwnedPropertySnapshot } from '../pages/publish/completeDraftStorage'
 import { clearOwnedMarketplaceSnapshots } from '../pages/publish/marketplaceDraftStorage'
+import { clearAgentGrowthSnapshot } from '../modules/agents/referrals/agentGrowthCache'
 import { logSafeEvent, sanitizeErrorReason } from '../shared/lib/logger'
 import { PHASE_FOUR_MAT_ENABLED, PHASE_FOUR_SVC_ENABLED, PHASE_FOUR_VAL_ENABLED, PHASE_TWO_ENABLED } from '../shared/config/features'
 import { AccountPage } from '../pages/account/AccountPage'
@@ -957,6 +958,7 @@ export function CubitatApp() {
     }
     await supabase.auth.signOut()
     if (signingOutUserId) {
+      clearAgentGrowthSnapshot(signingOutUserId)
       await Promise.all([
         removeOwnedPropertySnapshot(signingOutUserId),
         clearOwnedMarketplaceSnapshots(signingOutUserId),

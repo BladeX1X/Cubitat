@@ -56,7 +56,7 @@ describe('MyServiceProfilesPage account navigation', () => {
     expect(screen.getByRole('region', { name: 'Mis servicios' })).toHaveTextContent(/0 perfiles o borradores/)
   })
 
-  it('shows the owner snapshot immediately while refreshing service profiles', async () => {
+  it('shows the owner snapshot immediately without a refresh banner or waiting for drafts', async () => {
     const cachedProfile = {
       id: 'cached-service', slug: 'cached-service', displayName: 'Plomería guardada',
       category: 'plomeria' as const, description: 'Servicio guardado localmente', province: 'La Habana',
@@ -64,13 +64,16 @@ describe('MyServiceProfilesPage account navigation', () => {
       galleryUrls: [], galleryReferences: [], updatedAt: '2026-12-01T12:00:00.000Z', status: 'published' as const,
     }
     snapshotMocks.readOwned.mockResolvedValue([cachedProfile])
+    draftMocks.listDrafts.mockReturnValue(new Promise(() => {}))
+    draftMocks.listEditDrafts.mockReturnValue(new Promise(() => {}))
     vi.mocked(fetchMyHomeServiceProviders).mockReturnValue(new Promise(() => {}))
 
     render(<MyServiceProfilesPage onCreate={vi.fn()} onEdit={vi.fn()} onNavigateAccount={vi.fn()} onNavigateFavorites={vi.fn()} onNavigateMyProperties={vi.fn()} onNavigateMyServices={vi.fn()} userId="owner" />)
 
     expect(await screen.findByRole('heading', { name: 'Plomería guardada' })).toBeInTheDocument()
     expect(screen.queryByText('Cargando perfiles…')).not.toBeInTheDocument()
-    expect(screen.getByRole('status')).toHaveTextContent('mientras actualizamos los perfiles')
+    expect(screen.queryByText(/Mostrando tus datos guardados/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/cargando perfiles/i)).not.toBeInTheDocument()
   })
 
   it('keeps the agent dashboard in the account sidebar', async () => {

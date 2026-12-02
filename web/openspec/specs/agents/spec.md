@@ -326,19 +326,19 @@ clientes, seguimiento, atribución de contactos y comisiones auditables.
 
 - GIVEN un agente verificado
 - WHEN abre `/panel-agente`
-- THEN MUST ver el registro y seguimiento de oportunidades
+- THEN MUST ver el panel de captación de usuarios
 - AND MUST poder crear y copiar su enlace personal de registro por correo
 - AND si ya existe un enlace activo, MUST volver a mostrarlo al recargar el panel
 - AND la lectura al recargar MUST NOT aprovisionar ni reactivar enlaces
 - AND MUST mantener ocultos visitas, contactos atribuidos y comisiones mientras
   sus capacidades sigan pausadas
-- AND MUST poder filtrar por tipo/estado
-- AND MUST conservar las métricas actuales de propiedades, vistas y contactos
-- AND MUST presentar carga, vacío, error y reintento
-- AND un fallo de lectura de un dominio MUST NOT ocultar los datos disponibles de los demás dominios
-- AND MUST identificar el estado de oportunidades sin presentar datos no cargados como una lista vacía
-- AND MUST mostrar el formulario y el listado dentro de secciones colapsables cerradas inicialmente
-- AND los controles del encabezado MUST permanecer dentro del panel entre 1024 y 1279 píxeles, apilándose antes de usar el diseño en dos columnas
+- AND MUST consultar solo rol y verificación para autorizar la vista antes de
+  cargar enlace y métricas de captación
+- AND MAY mostrar primero una copia local del enlace y los agregados propios,
+  validada y asociada al UID de sesión, mientras actualiza desde el servidor
+- AND MUST borrar esa copia local al cerrar sesión
+- AND si no existe copia, MUST presentar carga, error y reintento sin inventar
+  conteos
 
 ### Requisito: Panel administrativo de agentes y liquidaciones
 
