@@ -136,6 +136,10 @@ actualiza el perfil antes de completar el lote.
   montados; los resultados visibles se conservan hasta que llega la respuesta
   nueva y el estado de carga accesible no reemplaza la cuadrícula ni desplaza el
   catálogo.
+- Al volver al directorio, muestra inmediatamente la última página pública sin
+  filtros desde memoria y la actualiza en segundo plano. La caché está aislada
+  por filtros/página, dura hasta 45 minutos y no persiste ni habilita lectura
+  offline; las URLs firmadas de fotos duran una hora.
 - Los resultados muestran una página numerada a la vez, con navegación anterior,
   siguiente y por número; cambiar filtros vuelve a la página 1.
 - La API secundaria de consulta privada sigue exigiendo sesión y RLS para

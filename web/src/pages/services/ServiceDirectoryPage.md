@@ -74,6 +74,10 @@ y el centro de cuenta, respectivamente.
 - Cambiar o limpiar filtros consulta el servidor sin navegación/recarga completa;
   conserva la barra, el mapa, las tarjetas actuales y su contador hasta recibir
   los datos nuevos. El refresco se anuncia sin sustituir la cuadrícula.
+- Al volver desde otra sección, el catálogo conserva en memoria la última página
+  pública por hasta 45 minutos, la presenta de inmediato y la refresca en
+  segundo plano. No persiste entre sesiones ni funciona offline; las URLs
+  firmadas de fotos duran una hora.
 - La paginación numerada consulta 15 profesionales por página y vuelve a la
   página 1 al cambiar o limpiar filtros.
 - En móvil, mapa y estados de carga/error ocupan la pantalla y se cierran con el

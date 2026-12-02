@@ -25,10 +25,18 @@ import { EMPTY_CATALOG_MAP_SCOPE, getSelectedCatalogMapListingIds, preserveLoade
 import type { CatalogMapListing } from '../../modules/maps/types'
 import { MATERIAL_CATEGORIES, MATERIAL_CATEGORY_LABELS, type MaterialCategory, type MaterialListing } from '../../modules/materials/types'
 import { cubanProvinces } from '../../shared/data/cubaLocations'
+import { createCatalogSnapshotCache } from '../../modules/catalog-explorer/catalogSnapshotCache'
 import '../marketplace/MarketplaceDirectoryMap.css'
 
 type MaterialsMarketplacePageProps = {
   onRequireLogin: () => void
+}
+
+const MATERIAL_CATALOG_CACHE_TTL_MS = 45 * 60_000
+const materialCatalogCache = createCatalogSnapshotCache<{ items: MaterialListing[]; total: number }>(MATERIAL_CATALOG_CACHE_TTL_MS)
+
+function materialCatalogCacheKey(filters: { category: string; province: string; availability: string; search: string; page: number }) {
+  return JSON.stringify(filters)
 }
 
 function getSlugFromPath(): string | null {
@@ -66,10 +74,11 @@ export function MaterialsMarketplacePage({ onRequireLogin }: MaterialsMarketplac
   const [availability, setAvailability] = useState<Exclude<MaterialListing['availability'], 'out_of_stock'> | ''>('')
   const [search, setSearch] = useState('')
   const [currentPage, setCurrentPage] = useState(1)
-  const [total, setTotal] = useState(0)
-  const [listings, setListings] = useState<MaterialListing[]>([])
+  const initialSnapshot = !slug ? materialCatalogCache.get(materialCatalogCacheKey({ category, province, availability, search, page: currentPage })) : null
+  const [total, setTotal] = useState(() => initialSnapshot?.total ?? 0)
+  const [listings, setListings] = useState<MaterialListing[]>(() => initialSnapshot?.items ?? [])
   const [listing, setListing] = useState<MaterialListing | null>(null)
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(!initialSnapshot)
   const [loadError, setLoadError] = useState(false)
   const [message, setMessage] = useState('')
   const [submitState, setSubmitState] = useState<'idle' | 'sending' | 'sent' | 'error' | 'invalid'>('idle')
@@ -82,7 +91,7 @@ export function MaterialsMarketplacePage({ onRequireLogin }: MaterialsMarketplac
   const [mapError, setMapError] = useState(false)
   const [mapReloadKey, setMapReloadKey] = useState(0)
   const [mapScope, setMapScope] = useState(EMPTY_CATALOG_MAP_SCOPE)
-  const hasLoadedRef = useRef(false)
+  const hasLoadedRef = useRef(Boolean(initialSnapshot))
   const [reloadKey, setReloadKey] = useState(0)
 
   useSEO({
@@ -110,9 +119,16 @@ export function MaterialsMarketplacePage({ onRequireLogin }: MaterialsMarketplac
     setLoadError(false)
     setListing(null)
     if (!slug) {
+      const cacheKey = materialCatalogCacheKey({ category, province, availability, search, page: currentPage })
+      const cached = materialCatalogCache.get(cacheKey)
+      if (cached) {
+        hasLoadedRef.current = true
+        setListings(cached.items)
+        setTotal(cached.total)
+      }
       void fetchMaterialListings({ category: category || undefined, province: province || undefined, availability: availability || undefined, search, offset: (currentPage - 1) * CATALOG_PAGE_SIZE, pageSize: CATALOG_PAGE_SIZE })
-        .then(({ items, total: resultCount }) => { if (active) { setListings(items); setTotal(resultCount) } })
-        .catch(() => { if (active) setLoadError(true) })
+        .then(({ items, total: resultCount }) => { if (active) { setListings(items); setTotal(resultCount); materialCatalogCache.set(cacheKey, { items, total: resultCount }) } })
+        .catch(() => { if (active && !cached) setLoadError(true) })
         .finally(() => { if (active) { hasLoadedRef.current = true; setLoading(false) } })
     } else {
       void fetchMaterialListing(slug)

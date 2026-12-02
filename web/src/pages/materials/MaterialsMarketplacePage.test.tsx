@@ -157,6 +157,21 @@ describe('MaterialsMarketplacePage filter loading', () => {
     pushState.mockRestore()
   })
 
+  it('shows the recent catalog immediately after navigating away and back while refreshing', async () => {
+    const first = render(<MaterialsMarketplacePage onRequireLogin={vi.fn()} />)
+    expect(await screen.findByText('Cemento gris')).toBeInTheDocument()
+    first.unmount()
+
+    const refresh = deferred<{ items: typeof listing[]; total: number }>()
+    vi.mocked(fetchMaterialListings).mockReturnValueOnce(refresh.promise)
+    render(<MaterialsMarketplacePage onRequireLogin={vi.fn()} />)
+
+    expect(screen.getByText('Cemento gris')).toBeInTheDocument()
+    expect(screen.queryByRole('main', { name: 'Cargando materiales' })).not.toBeInTheDocument()
+    expect(screen.getByRole('status', { name: 'Actualizando materiales' })).toBeInTheDocument()
+    refresh.resolve({ items: [listing], total: 1 })
+  })
+
   it('fetches a numbered server page instead of appending more listings', async () => {
     vi.mocked(fetchMaterialListings).mockResolvedValueOnce({ items: [listing], total: 31 })
     const nextRequest = deferred<{ items: Array<typeof listing>; total: number }>()

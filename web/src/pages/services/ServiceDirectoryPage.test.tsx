@@ -151,6 +151,21 @@ describe('ServiceDirectoryPage filter loading', () => {
     pushState.mockRestore()
   })
 
+  it('shows the recent catalog immediately after navigating away and back while refreshing', async () => {
+    const first = render(<ServiceDirectoryPage onRequireLogin={vi.fn()} />)
+    expect(await screen.findByText('Fontanero del Centro')).toBeInTheDocument()
+    first.unmount()
+
+    const refresh = deferred<{ items: typeof provider[]; total: number }>()
+    vi.mocked(fetchHomeServiceProviders).mockReturnValueOnce(refresh.promise)
+    render(<ServiceDirectoryPage onRequireLogin={vi.fn()} />)
+
+    expect(screen.getByText('Fontanero del Centro')).toBeInTheDocument()
+    expect(screen.queryByRole('main', { name: 'Cargando servicios' })).not.toBeInTheDocument()
+    expect(screen.getByRole('status', { name: 'Actualizando profesionales' })).toBeInTheDocument()
+    refresh.resolve({ items: [provider], total: 1 })
+  })
+
   it('fetches a numbered server page instead of appending more professionals', async () => {
     vi.mocked(fetchHomeServiceProviders).mockResolvedValueOnce({ items: [provider], total: 31 })
     const nextRequest = deferred<{ items: Array<typeof provider>; total: number }>()
