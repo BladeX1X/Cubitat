@@ -112,6 +112,9 @@ y el centro de cuenta, respectivamente.
   `home-service-profiles`; las actuales (dos segmentos) desde
   `home-service-photos`. La página conserva el orden publicado y usa el fallback
   si Storage no devuelve una URL firmada.
+- La carga de puntos del mapa firma solo las portadas y agrupa las firmas de
+  Storage por página. Evita una solicitud de transformación por tarjeta y
+  conserva imágenes visibles al filtrar el directorio por puntos o grupos.
 
 ## Verificación
 

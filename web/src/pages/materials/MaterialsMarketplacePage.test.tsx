@@ -204,8 +204,10 @@ describe('MaterialsMarketplacePage filter loading', () => {
   })
 
   it('selects a map cluster without outlining the matching material cards', async () => {
+    const mapCover = 'https://example.test/material-map-cover.webp'
+    const listingWithMapCover = { ...listing, photoUrls: [mapCover] }
     const secondListing = { ...listing, id: 'material-2', slug: 'madera', title: 'Madera', province: 'Santiago de Cuba', coordinates: { latitude: 20.02, longitude: -75.82 } }
-    vi.mocked(fetchMaterialListingsForMap).mockResolvedValueOnce([listing, secondListing])
+    vi.mocked(fetchMaterialListingsForMap).mockResolvedValueOnce([listingWithMapCover, secondListing])
     render(<MaterialsMarketplacePage onRequireLogin={vi.fn()} />)
     await screen.findByText('Cemento gris')
     fireEvent.click(screen.getByRole('button', { name: 'Mostrar mapa' }))
@@ -215,6 +217,7 @@ describe('MaterialsMarketplacePage filter loading', () => {
     expect(screen.getByTestId('map-selection')).toHaveTextContent('material-1,material-2')
     expect(screen.getByRole('heading', { name: 'Cemento gris' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Madera' })).toBeInTheDocument()
+    expect(document.querySelector(`img[src="${mapCover}"]`)).toBeInTheDocument()
     expect(document.querySelectorAll('.catalog-card.is-map-selected')).toHaveLength(0)
     expect(window.location.pathname).toBe(initialPath)
   })

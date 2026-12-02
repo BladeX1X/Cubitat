@@ -51,10 +51,11 @@ superpone una tarjeta de ubicación ni revela coordenadas privadas.
   propios de categoría, provincia y disponibilidad.
 - La opción pública de disponibilidad excluye anuncios agotados; no los revela
   ni presenta un conteo de cero como si fueran resultados disponibles.
-- La ubicación municipal se mantiene pendiente: `material_listings` en la cadena
-  productiva actual no tiene columna `municipality`. No se simula el filtro en
-  el navegador ni se afirma cobertura municipal para materiales hasta preparar
-  y reconciliar una migración de base de datos.
+- `municipality` ya forma parte del contrato productivo de alta, edición y
+  lectura propietaria. Las tarjetas y fichas muestran el municipio cuando está
+  disponible y conservan la provincia para registros históricos. Los filtros
+  públicos se limitan a texto, categoría, provincia y disponibilidad; el
+  catálogo no ofrece filtro municipal.
 - El mapa se carga bajo demanda y cuenta todas las páginas que cumplen texto,
   categoría y disponibilidad (sin agotados); no presenta direcciones ni
   ubicaciones exactas y no ofrece un filtro municipal inexistente.
@@ -117,6 +118,9 @@ superpone una tarjeta de ubicación ni revela coordenadas privadas.
   portadas con prioridad alta y las demás de forma diferida, con decodificación
   asíncrona y fallback accesible. Unsplash entrega miniaturas a 420 px/calidad
   45; las URLs firmadas de Storage se conservan sin reescritura.
+- La carga de puntos del mapa firma solo las portadas en lotes de Storage, sin
+  transformación individual por anuncio; las tarjetas filtradas conservan las
+  fotos y el mapa evita esperar una solicitud por cada imagen.
 
 ## Verificación
 

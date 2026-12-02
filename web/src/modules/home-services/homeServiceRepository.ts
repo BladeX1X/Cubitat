@@ -41,9 +41,9 @@ function parseImageUrls(value: unknown): string[] {
 
 async function signHomeServicePhotos(
   providers: HomeServiceProvider[],
-  options: { preserveMissing?: boolean; coverOnly?: boolean } = {},
+  options: { preserveMissing?: boolean; coverOnly?: boolean; transformCover?: boolean } = {},
 ): Promise<HomeServiceProvider[]> {
-  const { preserveMissing = false, coverOnly = false } = options
+  const { preserveMissing = false, coverOnly = false, transformCover = coverOnly } = options
   const pathsByBucket = new Map<string, Set<string>>()
   for (const provider of providers) {
     const references = coverOnly ? provider.galleryUrls.slice(0, 1) : provider.galleryUrls
@@ -59,10 +59,10 @@ async function signHomeServicePhotos(
   const signedUrls = new Map<string, string>()
   for (const [bucket, pathSet] of pathsByBucket) {
     const paths = Array.from(pathSet)
-    const transformedResults = coverOnly
+    const transformedResults = transformCover
       ? await Promise.all(paths.map(async (path) => ({ path, signedUrl: await signCatalogCardImage(bucket, path) })))
       : []
-    const fallbackPaths = coverOnly
+    const fallbackPaths = transformCover
       ? transformedResults.flatMap((item) => {
         if (item.signedUrl) {
           signedUrls.set(`${bucket}:${item.path}`, item.signedUrl)
@@ -143,6 +143,7 @@ export async function fetchHomeServiceProviders(filters: {
   offset?: number
   pageSize?: number
   coverOnly?: boolean
+  transformCover?: boolean
 } = {}): Promise<{ items: HomeServiceProvider[]; total: number }> {
   try {
     let query = supabase
@@ -160,7 +161,7 @@ export async function fetchHomeServiceProviders(filters: {
     const { data, error, count } = await query
     if (error) return logLoadFailure('fetch_provider_list', error)
     const items = (Array.isArray(data) ? data : []).map(parseProvider).filter((row): row is HomeServiceProvider => row !== null)
-    return { items: await signHomeServicePhotos(items, { coverOnly: filters.coverOnly }), total: count ?? 0 }
+    return { items: await signHomeServicePhotos(items, { coverOnly: filters.coverOnly, transformCover: filters.transformCover }), total: count ?? 0 }
   } catch (error) {
     return logLoadFailure('fetch_provider_list_exception', error)
   }
@@ -176,7 +177,7 @@ export async function fetchHomeServiceProvidersForMap(filters: {
   const items: HomeServiceProvider[] = []
   let total = 0
   do {
-    const page = await fetchHomeServiceProviders({ ...filters, offset: items.length, pageSize: 60, coverOnly: true })
+    const page = await fetchHomeServiceProviders({ ...filters, offset: items.length, pageSize: 60, coverOnly: true, transformCover: false })
     items.push(...page.items)
     total = page.total
     if (page.items.length === 0) break
