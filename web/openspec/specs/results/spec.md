@@ -5,6 +5,12 @@ Define la experiencia de exploracion de propiedades en lista y mapa.
 
 ## Requirements
 
+### Requirement: Encabezado uniforme de catálogos
+- Comprar/Rentar y los directorios de Servicios/Materiales MUST compartir la
+  misma altura mínima del encabezado principal: 64 px en escritorio y 50 px
+  hasta 768 px. El tamaño del logotipo y de los controles táctiles también
+  MUST coincidir en el modo compacto.
+
 ### Requirement: Catalogo paginado
 El sistema MUST mostrar resultados de propiedades filtradas en una lista clara y paginada.
 

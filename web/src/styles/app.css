@@ -104,6 +104,39 @@ textarea:focus-visible {
   box-shadow: 0 1px 0 rgba(16, 35, 31, 0.06), var(--shadow-sm);
 }
 
+.is-results-page .site-header,
+.is-directory-page .site-header {
+  min-height: 64px;
+}
+
+@media (max-width: 768px) {
+  .app-shell.is-results-page .site-header,
+  .app-shell.is-directory-page .site-header {
+    min-height: 50px;
+    padding: 8px 16px;
+  }
+
+  .app-shell.is-results-page .brand-logo,
+  .app-shell.is-directory-page .brand-logo {
+    width: min(140px, 40vw);
+  }
+
+  .app-shell.is-results-page .mobile-header-actions,
+  .app-shell.is-directory-page .mobile-header-actions {
+    gap: 8px;
+  }
+
+  .app-shell.is-results-page .mobile-notification-button,
+  .app-shell.is-results-page .mobile-menu-button,
+  .app-shell.is-results-page .mobile-notifications .notification-trigger,
+  .app-shell.is-directory-page .mobile-notification-button,
+  .app-shell.is-directory-page .mobile-menu-button,
+  .app-shell.is-directory-page .mobile-notifications .notification-trigger {
+    width: 48px;
+    height: 48px;
+  }
+}
+
 .brand {
   display: flex;
   min-height: 48px;

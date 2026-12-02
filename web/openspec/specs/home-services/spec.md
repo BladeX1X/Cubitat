@@ -9,6 +9,11 @@ calidad del trabajo.
 
 ## Requisitos
 
+### Encabezado coherente con Comprar
+- El encabezado principal de Servicios y Materiales MUST usar las mismas
+  dimensiones que Comprar/Rentar: 64 px de altura mínima en escritorio y 50 px
+  hasta 768 px, con el mismo tamaño de logotipo y controles en el modo compacto.
+
 ### Ubicación con privacidad para publicar servicios
 
 - El formulario de alta/edición comparte el marco de publicación con Comprar y

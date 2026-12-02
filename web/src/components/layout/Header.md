@@ -6,6 +6,7 @@ Mantener el logotipo de tuGao, las acciones de la cuenta y los accesos principal
 - El logotipo transparente se entrega en WebP de 300×85 y 356×101 px para la cabecera; `srcset`/`sizes` permiten que el navegador elija según densidad y viewport. El fallback de aplicación y el login conservan la imagen WebP de 464×132 px. Todas las variantes mantienen proporción y transparencia.
 
 ## Comportamiento responsive
+- Los encabezados principales de Comprar/Rentar y Servicios/Materiales comparten una altura mínima de 64 px en escritorio. Hasta 768 px comparten el modo compacto de 50 px, el mismo padding y controles táctiles.
 - Más de 1180 px: marca, navegación principal y acciones en una fila.
 - Entre 621 y 1180 px: marca y acciones arriba; navegación principal en una segunda fila horizontal y desplazable si el ancho disponible no alcanza.
 - Hasta 620 px: se ocultan los enlaces de escritorio y se usa el botón «Abrir menú» con el panel móvil.
