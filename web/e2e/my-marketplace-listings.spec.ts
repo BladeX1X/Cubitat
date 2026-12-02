@@ -142,12 +142,14 @@ test('Mis anuncios respeta los estados y bloquea la edición de un material arch
 
 test('Mis perfiles permite reintentar cuando falla la lectura y no presenta una lista vacía', async ({ page }) => {
   await installOwnerSession(page)
-  const attempts = await mockOwnerListingApi(page, (rpc, attempt) => rpc === 'services' && attempt === 1)
+  let failRead = true
+  const attempts = await mockOwnerListingApi(page, (rpc) => rpc === 'services' && failRead)
   await page.goto('/mis-servicios')
 
   const error = page.getByRole('alert')
   await expect(error).toContainText('No se pudieron cargar tus perfiles.')
   await expect(page.getByText('Todavía no tienes perfiles')).toHaveCount(0)
+  failRead = false
   await error.getByRole('button', { name: 'Reintentar' }).click()
   await expect(page.getByRole('heading', { name: 'Servicio en revisión QA' })).toBeVisible()
   // React StrictMode may trigger an extra initial read in the development server.
@@ -156,11 +158,13 @@ test('Mis perfiles permite reintentar cuando falla la lectura y no presenta una 
 
 test('Mis anuncios permite reintentar la carga después de un error temporal', async ({ page }) => {
   await installOwnerSession(page)
-  const attempts = await mockOwnerListingApi(page, (rpc, attempt) => rpc === 'materials' && attempt === 1)
+  let failRead = true
+  const attempts = await mockOwnerListingApi(page, (rpc) => rpc === 'materials' && failRead)
   await page.goto('/mis-materiales')
 
   await expect(page.getByRole('alert')).toContainText('No se pudieron cargar tus anuncios.')
   await expect(page.getByText('Todavía no has publicado materiales')).toHaveCount(0)
+  failRead = false
   await page.getByRole('button', { name: 'Actualizar' }).click()
   await expect(page.getByRole('heading', { name: 'Material en revisión QA' })).toBeVisible()
   // React StrictMode may trigger an extra initial read in the development server.

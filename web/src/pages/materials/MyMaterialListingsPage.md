@@ -21,9 +21,11 @@ estado y permite editar los no archivados.
   offline guarda rutas, nunca URLs firmadas temporales.
 - La página distingue carga, error, vacío y lista cargada. Un error inicial no
   aparece como lista vacía; una actualización fallida conserva resultados previos.
-- El contador permanece en carga hasta resolver los anuncios remotos y los
-  borradores locales, y la cuadrícula conserva su estado de carga en ese
-  intervalo; así no aparecen un cero ni un estado vacío provisionales.
+- Si existe una copia local del usuario actual, se muestra inmediatamente con
+  un aviso mientras se actualiza desde el servidor. Si no existe, el contador y
+  la cuadrícula permanecen cargando hasta resolver los anuncios y borradores;
+  así no aparecen un cero ni un estado vacío provisionales.
+- La copia está asociada al UID actual; nunca se presenta al cambiar de cuenta.
 - La gestión se integra en `AccountLayout`; los roles agente/admin conservan el
   acceso al Panel de Agente.
 
