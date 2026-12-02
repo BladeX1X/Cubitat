@@ -159,6 +159,9 @@ describe('CubitatApp', () => {
   })
 
   it('cierra la sesión expirada, limpia datos locales, vuelve al inicio y abre el login', async () => {
+    window.localStorage.setItem('cubitat_agent_growth:admin-user', JSON.stringify({ version: 1, code: 'AG-1234ABCD', metrics: { registeredUsers: 2, paidUsers: null } }))
+    window.localStorage.setItem('cubitat_agent_eligibility:admin-user', JSON.stringify({ version: 1, eligibility: { role: 'admin', isVerifiedAgent: true } }))
+
     render(
       <AuthModalProvider>
         <CubitatApp />
@@ -172,6 +175,8 @@ describe('CubitatApp', () => {
       expect(mocks.disablePushNotifications).toHaveBeenCalledOnce()
       expect(mocks.clearCachedProperties).toHaveBeenCalledOnce()
       expect(mocks.removeLegacyPublicationDraft).toHaveBeenCalledOnce()
+      expect(window.localStorage.getItem('cubitat_agent_growth:admin-user')).toBeNull()
+      expect(window.localStorage.getItem('cubitat_agent_eligibility:admin-user')).toBeNull()
     })
     expect(mocks.disablePushNotifications.mock.invocationCallOrder[0]).toBeLessThan(mocks.signOut.mock.invocationCallOrder[0])
     expect(mocks.signOut.mock.invocationCallOrder[0]).toBeLessThan(
