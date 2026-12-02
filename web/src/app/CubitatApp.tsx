@@ -24,6 +24,7 @@ import { clearOwnedMarketplaceSnapshots } from '../pages/publish/marketplaceDraf
 import { logSafeEvent, sanitizeErrorReason } from '../shared/lib/logger'
 import { PHASE_FOUR_MAT_ENABLED, PHASE_FOUR_SVC_ENABLED, PHASE_FOUR_VAL_ENABLED, PHASE_TWO_ENABLED } from '../shared/config/features'
 import { AccountPage } from '../pages/account/AccountPage'
+import { scheduleAccountMenuPreload } from '../pages/account/accountMenuPreload'
 import { approximatePropertyCoordinates } from '../modules/maps/lib/propertyCoordinates'
 import { disablePushNotifications, reconcilePushSession } from '../modules/notifications/push/pushService'
 import {
@@ -59,9 +60,9 @@ const PublishPage = lazy(() =>
 const PublicationTypeChooserPage = lazy(() =>
   import('../pages/publish/PublicationTypeChooserPage').then((module) => ({ default: module.PublicationTypeChooserPage })),
 )
-const MyPropertiesPage = lazy(() =>
-  import('../pages/my-properties/MyPropertiesPage').then((module) => ({ default: module.MyPropertiesPage })),
-)
+const loadMyPropertiesPage = () =>
+  import('../pages/my-properties/MyPropertiesPage').then((module) => ({ default: module.MyPropertiesPage }))
+const MyPropertiesPage = lazy(loadMyPropertiesPage)
 
 const PHASE_TWO_LAZY_UI_ENABLED = import.meta.env.DEV || import.meta.env.VITE_PHASE2_UI_ENABLED === 'true'
 const PHASE_THREE_UI_ENABLED = import.meta.env.VITE_PHASE3_UI_ENABLED === 'true'
@@ -71,11 +72,10 @@ const AgentProfilePage = PHASE_TWO_LAZY_UI_ENABLED
       import('../pages/agents/AgentProfilePage').then((module) => ({ default: module.AgentProfilePage })),
     )
   : null
-const AgentDashboardPage = PHASE_TWO_LAZY_UI_ENABLED
-  ? lazy(() =>
-      import('../pages/agents/AgentDashboardPage').then((module) => ({ default: module.AgentDashboardPage })),
-    )
+const loadAgentDashboardPage = PHASE_TWO_LAZY_UI_ENABLED
+  ? () => import('../pages/agents/AgentDashboardPage').then((module) => ({ default: module.AgentDashboardPage }))
   : null
+const AgentDashboardPage = loadAgentDashboardPage ? lazy(loadAgentDashboardPage) : null
 const AgentApplicationPage = PHASE_THREE_UI_ENABLED
   ? lazy(() =>
       import('../pages/agents/AgentApplicationPage').then((module) => ({ default: module.AgentApplicationPage })),
@@ -93,18 +93,20 @@ const ServiceProviderSubmissionPage = PHASE_FOUR_SVC_ENABLED
 const MaterialListingSubmissionPage = PHASE_FOUR_MAT_ENABLED
   ? lazy(() => import('../pages/materials/MaterialListingSubmissionPage').then((module) => ({ default: module.MaterialListingSubmissionPage })))
   : null
-const MyServiceProfilesPage = PHASE_FOUR_SVC_ENABLED
-  ? lazy(() => import('../pages/services/MyServiceProfilesPage').then((module) => ({ default: module.MyServiceProfilesPage })))
+const loadMyServiceProfilesPage = PHASE_FOUR_SVC_ENABLED
+  ? () => import('../pages/services/MyServiceProfilesPage').then((module) => ({ default: module.MyServiceProfilesPage }))
   : null
-const MyMaterialListingsPage = PHASE_FOUR_MAT_ENABLED
-  ? lazy(() => import('../pages/materials/MyMaterialListingsPage').then((module) => ({ default: module.MyMaterialListingsPage })))
+const MyServiceProfilesPage = loadMyServiceProfilesPage ? lazy(loadMyServiceProfilesPage) : null
+const loadMyMaterialListingsPage = PHASE_FOUR_MAT_ENABLED
+  ? () => import('../pages/materials/MyMaterialListingsPage').then((module) => ({ default: module.MyMaterialListingsPage }))
   : null
+const MyMaterialListingsPage = loadMyMaterialListingsPage ? lazy(loadMyMaterialListingsPage) : null
 const PropertyValuationPage = PHASE_FOUR_VAL_ENABLED
   ? lazy(() => import('../pages/valuation/PropertyValuationPage').then((module) => ({ default: module.PropertyValuationPage })))
   : null
-const FavoritesPage = lazy(() =>
-  import('../pages/favorites/FavoritesPage').then((module) => ({ default: module.FavoritesPage })),
-)
+const loadFavoritesPage = () =>
+  import('../pages/favorites/FavoritesPage').then((module) => ({ default: module.FavoritesPage }))
+const FavoritesPage = lazy(loadFavoritesPage)
 const AuthCallbackPage = lazy(() =>
   import('../pages/auth/AuthCallbackPage').then((module) => ({ default: module.AuthCallbackPage })),
 )
@@ -282,6 +284,23 @@ export function CubitatApp() {
   })
   const [userRole, setUserRole] = useState<string | undefined>()
   const [detailBackPageMode, setDetailBackPageMode] = useState<'results' | 'my-properties' | 'favorites'>('results')
+
+  useEffect(() => {
+    if (pageMode !== 'account' || !user) return
+
+    const loaders: Array<() => Promise<unknown>> = [loadFavoritesPage, loadMyPropertiesPage]
+    if (loadMyServiceProfilesPage) loaders.push(loadMyServiceProfilesPage)
+    if (loadMyMaterialListingsPage) loaders.push(loadMyMaterialListingsPage)
+    if (
+      PHASE_TWO_ENABLED
+      && (userRole === 'agent' || userRole === 'admin')
+      && loadAgentDashboardPage
+    ) {
+      loaders.push(loadAgentDashboardPage)
+    }
+
+    return scheduleAccountMenuPreload(loaders)
+  }, [pageMode, user, userRole])
 
   useEffect(() => {
      initAnalytics()

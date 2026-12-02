@@ -14,6 +14,17 @@
 - Mantener etiquetas y acciones legibles; no ocultar datos para resolver el
   desbordamiento.
 
+## Navegación fluida entre menús
+
+Al abrir Mi cuenta con sesión activa, la aplicación programa en el siguiente
+periodo inactivo la descarga de los módulos de Favoritos, Mis publicaciones y
+los submenús privados que estén habilitados para la cuenta. El Panel de Agente
+solo se incluye para los roles permitidos. Esta optimización prepara la pantalla
+sin leer información privada de las otras secciones antes de que el usuario las
+abra. Si la pantalla se abandona antes de que empiece la precarga, esta se
+cancelará. La carga de datos y sus estados de error continúan perteneciendo a
+cada menú.
+
 ## Estado de postulación de agente
 
 Con Fase 3 habilitada, la cuenta consulta la postulación más reciente del usuario
