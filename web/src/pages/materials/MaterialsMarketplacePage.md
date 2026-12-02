@@ -61,6 +61,9 @@ superpone una tarjeta de ubicación ni revela coordenadas privadas.
   ubicaciones exactas y no ofrece un filtro municipal inexistente.
 - Seleccionar un punto o grupo en el mapa filtra los anuncios correspondientes,
   sin cambiar el borde de sus tarjetas.
+- Al filtrar, los anuncios que ya estaban cargados conservan sus URLs firmadas
+  de fotos para evitar volver a descargarlas; los anuncios fuera de la página
+  actual usan la portada firmada por la consulta cartográfica.
 - En móvil, el encabezado principal se desplaza con la página para no tapar la
   búsqueda sticky; la barra permanece a 8 px del borde superior. La barra
   reutiliza Comprar: en pantallas de hasta 768 px presenta búsqueda y

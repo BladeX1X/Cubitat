@@ -21,7 +21,7 @@ import { MarketplaceMapToggle } from '../../modules/marketplace/MarketplaceMapTo
 import { MarketplaceCatalogHeader } from '../../modules/marketplace/MarketplaceCatalogHeader'
 import { HOME_SERVICE_CATEGORIES, HOME_SERVICE_CATEGORY_LABELS, type HomeServiceCategory, type HomeServiceProvider } from '../../modules/home-services/types'
 import { fetchHomeServiceProvider, fetchHomeServiceProviders, fetchHomeServiceProvidersForMap, sendHomeServiceInquiry } from '../../modules/home-services/homeServiceRepository'
-import { EMPTY_CATALOG_MAP_SCOPE, getSelectedCatalogMapListingIds, selectCatalogMapGroup, updateCatalogMapViewport } from '../../modules/catalog-explorer/catalogMapScope'
+import { EMPTY_CATALOG_MAP_SCOPE, getSelectedCatalogMapListingIds, preserveLoadedCatalogMapPhotos, selectCatalogMapGroup, updateCatalogMapViewport } from '../../modules/catalog-explorer/catalogMapScope'
 import type { CatalogMapListing } from '../../modules/maps/types'
 import { cubanMunicipalities, cubanProvinces } from '../../shared/data/cubaLocations'
 import { PHASE_FOUR_SVC_ENABLED } from '../../shared/config/features'
@@ -135,8 +135,14 @@ export function ServiceDirectoryPage({ onRequireLogin }: ServiceDirectoryPagePro
   const visibleMapProviders = useMemo(() => {
     if (!mapOpen || mapScope.listingIds === null) return null
     const ids = new Set(mapScope.listingIds)
-    return mapProviders.filter((item) => ids.has(item.id))
-  }, [mapOpen, mapProviders, mapScope.listingIds])
+    const selectedProviders = mapProviders.filter((item) => ids.has(item.id))
+    return preserveLoadedCatalogMapPhotos(
+      selectedProviders,
+      providers,
+      (item) => item.galleryUrls,
+      (item, galleryUrls) => ({ ...item, galleryUrls }),
+    )
+  }, [mapOpen, mapProviders, mapScope.listingIds, providers])
   const displayedProviders = visibleMapProviders ?? providers
   const mapListings = useMemo<CatalogMapListing[]>(() => mapProviders.map((item) => ({
     id: item.id,
