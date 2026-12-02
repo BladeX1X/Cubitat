@@ -31,6 +31,15 @@ El sistema MUST conectar cuenta, favoritos, mis publicaciones y alertas sin perd
 - AND MUST mantener datos de usuario disponibles
 - AND MUST proteger cada destino si la sesion expira
 
+#### Scenario: Precargar los menús de cuenta
+- GIVEN un usuario autenticado abre Mi cuenta
+- WHEN el navegador dispone de tiempo inactivo
+- THEN el sistema MUST precargar los módulos de pantalla de los destinos privados disponibles para ese usuario
+- AND MUST incluir Mis servicios y Mis materiales solo cuando estén habilitados
+- AND MUST incluir Panel de Agente solo para perfiles de agente o administrador y con Fase 2 habilitada
+- AND MUST NOT consultar los datos privados de esos destinos hasta que el usuario los abra
+- AND MUST cancelar la precarga programada si se abandona Mi cuenta antes de que empiece
+
 #### Scenario: Gestionar servicios y materiales con la interfaz de publicaciones
 - GIVEN un usuario autenticado abre Mis servicios o Mis materiales
 - WHEN la pantalla carga sus anuncios propios
