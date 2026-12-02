@@ -84,6 +84,7 @@ El modulo MUST exponer un panel aislado para vista dividida desktop (lista + map
 - WHEN pulsa `Mostrar mapa`
 - THEN el modulo MUST renderizar `ResultsDesktopMapPanel` al lado de la lista
 - AND la pagina MUST convertir el shell a grid de 2 columnas (`lista | mapa`)
+- AND el shell MUST permanecer centrado y limitado a 96 rem, igual que los directorios de Servicios y Materiales
 - AND el mapa MUST ocupar la columna derecha como sticky panel
 
 #### Scenario: Pin click en desktop (no navega)

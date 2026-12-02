@@ -72,9 +72,10 @@ Si se decide que el detalle sea otra pagina real, `ResultsPage` no debe renderiz
 ## Decisiones Visuales Actuales
 
 - La pagina de resultados usa grid completo de tarjetas, no mapa junto al listado.
-- En escritorio, Comprar/Rentar limita y centra el catálogo a 72 rem (el mismo
-  ancho máximo que los directorios de Servicios y Materiales). Al abrir el mapa,
-  el shell vuelve a ocupar el ancho disponible para conservar la vista dividida.
+- En escritorio, Comprar/Rentar limita y centra el catálogo a 72 rem cuando el
+  mapa está cerrado. Al abrirlo, la vista dividida conserva el marco centrado de
+  hasta 96 rem (igual que Servicios y Materiales); lista y mapa comparten el
+  ancho disponible en dos columnas.
 - El mapa quedo desacoplado para reincorporarlo despues como modo lista/mapa o pagina especifica.
 - Las tarjetas oficiales son `PropertyCard`.
 - Las etiquetas editoriales «Nuevo», «Destacado» y «Exclusivo» permanecen
@@ -159,3 +160,9 @@ En la grilla de Comprar, el pie de las tarjetas coloca Contactar y Consultar al
 mismo nivel aunque cambien las especificaciones o el título. El control de mapa
 se ubica en el flujo del documento junto al catálogo, por lo que no se superpone
 a las acciones en pantallas móviles.
+
+## Ancho compartido de lista y mapa — 2026-12-02
+
+Con el mapa abierto en escritorio, Comprar mantiene un contenedor centrado de
+hasta 96 rem, como Servicios y Materiales. El mapa y la lista se dividen dentro
+de ese marco; el mapa no se extiende de borde a borde en ventanas anchas.
