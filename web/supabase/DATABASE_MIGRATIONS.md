@@ -6,11 +6,14 @@ orden y propósito, pero no sustituye la lectura del SQL.
 
 Última revisión documental: 2026-12-03.
 
-## Coincidencia de alertas sin distinguir tildes — candidata local — 2026-12-03
+## Coincidencia de alertas sin distinguir tildes — aplicada en Producción — 2026-12-03
 
 - `migrations/20261203150000_normalize_search_alert_accents.sql` actualiza la comparación de texto libre de las alertas para normalizar mayúsculas/minúsculas y las vocales acentuadas, `ü` y `ñ` tanto en el anuncio como en la consulta guardada. Por ejemplo, `Holguin` coincide con `Holguín`.
 - Conserva los filtros estructurados existentes y no vuelve a notificar publicaciones que ya estaban publicadas.
-- Contrato: `src/modules/search/searchAlertAccentNormalizationMigration.test.ts`. Debe integrarse en `main` y aplicarse únicamente por un workflow dedicado, con respaldo, checksum, ledger, dry-run y postcheck. El resultado productivo debe verificarse con una alerta específica de Holguín y un anuncio aprobado en Holguín.
+- Contrato: `src/modules/search/searchAlertAccentNormalizationMigration.test.ts`; PostgreSQL local: `tests/search_alert_accents_local.sql`.
+- PR #367 integrada como `5d71dd8`; `quality` y `database-security` PASS. El preview DEV de Cloudflare volvió a fallar y sigue como pendiente opcional.
+- Workflow protegido `Normalize Spanish accents in production search alerts`, run [47202240131](https://github.com/BladeX1X/Cubitat/actions/runs/47202240131), aplicó la migración tras validar respaldo [47166520835](https://github.com/BladeX1X/Cubitat/actions/runs/47166520835), checksum, ledger canónico, dry-run y función previa. Postcheck confirmó el registro de migración, la función y `Holguín` = `holguin` normalizados.
+- La publicación QA que ya estaba aprobada no se reevaluó ni se reenviaron correos. Para verificar una notificación y un email específicos de Holguín se necesita una nueva publicación que pase a `published` después de la migración, con una alerta activa y una cuenta verificada.
 
 ## Permiso de lectura KYC para el despachador de alertas — candidata local — 2026-12-03
 
