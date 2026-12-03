@@ -11,6 +11,11 @@ describe('Results mobile touch targets', () => {
     expect(styles).toMatch(/@media\s*\(max-width:\s*768px\)[\s\S]*?\.app-shell\.is-results-page \.workspace-catalog\s*\{[^}]*?padding:\s*8px\s+10px/)
   })
 
+  it('keeps desktop filters and the alert action together in a compact toolbar', () => {
+    expect(styles).toMatch(/@media\s*\(min-width:\s*1021px\) and \(max-width:\s*1280px\)[\s\S]*?\.app-shell\.is-results-page \.results-toolbar-full\s*\{[^}]*?flex-wrap:\s*nowrap;/)
+    expect(styles).toMatch(/\.app-shell\.is-results-page \.filter-alert-control\s*\{[^}]*?flex:\s*0 0 auto;/)
+  })
+
   it('sticks the mobile search toolbar near the viewport top after the header scrolls away', () => {
     expect(styles).toMatch(/\.app-shell\.is-results-page \.results-toolbar-full\s*\{[^}]*?position:\s*sticky;[^}]*?top:\s*8px;/)
   })

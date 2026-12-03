@@ -76,6 +76,9 @@ Si se decide que el detalle sea otra pagina real, `ResultsPage` no debe renderiz
   mapa está cerrado. Al abrirlo, la vista dividida conserva el marco centrado de
   hasta 96 rem (igual que Servicios y Materiales); lista y mapa comparten el
   ancho disponible en dos columnas.
+- En escritorio mediano (1021–1280 px), los filtros activos y `Crear alerta`
+  permanecen alineados en una fila; las etiquetas extensas se recortan dentro
+  de cada control. En móvil se conserva la barra horizontal existente.
 - El mapa quedo desacoplado para reincorporarlo despues como modo lista/mapa o pagina especifica.
 - Las tarjetas oficiales son `PropertyCard`.
 - Las etiquetas editoriales «Nuevo», «Destacado» y «Exclusivo» permanecen

@@ -20,6 +20,13 @@ Define la experiencia de exploracion de propiedades en lista y mapa.
 - THEN las tres barras MUST quedar a la misma distancia vertical del encabezado
 - AND los ajustes MUST NOT cambiar la separación móvil.
 
+#### Scenario: Barra de filtros compacta en escritorio mediano
+- GIVEN el usuario abre resultados en un viewport de 1021 a 1280 px
+- WHEN la búsqueda incluye filtros activos
+- THEN los controles de filtros y `Crear alerta` MUST permanecer en una sola fila
+- AND los textos largos MUST recortarse dentro de su control sin ocultar el botón de alerta
+- AND el diseño móvil MUST conservar su comportamiento actual.
+
 ### Requirement: Catalogo paginado
 El sistema MUST mostrar resultados de propiedades filtradas en una lista clara y paginada.
 
