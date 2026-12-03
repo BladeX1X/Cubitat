@@ -418,22 +418,17 @@ envía únicamente si el perfil destino tiene identidad verificada en
 para todas las cuentas con alertas activas.
 
 El Worker usa `RESEND_API_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `ALERT_EMAIL_FROM`,
-`PUBLIC_SITE_URL` y `VITE_SUPABASE_URL`. El envío productivo está apagado por
-defecto; `SEARCH_ALERT_EMAILS_ENABLED=true` solo se establece después de:
-
-1. Integrar la migración `20261203100000_verified_search_alert_email_delivery.sql`.
-2. Confirmar un respaldo productivo exitoso de las últimas 24 horas y ejecutar
-   en `main` el workflow `Apply verified search alert email migration to
-   production`, indicando el ID del respaldo y la frase
-   `APPLY VERIFIED SEARCH ALERT EMAIL MIGRATION AFTER BACKUP`. Revisar el ledger
-   y los postchecks.
-3. Desplegar el Worker con la bandera habilitada.
+`PUBLIC_SITE_URL` y `VITE_SUPABASE_URL`. La migración ya se aplicó en Producción
+por el workflow dedicado (run `47153517225`), después de un respaldo reciente
+(run `47152469615`). El Worker está en curso de activación con
+`SEARCH_ALERT_EMAILS_ENABLED=true`; solo debe mantenerse habilitado mientras
+la condición de destinatario verificado siga aplicada en base y despacho.
 
 La migración pone en `not_applicable` la cola pendiente histórica antes de
 habilitar el cron; esto evita enviar coincidencias antiguas en una ráfaga. La
 RPC de claim permanece restringida a `service_role`, usa `SKIP LOCKED`, limita
 los intentos a tres y el email enlaza a `action_path` si es una ruta interna.
-No habilitar la bandera antes del postcheck de base de datos.
+La cola histórica se vació antes de activar el cron para evitar envíos atrasados.
 
 ### 4.6 Configuración de Recepción y Enrutamiento de Correos (Cloudflare Email Routing + Gmail)
 

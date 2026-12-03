@@ -63,8 +63,9 @@ try {
   const productionWorkerSource = await readFile(join(webDirectory, 'src/worker-phase2-production.ts'), 'utf8')
   const productionWranglerConfig = await readFile(join(webDirectory, 'wrangler.jsonc'), 'utf8')
   const alertEmailSchedulingGuard = /if\s*\(env\.SEARCH_ALERT_EMAILS_ENABLED\s*===\s*'true'\)\s*\{\s*tasks\.push\(dispatchPendingAlertEmails\(env\)\)/.test(productionWorkerSource)
-  if (!alertEmailSchedulingGuard || !productionWranglerConfig.includes('"SEARCH_ALERT_EMAILS_ENABLED": "false"')) {
-    throw new Error('Alert email dispatcher must remain behind the production opt-in flag, disabled by default')
+  const configuredAlertEmailFlag = /"SEARCH_ALERT_EMAILS_ENABLED"\s*:\s*"(?:true|false)"/.test(productionWranglerConfig)
+  if (!alertEmailSchedulingGuard || !configuredAlertEmailFlag) {
+    throw new Error('Alert email dispatcher must remain behind the configured production opt-in flag')
   }
   const authenticatedRpcBlock = productionWorkerSource.match(/additionalAuthenticatedRpcs:\s*\[([\s\S]*?)\]/)?.[1] ?? ''
   const publicRpcBlock = productionWorkerSource.match(/additionalPublicRpcs:\s*\[([\s\S]*?)\]/)?.[1] ?? ''
@@ -120,7 +121,7 @@ try {
     throw new Error(`El Worker productivo incluye módulos diferidos o exclusivos de DEV: ${leakedMarkers.join(', ')}`)
   }
 
-  console.log('Verified: production Worker contains scoped Phase 2/3/4 handlers; search-alert email is opt-in and disabled by default')
+  console.log('Verified: production Worker contains scoped Phase 2/3/4 handlers; search-alert email is guarded by SEARCH_ALERT_EMAILS_ENABLED')
 } finally {
   await rm(outputDirectory, { recursive: true, force: true })
 }
