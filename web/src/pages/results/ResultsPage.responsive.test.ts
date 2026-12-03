@@ -6,6 +6,11 @@ const styles = readFileSync(resolve(process.cwd(), 'src/pages/results/ResultsPag
 const appStyles = readFileSync(resolve(process.cwd(), 'src/styles/app.css'), 'utf8')
 
 describe('Results mobile touch targets', () => {
+  it('aligns the desktop filter bar 24px below the header like Services and Materials', () => {
+    expect(styles).toMatch(/\.workspace-catalog\s*\{[^}]*?padding:\s*10px\s+24px\s+64px;[^}]*?gap:\s*14px;/)
+    expect(styles).toMatch(/@media\s*\(max-width:\s*768px\)[\s\S]*?\.app-shell\.is-results-page \.workspace-catalog\s*\{[^}]*?padding:\s*8px\s+10px/)
+  })
+
   it('sticks the mobile search toolbar near the viewport top after the header scrolls away', () => {
     expect(styles).toMatch(/\.app-shell\.is-results-page \.results-toolbar-full\s*\{[^}]*?position:\s*sticky;[^}]*?top:\s*8px;/)
   })

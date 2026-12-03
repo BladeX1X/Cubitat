@@ -167,6 +167,13 @@ Con el mapa abierto en escritorio, Comprar mantiene un contenedor centrado de
 hasta 96 rem, como Servicios y Materiales. El mapa y la lista se dividen dentro
 de ese marco; el mapa no se extiende de borde a borde en ventanas anchas.
 
+## Alineación vertical de filtros — 2026-12-02
+
+En escritorio, el espacio efectivo entre el encabezado y la barra de filtros
+de Comprar/Rentar/Permutar es de 24 px (10 px de relleno y 14 px de separación),
+igual que en Servicios y Materiales. Las reglas compactas para móvil conservan
+sus valores propios.
+
 ## Marco compartido de filtros — 2026-12-02
 
 Comprar/Rentar/Permutar y Servicios/Materiales usan `catalog-filter-frame` para

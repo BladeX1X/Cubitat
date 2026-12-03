@@ -10,6 +10,15 @@ Define la experiencia de exploracion de propiedades en lista y mapa.
   misma altura mínima del encabezado principal: 64 px en escritorio y 50 px
   hasta 768 px. El tamaño del logotipo y de los controles táctiles también
   MUST coincidir en el modo compacto.
+- En escritorio, la barra de filtros de Comprar/Rentar/Permutar MUST comenzar
+  a 24 px del encabezado, igual que en Servicios y Materiales. Los espaciados
+  compactos móviles MUST conservar sus reglas actuales.
+
+#### Scenario: Barras de filtros alineadas en escritorio
+- GIVEN el usuario abre Comprar, Servicios o Materiales en un viewport ancho
+- WHEN se renderiza la barra de filtros
+- THEN las tres barras MUST quedar a la misma distancia vertical del encabezado
+- AND los ajustes MUST NOT cambiar la separación móvil.
 
 ### Requirement: Catalogo paginado
 El sistema MUST mostrar resultados de propiedades filtradas en una lista clara y paginada.
