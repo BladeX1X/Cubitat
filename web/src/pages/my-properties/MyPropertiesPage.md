@@ -108,3 +108,7 @@ La lista privada de propiedades se guarda por userId en IndexedDB después de ca
 ## Mostrar la copia local mientras se actualiza — implementación local — 2026-12-02
 
 Al abrir Mis publicaciones, la página presenta primero la copia privada de IndexedDB y los borradores locales de la cuenta. La consulta remota actualiza esas tarjetas cuando termina; las portadas privadas se preparan después de que el contenido y las acciones ya están disponibles. Si la consulta falla, se conserva silenciosamente el contenido local y no aparece un aviso que interrumpa la vista. Sin una copia local, se mantiene el estado de carga hasta obtener la primera respuesta remota. Implementación local; pendiente de validación completa e integración.
+
+## Confirmación explícita antes de eliminar una publicación
+
+Desde Mis publicaciones, la acción «Eliminar» abre un diálogo de confirmación con el título del anuncio y los efectos del borrado. El usuario debe marcar «Entiendo que esta acción no se puede deshacer» antes de habilitar «Confirmar eliminación». Cancelar, hacer clic fuera o pulsar Escape no envía la solicitud. Durante el borrado se bloquean las acciones del diálogo; si Supabase falla, la publicación se conserva y se muestra el aviso de error. Validación local: E2E de cancelación y fallo 403 PASS; lint, 285 archivos/1.338 pruebas y build/verificadores PASS. La interfaz todavía no está desplegada en Producción.

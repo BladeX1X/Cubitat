@@ -270,9 +270,21 @@ test('si falla eliminar una publicación, la conserva y explica el error', async
   }, ownerId)
   await page.goto('/mis-propiedades')
   await expect(page.getByRole('heading', { name: 'Casa de prueba para eliminar' })).toBeVisible()
-  page.on('dialog', dialog => dialog.accept())
+  const deleteButton = page.getByRole('button', { name: 'Eliminar', exact: true })
+  await deleteButton.click()
 
-  await page.getByRole('button', { name: 'Eliminar' }).click()
+  const deleteDialog = page.getByRole('alertdialog', { name: /eliminar publicación/i })
+  await expect(deleteDialog).toContainText('Casa de prueba para eliminar')
+  const confirmDeleteButton = deleteDialog.getByRole('button', { name: 'Confirmar eliminación' })
+  await expect(confirmDeleteButton).toBeDisabled()
+  await deleteDialog.getByRole('checkbox', { name: /entiendo que esta acción no se puede deshacer/i }).check()
+  await deleteDialog.getByRole('button', { name: 'Cancelar' }).click()
+  expect(deleteRequests).toBe(0)
+
+  await deleteButton.click()
+  const reopenedDialog = page.getByRole('alertdialog', { name: /eliminar publicación/i })
+  await reopenedDialog.getByRole('checkbox', { name: /entiendo que esta acción no se puede deshacer/i }).check()
+  await reopenedDialog.getByRole('button', { name: 'Confirmar eliminación' }).click()
 
   await expect(page.getByRole('heading', { name: 'Casa de prueba para eliminar' })).toBeVisible()
   await expect(page.getByRole('alert')).toContainText(/no se pudo eliminar/i)
