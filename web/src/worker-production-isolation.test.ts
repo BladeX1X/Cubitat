@@ -20,7 +20,7 @@ describe('production Worker Phase 2 isolation', () => {
 
   it('keeps PHASE2_ENABLED out while allowing the production Web Push Cron', () => {
     expect(productionWranglerConfig).not.toContain('PHASE2_ENABLED')
-    expect(productionWranglerConfig).toContain('"SEARCH_ALERT_EMAILS_ENABLED": "false"')
+    expect(productionWranglerConfig).toContain('"SEARCH_ALERT_EMAILS_ENABLED": "true"')
     expect(productionWranglerConfig).toContain('"crons"')
     expect(productionWranglerConfig).not.toContain('cubitat1-phase2-dev')
   })
