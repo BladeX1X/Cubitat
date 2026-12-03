@@ -20,6 +20,18 @@ Aplicacion principal:
 web/
 ```
 
+La migración `20261203150000_normalize_search_alert_accents.sql` se aplica
+únicamente desde `main` mediante `Normalize Spanish accents in production
+search alerts`. El workflow exige un respaldo productivo exitoso de menos de
+24 horas, frase de confirmación, checksum aprobado, ledger canónico y que sea
+la única migración pendiente; ejecuta dry-run y comprueba la función y la
+equivalencia de `Holguin`/`Holguín` después de aplicar. No usar `db push` desde
+un checkout local. PR #367 quedó integrada como `5d71dd8`; workflow
+[47202240131](https://github.com/BladeX1X/Cubitat/actions/runs/47202240131)
+aplicó y verificó la migración después del respaldo
+[47166520835](https://github.com/BladeX1X/Cubitat/actions/runs/47166520835).
+No se reevalúan publicaciones que ya estaban en estado publicado.
+
 La migración `20261129100000_admin_material_moderation_photos.sql` se aplica
 solo desde `main` mediante el workflow manual
 `Apply material moderation photo migration to production`. El workflow exige la
