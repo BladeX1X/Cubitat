@@ -113,6 +113,8 @@ El sistema MUST permitir guardar una busqueda filtrada como alerta para usuarios
 - AND MUST actualizar `last_sent_at` solo si inserto una notificacion nueva
 - AND un filtro heredado invalido MUST considerarse no coincidente sin abortar la publicacion
 - AND los campos nulos de la propiedad MUST considerarse no coincidentes cuando la alerta exige ese campo
+- AND la consulta de texto MUST coincidir sin distinguir mayusculas, minusculas ni tildes en espanol
+- AND `Holguin` MUST coincidir con una ubicacion publicada como `Holguín`
 
 #### Scenario: Enviar por correo una coincidencia de alerta
 - GIVEN la entrega por correo de alertas está habilitada en el Worker
