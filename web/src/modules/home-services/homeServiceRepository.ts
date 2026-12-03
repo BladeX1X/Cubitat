@@ -161,7 +161,7 @@ export async function fetchHomeServiceProviders(filters: {
     const { data, error, count } = await query
     if (error) return logLoadFailure('fetch_provider_list', error)
     const items = (Array.isArray(data) ? data : []).map(parseProvider).filter((row): row is HomeServiceProvider => row !== null)
-    return { items: await signHomeServicePhotos(items, { coverOnly: filters.coverOnly, transformCover: filters.transformCover }), total: count ?? 0 }
+    return { items: await signHomeServicePhotos(items, { coverOnly: filters.coverOnly, transformCover: filters.transformCover ?? true }), total: count ?? 0 }
   } catch (error) {
     return logLoadFailure('fetch_provider_list_exception', error)
   }
