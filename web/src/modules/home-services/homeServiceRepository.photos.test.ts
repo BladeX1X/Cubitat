@@ -47,12 +47,17 @@ describe('fetchHomeServiceProviders gallery references', () => {
     }))
   })
 
-  it('signs every gallery photo for directory card carousels', async () => {
+  it('signs every directory card photo as a compact thumbnail for its carousel', async () => {
     const result = await fetchHomeServiceProviders()
 
     expect(storageFrom).toHaveBeenCalledWith('home-service-profiles')
     expect(storageFrom).toHaveBeenCalledWith('home-service-photos')
-    expect(createSignedUrl).not.toHaveBeenCalled()
+    expect(createSignedUrl).toHaveBeenCalledWith('home-service-profiles', legacyPath, 3600, {
+      transform: { width: 420, height: 192, resize: 'cover', quality: 65 },
+    })
+    expect(createSignedUrl).toHaveBeenCalledWith('home-service-photos', currentPath, 3600, {
+      transform: { width: 420, height: 192, resize: 'cover', quality: 65 },
+    })
     expect(result.items[0]?.galleryUrls).toEqual([
       `https://signed.invalid/home-service-profiles/${encodeURIComponent(legacyPath)}`,
       `https://signed.invalid/home-service-photos/${encodeURIComponent(currentPath)}`,
