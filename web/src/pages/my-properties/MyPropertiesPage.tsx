@@ -1,6 +1,8 @@
 import { lazy, Suspense, useState, useEffect, useRef } from 'react'
+import { createPortal } from 'react-dom'
 import { supabase } from '../../shared/lib/supabaseClient'
 import { Button } from '../../shared/ui/button'
+import { Checkbox } from '../../shared/ui/checkbox'
 import {
   Pencil,
   Trash2,
@@ -397,7 +399,21 @@ export function MyPropertiesPage({
     type: 'success' | 'error'
     text: string
   } | null>(null)
+  const [deleteTarget, setDeleteTarget] = useState<Property | null>(null)
+  const [deleteAcknowledged, setDeleteAcknowledged] = useState(false)
+  const cancelDeleteButtonRef = useRef<HTMLButtonElement | null>(null)
   const visibleProperties = properties.filter((property) => matchesStatusFilter(property, statusFilter))
+
+  useEffect(() => {
+    if (!deleteTarget) return
+    const previouslyFocused = document.activeElement instanceof HTMLElement
+      ? document.activeElement
+      : null
+    cancelDeleteButtonRef.current?.focus()
+    return () => {
+      if (previouslyFocused?.isConnected) previouslyFocused.focus()
+    }
+  }, [deleteTarget])
 
   /* ---- fetch ---- */
   useEffect(() => {
@@ -494,11 +510,15 @@ export function MyPropertiesPage({
       return
     }
 
-    const confirmed = window.confirm(
-      '¿Estás seguro de que deseas eliminar esta propiedad? Esta acción no se puede deshacer.',
-    )
-    if (!confirmed) return
+    const property = properties.find((item) => item.id === propertyId)
+    if (!property) return
+    setDeleteTarget(property)
+    setDeleteAcknowledged(false)
+  }
 
+  async function confirmDeleteProperty() {
+    if (!deleteTarget || !deleteAcknowledged || visibilityLoadingId) return
+    const propertyId = deleteTarget.id
     setVisibilityLoadingId(propertyId)
     setVisibilityMessage(null)
     try {
@@ -506,6 +526,8 @@ export function MyPropertiesPage({
       if (error) throw error
       setProperties((prev) => prev.filter((p) => p.id !== propertyId))
       setVisibilityMessage({ type: 'success', text: 'La propiedad fue eliminada.' })
+      setDeleteTarget(null)
+      setDeleteAcknowledged(false)
     } catch (reason) {
       logSafeEvent({
         module: 'my_properties',
@@ -517,6 +539,8 @@ export function MyPropertiesPage({
         type: 'error',
         text: 'No se pudo eliminar la propiedad. Comprueba tu conexión y vuelve a intentarlo.',
       })
+      setDeleteTarget(null)
+      setDeleteAcknowledged(false)
     } finally {
       setVisibilityLoadingId(null)
     }
@@ -572,6 +596,88 @@ export function MyPropertiesPage({
       onNavigateMyMaterials={onNavigateMyMaterials}
       onNavigateAgentDashboard={onNavigateAgentDashboard}
     >
+      {deleteTarget && createPortal((
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-neutral-950/45 p-4 backdrop-blur-[2px]"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget && visibilityLoadingId !== deleteTarget.id) {
+              setDeleteTarget(null)
+              setDeleteAcknowledged(false)
+            }
+          }}
+        >
+          <section
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="delete-publication-title"
+            aria-describedby="delete-publication-description"
+            tabIndex={-1}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape' && visibilityLoadingId !== deleteTarget.id) {
+                event.preventDefault()
+                setDeleteTarget(null)
+                setDeleteAcknowledged(false)
+              }
+            }}
+            className="w-full max-w-md rounded-2xl border border-neutral-200 bg-white p-5 shadow-2xl sm:p-6"
+          >
+            <div className="flex items-start gap-3">
+              <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-red-50 text-red-700">
+                <Trash2 className="h-5 w-5" />
+              </span>
+              <div className="min-w-0">
+                <h2 id="delete-publication-title" className="text-lg font-bold text-neutral-950">
+                  ¿Eliminar publicación?
+                </h2>
+                <p id="delete-publication-description" className="mt-1 text-sm leading-6 text-neutral-600">
+                  Vas a eliminar <span className="font-semibold text-neutral-900">{deleteTarget.title}</span>.
+                </p>
+              </div>
+            </div>
+
+            <ul className="mt-5 space-y-2 rounded-xl border border-red-100 bg-red-50/70 p-4 text-sm text-red-900">
+              <li>Dejará de aparecer en tus publicaciones y en los resultados.</li>
+              <li>No podrás recuperarla después de eliminarla.</li>
+            </ul>
+
+            <label className="mt-4 flex cursor-pointer items-start gap-3 rounded-xl border border-neutral-200 p-3 text-sm text-neutral-800">
+              <Checkbox
+                checked={deleteAcknowledged}
+                onCheckedChange={(checked) => setDeleteAcknowledged(checked === true)}
+                disabled={visibilityLoadingId === deleteTarget.id}
+                className="mt-0.5 h-5 w-5"
+              />
+              <span>Entiendo que esta acción no se puede deshacer.</span>
+            </label>
+
+            <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <Button
+                ref={cancelDeleteButtonRef}
+                type="button"
+                variant="outline"
+                className="min-h-11 rounded-xl"
+                disabled={visibilityLoadingId === deleteTarget.id}
+                onClick={() => {
+                  setDeleteTarget(null)
+                  setDeleteAcknowledged(false)
+                }}
+              >
+                Cancelar
+              </Button>
+              <Button
+                type="button"
+                className="min-h-11 rounded-xl bg-red-700 text-white hover:bg-red-800 disabled:bg-red-300"
+                disabled={!deleteAcknowledged || visibilityLoadingId === deleteTarget.id}
+                onClick={() => void confirmDeleteProperty()}
+              >
+                {visibilityLoadingId === deleteTarget.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
+                {visibilityLoadingId === deleteTarget.id ? 'Eliminando…' : 'Confirmar eliminación'}
+              </Button>
+            </div>
+          </section>
+        </div>
+      ), document.body)}
+
       <section className="relative overflow-hidden rounded-md bg-gradient-to-r from-[#155b55] to-[#007565] px-7 py-8 text-white shadow-sm">
         <p className="text-xs font-black uppercase tracking-[0.22em] text-white/60">
           Publicaciones

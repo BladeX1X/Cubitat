@@ -555,3 +555,21 @@ El asistente compartido de Servicios y Materiales MUST avanzar de paso sin envia
 - THEN MUST mostrarse el último paso
 - AND MUST NOT iniciarse el envío, la carga de fotos ni la creación/actualización del anuncio
 - AND MUST requerirse un clic explícito en «Enviar a revisión» para publicar
+
+### Requirement: Confirmación explícita al eliminar una publicación propia
+El propietario MUST revisar y confirmar claramente el anuncio antes de borrarlo permanentemente desde Mis publicaciones.
+
+#### Scenario: Cancelar el borrado
+- GIVEN una publicación propia visible en Mis publicaciones
+- WHEN el propietario pulsa «Eliminar»
+- THEN MUST mostrarse un diálogo con el título de la publicación y la consecuencia irreversible
+- AND MUST requerirse marcar una casilla de confirmación antes de habilitar el borrado
+- WHEN el propietario cancela, pulsa Escape o cierra el diálogo desde el fondo
+- THEN MUST cerrarse el diálogo sin enviar una solicitud de eliminación
+
+#### Scenario: Confirmar el borrado
+- GIVEN el diálogo de eliminación de una publicación propia
+- WHEN el propietario marca la confirmación y pulsa «Confirmar eliminación»
+- THEN MUST enviarse la eliminación una sola vez y mostrar el estado de espera
+- AND la tarjeta MUST retirarse solo si el servidor confirma el borrado
+- BUT ante un error del servidor MUST conservarse la tarjeta y mostrarse un aviso accesible
