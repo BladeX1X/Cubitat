@@ -93,6 +93,24 @@ async function updateDelivery(
   if (!response.ok) throw new Error('notification_delivery_update_failed')
 }
 
+async function releaseClaimedNotifications(
+  env: AlertEmailEnv,
+  notifications: PendingNotification[],
+  fetchFn: typeof fetch,
+): Promise<void> {
+  for (const notification of notifications) {
+    const attempts = notification.email_attempts ?? 1
+    try {
+      await updateDelivery(env, notification, attempts >= 3 ? 'failed' : 'pending', fetchFn)
+    } catch {
+      logWorkerEvent('error', 'alert_email_dispatch_failed', {
+        source: 'service_role',
+        phase: 'delivery_update',
+      })
+    }
+  }
+}
+
 export async function dispatchPendingAlertEmails(
   env: AlertEmailEnv,
   fetchFn: typeof fetch = fetch,
@@ -107,7 +125,7 @@ export async function dispatchPendingAlertEmails(
     return summary
   }
 
-  let notifications: PendingNotification[]
+  let notifications: PendingNotification[] = []
   let emailByUser: Map<string, ProfileEmail>
   try {
     const notificationsResponse = await fetchFn(
@@ -133,13 +151,23 @@ export async function dispatchPendingAlertEmails(
       { headers: serviceHeaders(env.SUPABASE_SERVICE_ROLE_KEY) },
     )
     if (!profilesResponse.ok) {
-      logWorkerEvent('error', 'alert_email_dispatch_failed', { source: 'service_role', status: profilesResponse.status })
+      logWorkerEvent('error', 'alert_email_dispatch_failed', {
+        source: 'service_role',
+        phase: 'profile_lookup',
+        status: profilesResponse.status,
+      })
+      await releaseClaimedNotifications(env, notifications, fetchFn)
       return summary
     }
     const profiles = await profilesResponse.json() as ProfileEmail[]
     emailByUser = new Map(profiles.map((profile) => [profile.id, profile]))
   } catch {
-    logWorkerEvent('error', 'alert_email_dispatch_failed', { source: 'service_role', reason: 'network_unavailable' })
+    logWorkerEvent('error', 'alert_email_dispatch_failed', {
+      source: 'service_role',
+      phase: notifications.length > 0 ? 'profile_lookup' : 'claim',
+      reason: 'network_unavailable',
+    })
+    await releaseClaimedNotifications(env, notifications, fetchFn)
     return summary
   }
 

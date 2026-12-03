@@ -18,6 +18,11 @@ correos ni direcciones de la solicitud del navegador.
 - La clave de idempotencia se deriva del UUID de la notificación. Hay máximo de
   tres intentos, reclamación con `SKIP LOCKED` y recuperación de reclamos
   vencidos a los 30 minutos.
+- La lectura de perfil necesita permiso de servicio para `id`, `email` y
+  `verification_status`. Si la consulta falla después del reclamo, el Worker
+  devuelve cada fila a `pending` o `failed` según los intentos; no la deja en
+  `processing`. El log registra solo la fase y el código HTTP, sin datos del
+  destinatario ni del proveedor.
 - El Worker de Producción solo añade el despachador al cron cuando
   `SEARCH_ALERT_EMAILS_ENABLED === 'true'`. La bandera no se habilita hasta que
   la migración se integre y se aplique con su workflow dedicado.

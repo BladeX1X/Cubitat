@@ -97,7 +97,7 @@ export interface WorkerLogFields {
   reason?: 'missing_configuration' | 'network_unavailable' | 'phase2_disabled'
     | 'fetch_http' | 'fetch_network' | 'invalid_webp' | 'decoder_init' | 'decode'
     | 'upstream_http' | 'invalid_response'
-  phase?: 'storage' | 'database'
+  phase?: 'storage' | 'database' | 'claim' | 'profile_lookup' | 'delivery_update' | 'send'
 }
 
 export function logWorkerEvent(
@@ -130,7 +130,14 @@ export function logWorkerEvent(
   if (typeof unsafeFields.reason === 'string' && REASONS.has(unsafeFields.reason as never)) {
     record.reason = unsafeFields.reason
   }
-  if (unsafeFields.phase === 'storage' || unsafeFields.phase === 'database') {
+  if (
+    unsafeFields.phase === 'storage'
+    || unsafeFields.phase === 'database'
+    || unsafeFields.phase === 'claim'
+    || unsafeFields.phase === 'profile_lookup'
+    || unsafeFields.phase === 'delivery_update'
+    || unsafeFields.phase === 'send'
+  ) {
     record.phase = unsafeFields.phase
   }
 

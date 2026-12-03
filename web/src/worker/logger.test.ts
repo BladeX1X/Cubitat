@@ -60,4 +60,23 @@ describe('logWorkerEvent', () => {
     })
     warn.mockRestore()
   })
+
+  it('records the alert email failure phase without recipient details', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+
+    logWorkerEvent('error', 'alert_email_dispatch_failed', {
+      source: 'service_role',
+      phase: 'profile_lookup',
+      status: 403,
+      email: 'private@example.com',
+    } as never)
+
+    expect(error).toHaveBeenCalledWith({
+      event: 'alert_email_dispatch_failed',
+      source: 'service_role',
+      status: 403,
+      phase: 'profile_lookup',
+    })
+    error.mockRestore()
+  })
 })

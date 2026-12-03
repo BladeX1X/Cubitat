@@ -122,6 +122,8 @@ El sistema MUST permitir guardar una busqueda filtrada como alerta para usuarios
 - AND una cuenta sin `verification_status = verified` MUST seguir recibiendo su notificación interna, pero MUST NOT recibir el correo
 - AND el Worker MUST revalidar el estado de verificación al despachar el correo
 - AND cada notificación MUST ser idempotente y limitar los reintentos a tres
+- AND si la consulta del perfil falla después de reclamar notificaciones, el Worker MUST liberarlas como pendientes o fallidas según sus intentos, sin dejarlas bloqueadas en procesamiento
+- AND los errores del flujo MUST registrar la fase técnica sin incluir correos, cuerpos del proveedor ni identificadores de usuario
 - AND la activación MUST descartar la cola histórica para evitar correos atrasados masivos
 
 ### Requirement: Nombres accesibles coherentes

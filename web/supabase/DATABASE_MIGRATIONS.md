@@ -6,6 +6,13 @@ orden y propósito, pero no sustituye la lectura del SQL.
 
 Última revisión documental: 2026-12-03.
 
+## Permiso de lectura KYC para el despachador de alertas — candidata local — 2026-12-03
+
+- `migrations/20261203130000_grant_alert_email_profile_verification_read.sql` concede a `service_role` únicamente `SELECT (verification_status)` en `profiles`, necesario para la revalidación KYC antes del envío.
+- La verificación read-only de Producción confirmó que `service_role` podía leer `id` y `email`, pero no `verification_status`. La consulta del Worker selecciona las tres columnas; PostgREST rechazaba esa consulta. Como el Worker ya había reclamado las filas y retornaba sin liberarlas ante ese error, quedaban en `processing` y se agotaban los tres intentos.
+- Contratos: `src/alert-email-profile-verification-grant-migration.test.ts` y `src/worker/alert-email-dispatcher.test.ts`.
+- Debe integrarse en `main` y aplicarse solo con el workflow dedicado de producción, con respaldo, checksum, ledger, dry-run y postcheck. Después de comprobar el grant, reencolar solamente la notificación QA del usuario verificado y confirmar estado `sent` en Supabase y Resend.
+
 ## ID estable al crear viviendas — aplicada en Producción — 2026-12-03
 
 - `migrations/20261203110000_allow_owner_property_submission_id.sql` concede a `authenticated` únicamente la inserción de la columna `id`, necesaria porque el formulario usa un UUID estable para hacer idempotente el reintento del borrador.
