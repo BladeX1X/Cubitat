@@ -1315,3 +1315,12 @@ El check requerido de calidad y el de seguridad de base de datos pasaron en el
 PR. El check independiente del build Cloudflare `cubitat1-phase2-dev` falló; no
 bloqueó la integración ni el despliegue separado de Producción. No hubo cambios
 de base de datos ni escrituras en anuncios.
+
+## Confirmación antes de borrar publicaciones propias — Producción — 2026-12-03
+
+- PR #369 integrada en `main` como `8d34ed0`; CI requerido `quality` y `database-security` PASS.
+- `npm run deploy`: lint, 285 archivos/1.338 pruebas, build Fase 4, sitemap dinámico (449 URL) y verificadores PASS.
+- Worker `cubitat1` versión `d9fe5e83-653b-4c14-9b96-1747bc9a6667` al 100 %.
+- Smoke HTTP: `/`, `/mis-propiedades` y `/sw.js` responden 200; el chunk productivo incluye el título del diálogo y el texto de confirmación.
+- Cancelar no envía la eliminación; la casilla obligatoria habilita la acción. Ante error del servidor, la tarjeta se conserva.
+- Sin migraciones ni escrituras de datos. El preview opcional `cubitat1-phase2-dev` falló y no bloqueó los checks requeridos ni el deploy productivo.
