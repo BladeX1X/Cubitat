@@ -422,8 +422,11 @@ El Worker usa `RESEND_API_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `ALERT_EMAIL_FROM`,
 defecto; `SEARCH_ALERT_EMAILS_ENABLED=true` solo se establece después de:
 
 1. Integrar la migración `20261203100000_verified_search_alert_email_delivery.sql`.
-2. Ejecutar en `main` el workflow dedicado de aplicación de esa migración y
-   revisar que el ledger y los postchecks terminen correctamente.
+2. Confirmar un respaldo productivo exitoso de las últimas 24 horas y ejecutar
+   en `main` el workflow `Apply verified search alert email migration to
+   production`, indicando el ID del respaldo y la frase
+   `APPLY VERIFIED SEARCH ALERT EMAIL MIGRATION AFTER BACKUP`. Revisar el ledger
+   y los postchecks.
 3. Desplegar el Worker con la bandera habilitada.
 
 La migración pone en `not_applicable` la cola pendiente histórica antes de
