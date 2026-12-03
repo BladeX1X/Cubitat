@@ -4312,4 +4312,5 @@ PR #288 integrado y controles requeridos `quality`/`database-security` PASS. Mig
 ## 2026-12-03 — Permiso del ID de envío de vivienda
 
 - La prueba autenticada de alertas Resend encontró que la publicación QA fallaba con SQLSTATE `42501`: `PublishPage` envía un `submissionId` estable, pero el grant explícito de columnas de `properties` no incluía `id`.
-- Rama `bugfix/property-publication-insert-id`: migración aditiva solo para `INSERT(id)`, prueba de contrato y workflow productivo checksum-pinned con backup y validación RLS. Sigue pendiente de gates locales, PR/integración, workflow productivo y reintento QA; no se envió correo ni quedó anuncio guardado.
+- PR #363 se integró en `main` con `quality` y `database-security` PASS. Backup `47166520835` y workflow de migración `47166763159` finalizaron success; postcheck confirma `INSERT(id)` autenticado y RLS owner-only intacta. El preview Cloudflare `cubitat1-phase2-dev` falló (opcional).
+- Pendiente: reanudar el formulario QA guardado localmente, guardar la vivienda con datos sintéticos, completar moderación/publicación si la requiere la alerta, y confirmar correo/notificación. Aún no se ha enviado correo ni quedó vivienda guardada.

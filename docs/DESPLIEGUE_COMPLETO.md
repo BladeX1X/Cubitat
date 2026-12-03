@@ -35,6 +35,13 @@ frase `APPLY PROPERTY SUBMISSION ID MIGRATION AFTER BACKUP`, el checksum
 aprobado, el ledger canónico y una única versión pendiente. Verifica antes y
 después que la inserción siga limitada al propietario autenticado; no usar `db
 push` desde el checkout local.
+Ejecución del 2026-12-03: PR #363 integrada; respaldo run
+[47166520835](https://github.com/BladeX1X/Cubitat/actions/runs/47166520835) y
+migración run
+[47166763159](https://github.com/BladeX1X/Cubitat/actions/runs/47166763159)
+terminaron correctamente. El postcheck confirmó `INSERT(id)` para autenticados,
+sin inserción de tabla completa, sin permiso para `anon` y con RLS de propietario
+conservada. No se desplegó Worker porque no hubo cambios de aplicación.
 
 ## 1. Requisitos Locales
 
