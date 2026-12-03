@@ -1,0 +1,110 @@
+name: Requeue verified search alert QA email
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: Type REQUEUE VERIFIED SEARCH ALERT QA AFTER DEPLOY to confirm
+        required: true
+        type: string
+      backup_run_id:
+        description: Successful production backup workflow run ID from the last 24 hours
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: cubitat-production-database-migrations
+  cancel-in-progress: false
+
+jobs:
+  requeue-one-verified-qa-notification:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Confirm operation and recent successful backup
+        env:
+          CONFIRMATION: ${{ inputs.confirmation }}
+          BACKUP_RUN_ID: ${{ inputs.backup_run_id }}
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$CONFIRMATION" == 'REQUEUE VERIFIED SEARCH ALERT QA AFTER DEPLOY' ]] || { echo 'Confirmation phrase mismatch; no data changed.'; exit 1; }
+          [[ "$BACKUP_RUN_ID" =~ ^[0-9]+$ ]] || { echo 'Backup run ID must contain digits only.'; exit 1; }
+          run_json=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BACKUP_RUN_ID")
+          conclusion=$(jq -r '.conclusion' <<<"$run_json")
+          created=$(jq -r '.created_at' <<<"$run_json")
+          workflow=$(jq -r '.name' <<<"$run_json")
+          [[ "$conclusion" == success && "$workflow" == 'Supabase Backup' ]] || { echo 'Selected run is not a successful production backup.'; exit 1; }
+          age_seconds=$(( $(date -u +%s) - $(date -u -d "$created" +%s) ))
+          (( age_seconds >= 0 && age_seconds <= 86400 )) || { echo 'Verified backup must be less than 24 hours old.'; exit 1; }
+          artifact=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BACKUP_RUN_ID/artifacts" --jq '.artifacts[] | select(.name == "supabase-database-backup" and .expired == false) | .id' | head -n 1)
+          [[ -n "$artifact" ]] || { echo 'Backup artifact is missing or expired.'; exit 1; }
+          echo 'Recent successful production backup confirmed.'
+
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install --yes postgresql-client
+
+      - name: Requeue only the verified QA notification if still unsent
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +x
+          [[ -n "$SUPABASE_DB_URL" && "$SUPABASE_DB_URL" == *'postgres.tohjzoncoosvjbjcakdl'* ]] || { echo 'Database URL does not identify Cubitat production.'; exit 1; }
+          psql "$SUPABASE_DB_URL" -X -qAt -v ON_ERROR_STOP=1 <<'SQL'
+          BEGIN;
+          DO $$
+          BEGIN
+            IF NOT EXISTS (
+              SELECT 1
+              FROM public.notifications AS n
+              JOIN public.profiles AS p ON p.id = n.user_id
+              WHERE n.id = '11e6cf25-c4c7-4785-b6cd-3ba96f6e31a3'
+                AND n.event_key LIKE 'search-alert:%'
+                AND n.email_delivery_status = 'processing'
+                AND n.email_attempts = 3
+                AND n.email_sent_at IS NULL
+                AND p.verification_status = 'verified'
+                AND p.email IS NOT NULL
+            ) THEN
+              RAISE EXCEPTION 'verified_qa_notification_not_in_expected_unsent_state';
+            END IF;
+          END;
+          $$;
+          UPDATE public.notifications AS n
+          SET email_delivery_status = 'pending',
+              email_attempts = 0,
+              email_last_attempt_at = NULL
+          FROM public.profiles AS p
+          WHERE n.id = '11e6cf25-c4c7-4785-b6cd-3ba96f6e31a3'
+            AND n.user_id = p.id
+            AND n.event_key LIKE 'search-alert:%'
+            AND n.email_delivery_status = 'processing'
+            AND n.email_attempts = 3
+            AND n.email_sent_at IS NULL
+            AND p.verification_status = 'verified'
+            AND p.email IS NOT NULL;
+          DO $$
+          BEGIN
+            IF NOT EXISTS (
+              SELECT 1 FROM public.notifications
+              WHERE id = '11e6cf25-c4c7-4785-b6cd-3ba96f6e31a3'
+                AND email_delivery_status = 'pending'
+                AND email_attempts = 0
+                AND email_last_attempt_at IS NULL
+                AND email_sent_at IS NULL
+            ) THEN
+              RAISE EXCEPTION 'verified_qa_notification_requeue_postcheck_failed';
+            END IF;
+          END;
+          $$;
+          COMMIT;
+          SELECT 'One eligible verified QA search alert was safely requeued';
+          SQL
