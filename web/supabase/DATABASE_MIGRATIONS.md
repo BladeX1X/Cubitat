@@ -12,8 +12,8 @@ orden y propósito, pero no sustituye la lectura del SQL.
 - La misma migración reemplaza `claim_pending_alert_emails(integer)` para devolver también `action_path`; mantiene `SECURITY DEFINER`, `search_path=pg_catalog`, reclamo `SKIP LOCKED`, límite de 50 y permiso solo para `service_role`.
 - El Worker vuelve a consultar el estado verificado al despachar, usa Resend con clave idempotente derivada de la notificación y limita a tres intentos. Enlace externo/malformado nunca se inserta en el correo.
 - La migración se aplicó mediante el workflow `Apply verified search alert email migration to production` (run `47153517225`), tras respaldar la base (run `47152469615`). El preflight, dry-run, hash y postchecks fueron exitosos; la cola histórica quedó vacía.
-- El cron sigue apagado en Producción mientras se integra este cambio de activación. Después de desplegar la bandera, Resend procesará únicamente las coincidencias nuevas de cuentas verificadas.
-- Evidencia: workflow de migración completado correctamente. Aún no se ha verificado la recepción de un correo productivo.
+- El cron quedó habilitado con `SEARCH_ALERT_EMAILS_ENABLED=true` al desplegar el Worker `cubitat1`, versión `8c7a0738-7af2-4e6e-a989-493f1e379e3b` al 100 % (2026-12-03).
+- Evidencia: workflow de migración y build productivo completados; la ruta pública respondió HTTP 200. Aún no se ha verificado la recepción de un correo productivo en un buzón.
 - Contrato: `src/modules/search/searchAlertEmailMigration.test.ts`; flujo: `src/worker/alert-email-dispatcher.md`.
 
 La migración solo debe aplicarse mediante un workflow `workflow_dispatch` dedicado después de integrarla en `main`, con comprobación del proyecto, ledger canónico, hash fijado, dry-run exacto y postchecks. No usar `db push` desde el checkout local ni activar el Worker antes de verificar la base.
