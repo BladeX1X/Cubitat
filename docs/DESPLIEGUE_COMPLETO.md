@@ -420,15 +420,18 @@ para todas las cuentas con alertas activas.
 El Worker usa `RESEND_API_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `ALERT_EMAIL_FROM`,
 `PUBLIC_SITE_URL` y `VITE_SUPABASE_URL`. La migración ya se aplicó en Producción
 por el workflow dedicado (run `47153517225`), después de un respaldo reciente
-(run `47152469615`). El Worker está en curso de activación con
-`SEARCH_ALERT_EMAILS_ENABLED=true`; solo debe mantenerse habilitado mientras
-la condición de destinatario verificado siga aplicada en base y despacho.
+(run `47152469615`). El Worker `cubitat1`, versión
+`8c7a0738-7af2-4e6e-a989-493f1e379e3b`, quedó desplegado al 100 % con
+`SEARCH_ALERT_EMAILS_ENABLED=true` el 2026-12-03. La condición de destinatario
+verificado se aplica en base y se vuelve a comprobar al despachar.
 
 La migración pone en `not_applicable` la cola pendiente histórica antes de
 habilitar el cron; esto evita enviar coincidencias antiguas en una ráfaga. La
 RPC de claim permanece restringida a `service_role`, usa `SKIP LOCKED`, limita
 los intentos a tres y el email enlaza a `action_path` si es una ruta interna.
 La cola histórica se vació antes de activar el cron para evitar envíos atrasados.
+La portada pública respondió HTTP 200 tras el despliegue; queda pendiente una
+prueba controlada de entrega a un buzón verificado.
 
 ### 4.6 Configuración de Recepción y Enrutamiento de Correos (Cloudflare Email Routing + Gmail)
 
