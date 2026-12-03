@@ -11,6 +11,7 @@ describe('CatalogFilterToolbar', () => {
     render(<CatalogFilterToolbar label="Filtros de materiales" search={<input aria-label="Buscar material" />} filters={filters} activeFiltersCount={0} resultCount={13} resultLabel="anuncios" onClearFilters={() => {}} />)
 
     const toolbar = screen.getByRole('complementary', { name: 'Filtros de materiales' })
+    expect(toolbar).toHaveClass('catalog-filter-frame')
     const scrollRegion = toolbar.querySelector('.marketplace-filter-toolbar__content')
     expect(scrollRegion).toContainElement(screen.getByLabelText('Categoría'))
     expect(toolbar).not.toHaveStyle({ overflowX: 'auto' })

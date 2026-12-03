@@ -12,6 +12,8 @@ campos de una categoría como si fueran de otra.
 - Barra superior con regreso, compartir y acción de favorito.
 - Breadcrumb y hero en dos columnas: datos del anuncio y galería original con
   controles accesibles cuando hay más de una foto.
+- Las fichas no muestran el control flotante `Mostrar mapa` del catálogo; el
+  mapa se abre desde el botón `Mapa` de la galería.
 - La galería del hero incluye Fotos y Mapa. Abren un visor modal compartido:
   Fotos permite navegar todas las imágenes y sincroniza la selección con el
   carrusel del hero; Mapa muestra la zona aproximada declarada por el anuncio

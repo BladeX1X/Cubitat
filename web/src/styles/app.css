@@ -109,6 +109,16 @@ textarea:focus-visible {
   min-height: 64px;
 }
 
+/* Shared desktop frame for Comprar/Rentar and Servicios/Materiales filters. */
+.catalog-filter-frame {
+  box-sizing: border-box;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  padding: 10px 16px;
+  box-shadow: 0 4px 12px rgba(10, 31, 28, 0.04);
+}
+
 @media (max-width: 768px) {
   .app-shell.is-results-page .site-header,
   .app-shell.is-directory-page .site-header {

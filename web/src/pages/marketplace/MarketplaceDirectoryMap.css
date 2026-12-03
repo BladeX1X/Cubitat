@@ -116,12 +116,7 @@
   position: sticky;
   top: 76px;
   z-index: 130;
-  margin-bottom: 20px;
-  padding: 10px;
-  border: 1px solid #e5e7eb;
-  border-radius: 12px;
-  background: #fff;
-  box-shadow: 0 5px 18px rgba(15, 45, 37, 0.07);
+  margin: 0 24px 20px;
 }
 
 .marketplace-filter-toolbar__content {
@@ -336,7 +331,7 @@
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
-  min-height: 48px;
+  min-height: 40px;
   border: 1px solid #d4d4d4;
   border-radius: 12px;
   background-color: #fff;
@@ -367,6 +362,8 @@
   .marketplace-filter-toolbar__trigger,
   .marketplace-filter-toolbar__search > label input,
   .marketplace-filter-toolbar__search > label select,
+  .marketplace-filter-toolbar__desktop-filters > label input,
+  .marketplace-filter-toolbar__desktop-filters > label select,
   .catalog-filter-sheet__header button,
   .catalog-filter-sheet__footer button,
   .catalog-filter-sheet__body > label input,

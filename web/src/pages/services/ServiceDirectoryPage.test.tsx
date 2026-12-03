@@ -69,6 +69,13 @@ describe('ServiceDirectoryPage filter loading', () => {
     expect(screen.getByText('1 profesional disponible')).toBeInTheDocument()
   })
 
+  it('does not expose the portal map action while its catalog is inactive', async () => {
+    render(<ServiceDirectoryPage onRequireLogin={vi.fn()} isActive={false} />)
+
+    await screen.findByRole('searchbox', { name: 'Buscar servicio' })
+    expect(screen.queryByRole('button', { name: 'Mostrar mapa' })).not.toBeInTheDocument()
+  })
+
   it('renders the shared detail design with service-specific information', async () => {
     window.history.replaceState(null, '', '/servicios/fontanero-centro')
     vi.mocked(fetchHomeServiceProvider).mockResolvedValueOnce({ ...provider, galleryUrls: ['/service-one.webp', '/service-two.webp'] })
