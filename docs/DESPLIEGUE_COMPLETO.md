@@ -28,6 +28,14 @@ el proyecto y que esa sea la única migración pendiente, ejecuta dry-run y
 comprueba la RPC y sus permisos después de aplicar. No se debe usar `db push`
 global para esta migración.
 
+La migración `20261203110000_allow_owner_property_submission_id.sql` se aplica
+únicamente desde `main` mediante `Apply property submission ID permission to
+production`. El workflow exige un respaldo exitoso de menos de 24 horas, la
+frase `APPLY PROPERTY SUBMISSION ID MIGRATION AFTER BACKUP`, el checksum
+aprobado, el ledger canónico y una única versión pendiente. Verifica antes y
+después que la inserción siga limitada al propietario autenticado; no usar `db
+push` desde el checkout local.
+
 ## 1. Requisitos Locales
 
 Instalar:

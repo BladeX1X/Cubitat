@@ -1,0 +1,148 @@
+name: Apply property submission ID permission to production
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: Type APPLY PROPERTY SUBMISSION ID MIGRATION AFTER BACKUP to confirm
+        required: true
+        type: string
+      backup_run_id:
+        description: Successful production backup workflow run ID from the last 24 hours
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: cubitat-production-database-migrations
+  cancel-in-progress: false
+
+jobs:
+  apply-reviewed-migration:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Check out reviewed main revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@45a513f8c64c0bc8e0e3dfe572b5c95be85f6359 # v3.0.1
+        with:
+          version: 2.120.0
+
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install --yes postgresql-client
+
+      - name: Confirm request and recent production backup
+        env:
+          CONFIRMATION: ${{ inputs.confirmation }}
+          BACKUP_RUN_ID: ${{ inputs.backup_run_id }}
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$CONFIRMATION" == 'APPLY PROPERTY SUBMISSION ID MIGRATION AFTER BACKUP' ]] || { echo 'Confirmation mismatch; no change applied.'; exit 1; }
+          [[ "$BACKUP_RUN_ID" =~ ^[0-9]+$ ]] || { echo 'Backup run ID must contain digits only.'; exit 1; }
+          run_json=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BACKUP_RUN_ID")
+          [[ "$(jq -r '.conclusion' <<<"$run_json")" == success ]] || { echo 'Backup workflow did not succeed.'; exit 1; }
+          [[ "$(jq -r '.name' <<<"$run_json")" == 'Supabase Backup' ]] || { echo 'Run is not the production backup workflow.'; exit 1; }
+          created=$(jq -r '.created_at' <<<"$run_json")
+          age_seconds=$(( $(date -u +%s) - $(date -u -d "$created" +%s) ))
+          (( age_seconds >= 0 && age_seconds <= 86400 )) || { echo 'Backup must be less than 24 hours old.'; exit 1; }
+          artifact=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BACKUP_RUN_ID/artifacts" --jq '.artifacts[] | select(.name == "supabase-database-backup" and .expired == false) | .id' | head -n 1)
+          [[ -n "$artifact" ]] || { echo 'Backup artifact is missing or expired.'; exit 1; }
+          echo 'Recent successful production backup confirmed.'
+
+      - name: Stage checksum-pinned migration and canonical history
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/cubitat-property-submission-id"
+          mkdir -p "$root/supabase/migrations" "$root/supabase/templates"
+          cp web/supabase/config.toml "$root/supabase/config.toml"
+          cp web/supabase/templates/confirmation.html web/supabase/templates/recovery.html web/supabase/templates/password_changed_notification.html "$root/supabase/templates/"
+          candidate='20261203110000_allow_owner_property_submission_id.sql'
+          actual_hash=$(sha256sum "web/supabase/migrations/$candidate" | cut -d' ' -f1)
+          [[ "$actual_hash" == '86f9fee206163e4b9f5ee16b2e10d3f83a3b3f15eed72ddeec7605f8b0eb8f0d' ]] || { echo 'Migration checksum differs from reviewed source.'; exit 1; }
+          cp web/supabase/migrations/*.sql "$root/supabase/migrations/"
+          echo "MIGRATION_WORKDIR=$root" >> "$GITHUB_ENV"
+          echo "CANDIDATE=$candidate" >> "$GITHUB_ENV"
+
+      - name: Verify production target, canonical ledger, and owner policy
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +x
+          [[ -n "$SUPABASE_DB_URL" && "$SUPABASE_DB_URL" == *'postgres.tohjzoncoosvjbjcakdl'* ]] || { echo 'Database URL is not the Cubitat production project.'; exit 1; }
+          remote_versions=$(psql "$SUPABASE_DB_URL" -X -qAt -v ON_ERROR_STOP=1 -c 'select version from supabase_migrations.schema_migrations order by version')
+          if grep -Fxq '20261203110000' <<<"$remote_versions"; then echo 'Candidate already registered; reconcile before retry.'; exit 1; fi
+          shopt -s nullglob
+          while IFS= read -r version; do
+            [[ -z "$version" ]] && continue
+            [[ "$version" =~ ^[0-9]{14}$ ]] || { echo 'Non-canonical migration ledger; stopping.'; exit 1; }
+            matches=(web/supabase/migrations/"${version}"_*.sql)
+            [[ ${#matches[@]} -eq 1 ]] || { echo 'Recorded migration source is missing or ambiguous.'; exit 1; }
+          done <<<"$remote_versions"
+          local_versions=$(find web/supabase/migrations -maxdepth 1 -type f -name '*.sql' -printf '%f\n' | sed -E 's/^([0-9]+)_.*/\1/' | sort -u)
+          pending=$(comm -23 <(printf '%s\n' "$local_versions") <(printf '%s\n' "$remote_versions" | sort -u))
+          [[ "$pending" == '20261203110000' ]] || { echo 'Pending migration set is not exactly the reviewed candidate.'; exit 1; }
+          state=$(psql "$SUPABASE_DB_URL" -X -qAt -F '|' -v ON_ERROR_STOP=1 <<'SQL'
+          SELECT
+            has_column_privilege('authenticated','public.properties','id','INSERT')::text,
+            has_table_privilege('authenticated','public.properties','INSERT')::text,
+            has_column_privilege('anon','public.properties','id','INSERT')::text,
+            coalesce((SELECT with_check ILIKE '%auth.uid()%user_id%' OR with_check ILIKE '%user_id%auth.uid()%' FROM pg_policies WHERE schemaname='public' AND tablename='properties' AND policyname='Users can insert their own properties'),false)::text,
+            coalesce((SELECT with_check ILIKE '%pending_review%' AND with_check ILIKE '%draft%' FROM pg_policies WHERE schemaname='public' AND tablename='properties' AND policyname='Users can insert their own properties'),false)::text;
+          SQL
+          )
+          [[ "$state" == 'false|false|false|true|true' ]] || { echo 'Current property ID grant or owner-only insert policy differs from expected pre-state.'; exit 1; }
+          echo 'Production ledger and owner-only insert policy verified.'
+
+      - name: Dry-run exactly the reviewed migration
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +x
+          output=$(supabase db push --workdir "$MIGRATION_WORKDIR" --db-url "$SUPABASE_DB_URL" --dry-run --include-all --yes 2>&1)
+          printf '%s\n' "$output" | sed -E 's#(postgres(ql)?://[^:/@[:space:]]+:)[^@[:space:]]+@#\1[REDACTED]@#g'
+          versions=$(grep -Eo '202[0-9]{11}' <<<"$output" | sort -u)
+          [[ "$versions" == '20261203110000' ]] || { echo 'Dry-run did not select only the reviewed migration.'; exit 1; }
+
+      - name: Apply reviewed migration
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: supabase db push --workdir "$MIGRATION_WORKDIR" --db-url "$SUPABASE_DB_URL" --include-all --yes
+
+      - name: Verify final grants and owner-only RLS
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +x
+          psql "$SUPABASE_DB_URL" -X -qAt -v ON_ERROR_STOP=1 <<'SQL'
+          DO $$
+          DECLARE policy_check text;
+          BEGIN
+            SELECT with_check INTO policy_check FROM pg_policies WHERE schemaname='public' AND tablename='properties' AND policyname='Users can insert their own properties';
+            IF NOT EXISTS (SELECT 1 FROM supabase_migrations.schema_migrations WHERE version='20261203110000')
+              OR NOT has_column_privilege('authenticated','public.properties','id','INSERT')
+              OR has_table_privilege('authenticated','public.properties','INSERT')
+              OR has_column_privilege('anon','public.properties','id','INSERT')
+              OR policy_check IS NULL OR policy_check NOT ILIKE '%auth.uid()%' OR policy_check NOT ILIKE '%user_id%'
+              OR policy_check NOT ILIKE '%pending_review%' OR policy_check NOT ILIKE '%draft%'
+              OR NOT has_column_privilege('authenticated','public.properties','title','INSERT') THEN
+              RAISE EXCEPTION 'property_submission_id_postcheck_failed';
+            END IF;
+          END;
+          $$;
+          SELECT 'Property submission ID grant verified; insert remains owner-scoped.';
+          SQL

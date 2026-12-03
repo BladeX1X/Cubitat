@@ -6,6 +6,13 @@ orden y propósito, pero no sustituye la lectura del SQL.
 
 Última revisión documental: 2026-12-03.
 
+## ID estable al crear viviendas — corrección preparada, pendiente de Producción — 2026-12-03
+
+- `migrations/20261203110000_allow_owner_property_submission_id.sql` concede a `authenticated` únicamente la inserción de la columna `id`, necesaria porque el formulario usa un UUID estable para hacer idempotente el reintento del borrador.
+- No cambia las políticas RLS: la inserción sigue limitada a `user_id = auth.uid()` y a los estados `draft`/`pending_review`; tampoco abre inserción de tabla completa ni concede ese permiso a `anon`.
+- La prueba de contrato es `src/property-submission-id-migration.security.test.ts`. El workflow `Apply property submission ID permission to production` exige respaldo reciente, checksum fijado, ledger con una sola migración pendiente, dry-run y postcheck.
+- Estado: implementada y pendiente de integración en `main` y aplicación mediante el workflow. No marcar como aplicada hasta que el run y su postcheck terminen correctamente.
+
 ## Alertas de búsqueda por email solo a cuentas verificadas — migración productiva aplicada — 2026-12-03
 
 - `migrations/20261203100000_verified_search_alert_email_delivery.sql` vacía la cola pendiente histórica para evitar envíos atrasados al activar Resend, y reemplaza `prepare_search_alert_email()` para encolar solo si `profiles.verification_status = 'verified'`. Las notificaciones internas continúan para todas las alertas coincidentes.
