@@ -184,6 +184,13 @@ El sistema MUST listar y permitir eliminar alertas de busqueda creadas desde res
   del entorno ni un formulario de correo mientras la entrega por email no sea
   una capacidad activa del producto
 
+#### Scenario: Aviso por correo de una coincidencia
+- GIVEN la persona tiene una alerta de búsqueda activa y su identidad está verificada
+- WHEN se publica una propiedad que coincide
+- THEN puede recibir un correo en la dirección ya asociada a su cuenta, si la entrega está habilitada
+- AND las cuentas sin identidad verificada conservan las notificaciones internas, sin correo de alerta
+- AND el email MUST NOT pedirse de nuevo desde el formulario de alertas
+
 #### Scenario: Eliminar alerta
 - GIVEN un usuario visualiza una alerta propia
 - WHEN selecciona eliminar

@@ -1,0 +1,197 @@
+name: Apply verified search alert email migration to production
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: Type APPLY VERIFIED SEARCH ALERT EMAIL MIGRATION AFTER BACKUP to confirm
+        required: true
+        type: string
+      backup_run_id:
+        description: Successful production backup workflow run ID from the last 24 hours
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: cubitat-production-database-migrations
+  cancel-in-progress: false
+
+jobs:
+  apply-reviewed-migration:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Check out reviewed main revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@45a513f8c64c0bc8e0e3dfe572b5c95be85f6359 # v3.0.1
+        with:
+          version: 2.120.0
+
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install --yes postgresql-client
+
+      - name: Confirm the production migration request and recent backup
+        env:
+          CONFIRMATION: ${{ inputs.confirmation }}
+          BACKUP_RUN_ID: ${{ inputs.backup_run_id }}
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$CONFIRMATION" == 'APPLY VERIFIED SEARCH ALERT EMAIL MIGRATION AFTER BACKUP' ]] || {
+            echo 'Confirmation phrase mismatch; production was not changed.'; exit 1;
+          }
+          if [[ ! "$BACKUP_RUN_ID" =~ ^[0-9]+$ ]]; then
+            echo 'Backup run ID must contain digits only.'; exit 1;
+          fi
+          run_json=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BACKUP_RUN_ID")
+          conclusion=$(jq -r '.conclusion' <<<"$run_json")
+          created=$(jq -r '.created_at' <<<"$run_json")
+          workflow=$(jq -r '.name' <<<"$run_json")
+          if [[ "$conclusion" != success || "$workflow" != 'Supabase Backup' ]]; then
+            echo 'The selected run is not a successful production backup.'; exit 1;
+          fi
+          age_seconds=$(( $(date -u +%s) - $(date -u -d "$created" +%s) ))
+          if (( age_seconds < 0 || age_seconds > 86400 )); then
+            echo 'The verified backup must be less than 24 hours old.'; exit 1;
+          fi
+          artifact=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BACKUP_RUN_ID/artifacts" \
+            --jq '.artifacts[] | select(.name == "supabase-database-backup" and .expired == false) | .id' | head -n 1)
+          if [[ -z "$artifact" ]]; then
+            echo 'The selected backup artifact is missing or expired.'; exit 1;
+          fi
+          echo 'Recent successful production backup confirmed.'
+
+      - name: Stage checksum-pinned candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/cubitat-verified-search-alert-email"
+          mkdir -p "$root/supabase/migrations" "$root/supabase/templates"
+          cp web/supabase/config.toml "$root/supabase/config.toml"
+          cp web/supabase/templates/confirmation.html \
+            web/supabase/templates/recovery.html \
+            web/supabase/templates/password_changed_notification.html \
+            "$root/supabase/templates/"
+          candidate='20261203100000_verified_search_alert_email_delivery.sql'
+          actual_hash=$(sha256sum "web/supabase/migrations/$candidate" | cut -d' ' -f1)
+          [[ "$actual_hash" == 'e69e89d1704c442ec52a41d8fa814a80ec51239a75405ec0e348f2a1533b90e4' ]] || {
+            echo 'Candidate migration differs from reviewed source; stopping.'; exit 1;
+          }
+          cp "web/supabase/migrations/$candidate" "$root/supabase/migrations/"
+          echo "MIGRATION_WORKDIR=$root" >> "$GITHUB_ENV"
+          echo 'Pinned candidate checksum confirmed.'
+
+      - name: Verify production target, canonical ledger, and current queue contract
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +x
+          candidate='20261203100000'
+          if [[ -z "$SUPABASE_DB_URL" || "$SUPABASE_DB_URL" != *'postgres.tohjzoncoosvjbjcakdl'* ]]; then
+            echo 'Database URL does not identify the intended Cubitat production project.'; exit 1;
+          fi
+          remote_versions=$(psql "$SUPABASE_DB_URL" -X -qAt -v ON_ERROR_STOP=1 \
+            -c 'select version from supabase_migrations.schema_migrations order by version')
+          if grep -Fxq "$candidate" <<<"$remote_versions"; then
+            echo 'Candidate migration is already registered; stop for reconciliation.'; exit 1;
+          fi
+          shopt -s nullglob
+          while IFS= read -r version; do
+            [[ -z "$version" ]] && continue
+            [[ "$version" =~ ^[0-9]{14}$ ]] || { echo 'Non-canonical migration ledger; stopping.'; exit 1; }
+            matches=(web/supabase/migrations/"${version}"_*.sql)
+            [[ ${#matches[@]} -eq 1 ]] || { echo 'A recorded version has no unique canonical source; stopping.'; exit 1; }
+            cp "${matches[0]}" "$MIGRATION_WORKDIR/supabase/migrations/"
+          done <<<"$remote_versions"
+          local_versions=$(find "$MIGRATION_WORKDIR/supabase/migrations" -maxdepth 1 -type f -name '*.sql' -printf '%f\n' | sed -E 's/^([0-9]+)_.*/\1/' | sort -u)
+          pending=$(comm -23 <(printf '%s\n' "$local_versions") <(printf '%s\n' "$remote_versions" | sort -u))
+          [[ "$pending" == "$candidate" ]] || { echo 'Pending versions are not exactly this reviewed migration; stopping.'; exit 1; }
+          state=$(psql "$SUPABASE_DB_URL" -X -qAt -F '|' -v ON_ERROR_STOP=1 <<'SQL'
+          SELECT
+            (to_regclass('public.profiles') IS NOT NULL)::text,
+            (to_regclass('public.notifications') IS NOT NULL)::text,
+            EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='profiles' AND column_name='verification_status')::text,
+            EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='notifications' AND column_name='action_path')::text,
+            EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='notifications' AND column_name='email_delivery_status')::text,
+            (to_regprocedure('public.claim_pending_alert_emails(integer)') IS NOT NULL)::text,
+            (to_regprocedure('public.prepare_search_alert_email()') IS NOT NULL)::text,
+            has_function_privilege('service_role', 'public.claim_pending_alert_emails(integer)', 'EXECUTE')::text,
+            (NOT has_function_privilege('anon', 'public.claim_pending_alert_emails(integer)', 'EXECUTE'))::text,
+            (NOT has_function_privilege('authenticated', 'public.claim_pending_alert_emails(integer)', 'EXECUTE'))::text;
+          SQL
+          )
+          [[ "$state" == 'true|true|true|true|true|true|true|true|true|true' ]] || {
+            echo 'Production alert email schema or RPC privileges differ from the reviewed pre-state; stopping.'; exit 1;
+          }
+          echo 'Production project, ledger, and alert email prerequisites verified.'
+
+      - name: Dry-run exactly the reviewed migration
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +x
+          set +e
+          output=$(supabase db push --workdir "$MIGRATION_WORKDIR" --db-url "$SUPABASE_DB_URL" --dry-run --include-all --yes 2>&1)
+          status=$?
+          set -e
+          safe=$(printf '%s\n' "$output" | sed -E 's#(postgres(ql)?://[^:/@[:space:]]+:)[^@[:space:]]+@#\1[REDACTED]@#g')
+          printf '%s\n' "$safe"
+          [[ "$status" -eq 0 ]] || { echo 'Dry-run failed; production was not changed.'; exit "$status"; }
+          versions=$(grep -Eo '202[0-9]{11}' <<<"$output" | sort -u || true)
+          [[ "$versions" == '20261203100000' ]] || { echo 'Dry-run did not select exactly the reviewed migration; stopping.'; exit 1; }
+
+      - name: Apply the reviewed migration
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +x
+          supabase db push --workdir "$MIGRATION_WORKDIR" --db-url "$SUPABASE_DB_URL" --include-all --yes
+
+      - name: Verify email eligibility, queue privileges, and backlog drain
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +x
+          psql "$SUPABASE_DB_URL" -X -qAt -v ON_ERROR_STOP=1 <<'SQL'
+          DO $$
+          DECLARE
+            claim_oid oid := to_regprocedure('public.claim_pending_alert_emails(integer)');
+            prepare_oid oid := to_regprocedure('public.prepare_search_alert_email()');
+            claim_definition text;
+            prepare_definition text;
+          BEGIN
+            SELECT lower(pg_get_functiondef(claim_oid)) INTO claim_definition;
+            SELECT lower(pg_get_functiondef(prepare_oid)) INTO prepare_definition;
+            IF NOT EXISTS (SELECT 1 FROM supabase_migrations.schema_migrations WHERE version='20261203100000')
+              OR claim_oid IS NULL
+              OR prepare_oid IS NULL
+              OR position('action_path' in claim_definition) = 0
+              OR position('verification_status' in prepare_definition) = 0
+              OR (SELECT NOT prosecdef OR proconfig IS DISTINCT FROM ARRAY['search_path=pg_catalog'] FROM pg_proc WHERE oid=claim_oid)
+              OR (SELECT NOT prosecdef OR proconfig IS DISTINCT FROM ARRAY['search_path=pg_catalog'] FROM pg_proc WHERE oid=prepare_oid)
+              OR NOT has_function_privilege('service_role', claim_oid, 'EXECUTE')
+              OR has_function_privilege('anon', claim_oid, 'EXECUTE')
+              OR has_function_privilege('authenticated', claim_oid, 'EXECUTE')
+              OR EXISTS (SELECT 1 FROM public.notifications WHERE event_key LIKE 'search-alert:%' AND email_delivery_status IN ('pending','processing')) THEN
+              RAISE EXCEPTION 'verified_search_alert_email_postcheck_failed';
+            END IF;
+          END;
+          $$;
+          SELECT 'Cubitat production verified search alert email migration verified; historical queue drained';
+          SQL

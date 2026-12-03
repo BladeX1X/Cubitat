@@ -7,6 +7,7 @@ import {
 } from './worker';
 import { handleContactMetric } from './worker/contact-metrics';
 import { dispatchPendingPushNotifications } from './worker/push-notifications';
+import { dispatchPendingAlertEmails } from './worker/alert-email-dispatcher';
 import { purgeApprovedKycEvidence } from './worker/kyc-evidence-retention';
 import { logWorkerEvent } from './worker/logger';
 import { readBoundedJsonObject } from './worker/boundedJson.js';
@@ -28,6 +29,7 @@ export { RateLimiter } from './rate-limiter';
 interface ProductionPhaseTwoEnv extends Env {
   CONTACT_METRICS_SALT?: string;
   PHASE2_IMAGE_DUPLICATES_ENABLED?: string;
+  SEARCH_ALERT_EMAILS_ENABLED?: string;
   PHASE3_ENABLED?: string;
 }
 
@@ -91,6 +93,9 @@ export function runProductionScheduledTasks(
   ctx: WorkerExecutionContext,
 ): void {
   const tasks: Promise<unknown>[] = [dispatchPendingPushNotifications(env), purgeApprovedKycEvidence(env)];
+  if (env.SEARCH_ALERT_EMAILS_ENABLED === 'true') {
+    tasks.push(dispatchPendingAlertEmails(env));
+  }
   if (env.PHASE2_IMAGE_DUPLICATES_ENABLED === 'true') {
     tasks.push(backfillPropertyImageDuplicates(env));
   }

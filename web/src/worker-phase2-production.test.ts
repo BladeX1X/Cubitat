@@ -5,6 +5,7 @@ const mocks = vi.hoisted(() => ({
   backfillPropertyImageDuplicates: vi.fn().mockResolvedValue(undefined),
   checkRateLimit: vi.fn().mockResolvedValue({ allowed: true }),
   dispatchPendingPushNotifications: vi.fn().mockResolvedValue({ scanned: 0, sent: 0, failed: 0 }),
+  dispatchPendingAlertEmails: vi.fn().mockResolvedValue({ scanned: 0, sent: 0, failed: 0 }),
   dispatchPendingAgentApplicationEmails: vi.fn().mockResolvedValue({ claimed: 0, sent: 0, failed: 0 }),
   handleAgentApplicationSubmission: vi.fn().mockResolvedValue(new Response('{"id":"application-id"}', { status: 201 })),
   handleAgentApplicationDocumentLinks: vi.fn().mockResolvedValue(new Response('{"cv_url":"signed"}', { status: 200 })),
@@ -26,6 +27,7 @@ vi.mock('./worker', () => ({
   }),
 }))
 vi.mock('./worker/push-notifications', () => ({ dispatchPendingPushNotifications: mocks.dispatchPendingPushNotifications }))
+vi.mock('./worker/alert-email-dispatcher', () => ({ dispatchPendingAlertEmails: mocks.dispatchPendingAlertEmails }))
 vi.mock('./worker/agent-applications', () => ({ handleAgentApplicationSubmission: mocks.handleAgentApplicationSubmission }))
 vi.mock('./worker/agent-application-documents', () => ({ handleAgentApplicationDocumentLinks: mocks.handleAgentApplicationDocumentLinks }))
 vi.mock('./worker/material-photo-uploads', () => ({ handleMaterialPhotoUpload: mocks.handleMaterialPhotoUpload }))
@@ -57,6 +59,7 @@ describe('Phase 2 production Worker', () => {
     mocks.handleAgentApplicationDocumentLinks.mockClear()
     mocks.handleMaterialPhotoUpload.mockClear()
     mocks.dispatchPendingAgentApplicationEmails.mockClear()
+    mocks.dispatchPendingAlertEmails.mockClear()
     mocks.purgeFinalAgentApplicationEvidence.mockClear()
   })
 
@@ -184,6 +187,21 @@ describe('Phase 2 production Worker', () => {
     await Promise.all(waitUntil.mock.calls.slice(1).map(([task]) => task))
     expect(mocks.dispatchPendingAgentApplicationEmails).toHaveBeenCalledOnce()
     expect(mocks.purgeFinalAgentApplicationEvidence).toHaveBeenCalledOnce()
+  })
+
+  it('schedules search alert emails only when explicitly enabled in production', async () => {
+    const { runProductionScheduledTasks } = await import('./worker-phase2-production')
+    const waitUntil = vi.fn((task: Promise<unknown>) => task)
+
+    runProductionScheduledTasks(env as never, { waitUntil } as never)
+    await Promise.all(waitUntil.mock.calls.map(([task]) => task))
+    expect(mocks.dispatchPendingAlertEmails).not.toHaveBeenCalled()
+
+    const productionEnv = { ...env, SEARCH_ALERT_EMAILS_ENABLED: 'true' }
+    runProductionScheduledTasks(productionEnv as never, { waitUntil } as never)
+    await Promise.all(waitUntil.mock.calls.slice(1).map(([task]) => task))
+    expect(mocks.dispatchPendingAlertEmails).toHaveBeenCalledOnce()
+    expect(mocks.dispatchPendingAlertEmails).toHaveBeenCalledWith(productionEnv)
   })
 
   it('keeps image hashing disabled unless the production flag is explicitly enabled', async () => {

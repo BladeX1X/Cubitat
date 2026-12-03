@@ -14,12 +14,13 @@ describe('production Worker Phase 2 isolation', () => {
     expect(productionWorkerSource).toContain('handleContactMetric')
     expect(productionWorkerSource).toContain('submit_kyc_request')
     expect(productionWorkerSource).toContain('review_kyc_request')
-    expect(productionWorkerSource).not.toContain('alert-email-dispatcher')
-    expect(productionWorkerSource).not.toContain('dispatchPendingAlertEmails')
+    expect(productionWorkerSource).toContain('alert-email-dispatcher')
+    expect(productionWorkerSource).toContain("SEARCH_ALERT_EMAILS_ENABLED === 'true'")
   })
 
   it('keeps PHASE2_ENABLED out while allowing the production Web Push Cron', () => {
     expect(productionWranglerConfig).not.toContain('PHASE2_ENABLED')
+    expect(productionWranglerConfig).toContain('"SEARCH_ALERT_EMAILS_ENABLED": "false"')
     expect(productionWranglerConfig).toContain('"crons"')
     expect(productionWranglerConfig).not.toContain('cubitat1-phase2-dev')
   })

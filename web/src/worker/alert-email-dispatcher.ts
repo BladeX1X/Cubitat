@@ -15,12 +15,14 @@ interface PendingNotification {
   user_id: string
   title: string
   message: string
+  action_path: string | null
   email_attempts: number | null
 }
 
 interface ProfileEmail {
   id: string
   email: string | null
+  verification_status: string | null
 }
 
 export interface AlertDispatchSummary {
@@ -49,10 +51,29 @@ function escapeHtml(value: string): string {
   })[character] ?? character)
 }
 
+function getNotificationDestination(publicSiteUrl: string, actionPath: string | null): string {
+  const baseUrl = new URL(publicSiteUrl)
+  const fallback = new URL('/resultados', baseUrl)
+  const hasControlCharacter = actionPath !== null && [...actionPath].some((character) => {
+    const codePoint = character.charCodeAt(0)
+    return codePoint <= 0x1f || codePoint === 0x7f
+  })
+  if (!actionPath || !actionPath.startsWith('/') || actionPath.startsWith('//') || actionPath.includes('\\') || hasControlCharacter) {
+    return fallback.toString()
+  }
+
+  try {
+    const destination = new URL(actionPath, baseUrl)
+    return destination.origin === baseUrl.origin ? destination.toString() : fallback.toString()
+  } catch {
+    return fallback.toString()
+  }
+}
+
 async function updateDelivery(
   env: AlertEmailEnv,
   notification: PendingNotification,
-  status: 'pending' | 'sent' | 'failed',
+  status: 'pending' | 'sent' | 'failed' | 'not_applicable',
   fetchFn: typeof fetch,
 ): Promise<void> {
   const response = await fetchFn(
@@ -87,7 +108,7 @@ export async function dispatchPendingAlertEmails(
   }
 
   let notifications: PendingNotification[]
-  let emailByUser: Map<string, string | null>
+  let emailByUser: Map<string, ProfileEmail>
   try {
     const notificationsResponse = await fetchFn(
       `${env.VITE_SUPABASE_URL}/rest/v1/rpc/claim_pending_alert_emails`,
@@ -108,7 +129,7 @@ export async function dispatchPendingAlertEmails(
 
     const userIds = [...new Set(notifications.map(({ user_id }) => user_id))]
     const profilesResponse = await fetchFn(
-      `${env.VITE_SUPABASE_URL}/rest/v1/profiles?select=id,email&id=in.(${userIds.map(encodeURIComponent).join(',')})`,
+      `${env.VITE_SUPABASE_URL}/rest/v1/profiles?select=id,email,verification_status&id=in.(${userIds.map(encodeURIComponent).join(',')})`,
       { headers: serviceHeaders(env.SUPABASE_SERVICE_ROLE_KEY) },
     )
     if (!profilesResponse.ok) {
@@ -116,7 +137,7 @@ export async function dispatchPendingAlertEmails(
       return summary
     }
     const profiles = await profilesResponse.json() as ProfileEmail[]
-    emailByUser = new Map(profiles.map(({ id, email }) => [id, email?.trim() || null]))
+    emailByUser = new Map(profiles.map((profile) => [profile.id, profile]))
   } catch {
     logWorkerEvent('error', 'alert_email_dispatch_failed', { source: 'service_role', reason: 'network_unavailable' })
     return summary
@@ -127,9 +148,14 @@ export async function dispatchPendingAlertEmails(
   const publicSiteUrl = env.PUBLIC_SITE_URL.replace(/\/+$/, '')
 
   for (const notification of notifications) {
-    const recipient = emailByUser.get(notification.user_id)
+    const profile = emailByUser.get(notification.user_id)
+    const recipient = profile?.email
     const attempts = notification.email_attempts ?? 1
     try {
+      if (!profile || profile.verification_status !== 'verified') {
+        await updateDelivery(env, notification, 'not_applicable', fetchFn)
+        continue
+      }
       if (!recipient) throw new Error('recipient_unavailable')
       const resendResponse = await fetchFn(providerUrl, {
         method: 'POST',
@@ -142,7 +168,7 @@ export async function dispatchPendingAlertEmails(
           from: sender,
           to: [recipient],
           subject: notification.title,
-          html: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto"><h2>${escapeHtml(notification.title)}</h2><p>${escapeHtml(notification.message)}</p><p><a href="${publicSiteUrl}/resultados">Ver propiedades</a></p></div>`,
+          html: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto"><h2>${escapeHtml(notification.title)}</h2><p>${escapeHtml(notification.message)}</p><p><a href="${escapeHtml(getNotificationDestination(publicSiteUrl, notification.action_path))}">Ver publicación coincidente</a></p></div>`,
         }),
       })
       if (!resendResponse.ok) {

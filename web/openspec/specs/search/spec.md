@@ -114,6 +114,16 @@ El sistema MUST permitir guardar una busqueda filtrada como alerta para usuarios
 - AND un filtro heredado invalido MUST considerarse no coincidente sin abortar la publicacion
 - AND los campos nulos de la propiedad MUST considerarse no coincidentes cuando la alerta exige ese campo
 
+#### Scenario: Enviar por correo una coincidencia de alerta
+- GIVEN la entrega por correo de alertas está habilitada en el Worker
+- WHEN una cuenta con identidad verificada tiene una alerta activa que coincide con una propiedad nueva
+- THEN el sistema MUST enviar el correo al email ya asociado a esa cuenta
+- AND el enlace del correo MUST abrir la publicación coincidente dentro de Cubitat
+- AND una cuenta sin `verification_status = verified` MUST seguir recibiendo su notificación interna, pero MUST NOT recibir el correo
+- AND el Worker MUST revalidar el estado de verificación al despachar el correo
+- AND cada notificación MUST ser idempotente y limitar los reintentos a tres
+- AND la activación MUST descartar la cola histórica para evitar correos atrasados masivos
+
 ### Requirement: Nombres accesibles coherentes
 Los controles del buscador MUST exponer nombres accesibles que incluyan su texto visible.
 

@@ -25,6 +25,7 @@ const requiredMarkers = [
   '/api/phase3/agent-applications',
   'agent_application_documents',
   'dispatchPendingAgentApplicationEmails',
+  'dispatchPendingAlertEmails',
   'purgeFinalAgentApplicationEvidence',
   '/api/public/marketplace-contact',
   'get_public_marketplace_contact',
@@ -54,13 +55,17 @@ const phase4AuthenticatedRpcs = [
   'get_property_value_comparables',
 ]
 const forbiddenMarkers = [
-  'dispatchPendingAlertEmails',
   'cubitat1-phase2-dev',
   'phase2-dev',
 ]
 
 try {
   const productionWorkerSource = await readFile(join(webDirectory, 'src/worker-phase2-production.ts'), 'utf8')
+  const productionWranglerConfig = await readFile(join(webDirectory, 'wrangler.jsonc'), 'utf8')
+  const alertEmailSchedulingGuard = /if\s*\(env\.SEARCH_ALERT_EMAILS_ENABLED\s*===\s*'true'\)\s*\{\s*tasks\.push\(dispatchPendingAlertEmails\(env\)\)/.test(productionWorkerSource)
+  if (!alertEmailSchedulingGuard || !productionWranglerConfig.includes('"SEARCH_ALERT_EMAILS_ENABLED": "false"')) {
+    throw new Error('Alert email dispatcher must remain behind the production opt-in flag, disabled by default')
+  }
   const authenticatedRpcBlock = productionWorkerSource.match(/additionalAuthenticatedRpcs:\s*\[([\s\S]*?)\]/)?.[1] ?? ''
   const publicRpcBlock = productionWorkerSource.match(/additionalPublicRpcs:\s*\[([\s\S]*?)\]/)?.[1] ?? ''
   const missingAuthenticatedRpcs = propertyVerificationRpcs.filter((rpc) => !authenticatedRpcBlock.includes(`'${rpc}'`))
@@ -115,7 +120,7 @@ try {
     throw new Error(`El Worker productivo incluye módulos diferidos o exclusivos de DEV: ${leakedMarkers.join(', ')}`)
   }
 
-  console.log('Verified: production Worker contains Phase 2/3/4 handlers, allowlists are scoped, and deferred email/DEV modules are excluded')
+  console.log('Verified: production Worker contains scoped Phase 2/3/4 handlers; search-alert email is opt-in and disabled by default')
 } finally {
   await rm(outputDirectory, { recursive: true, force: true })
 }
