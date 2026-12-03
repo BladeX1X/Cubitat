@@ -217,7 +217,7 @@ describe('PropertyModerationCard visibility actions', () => {
     expect(screen.getByText(/no se puede confirmar que esté libre de coincidencias/i)).toBeInTheDocument()
   })
 
-  it('explains that external stock images are outside pHash coverage', () => {
+  it('does not show a notice when there are no locally stored images to compare', () => {
     const externalImageProperty = property('pending_review')
     externalImageProperty.image_hash_status = {
       indexed_at: '2026-10-09T12:00:00Z',
@@ -239,7 +239,7 @@ describe('PropertyModerationCard visibility actions', () => {
       onDelete={vi.fn()}
     />)
 
-    expect(screen.getByText(/no se compararon imágenes propias guardadas/i)).toBeInTheDocument()
-    expect(screen.getByText(/imágenes externas quedan fuera del análisis/i)).toBeInTheDocument()
+    expect(screen.queryByText(/no se compararon imágenes propias guardadas/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/imágenes externas quedan fuera del análisis/i)).not.toBeInTheDocument()
   })
 })

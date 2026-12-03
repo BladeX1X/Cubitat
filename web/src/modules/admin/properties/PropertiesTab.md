@@ -27,3 +27,5 @@ La paginación ocurre en la consulta del servidor; el navegador no descarga todo
 ## Imágenes no disponibles
 
 La portada y la galería del detalle usan `ModerationPropertyImage`. Si la referencia falta o la carga falla, el componente reemplaza la imagen rota por un marcador accesible («Sin imagen» o «Imagen no disponible») sin bloquear la revisión. Una foto ausente no se corrige ni elimina automáticamente de la publicación.
+
+La tarjeta no muestra un aviso si no hay imágenes propias guardadas para comparar. Sí conserva información cuando la revisión está pendiente, detecta posibles coincidencias o confirma que no encontró coincidencias.
