@@ -116,6 +116,19 @@ describe('dispatchPendingAlertEmails', () => {
     })
   })
 
+  it('releases claimed notifications when the verified-profile lookup is denied', async () => {
+    const fetchFn = vi.fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify([{
+        id: 'notification-claimed', user_id: 'user-1', title: 'Nueva casa', message: 'Coincide', action_path: null, email_attempts: 1,
+      }]), { status: 200 }))
+      .mockResolvedValueOnce(new Response('{}', { status: 403 }))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }))
+
+    await expect(dispatchPendingAlertEmails(env, fetchFn)).resolves.toEqual({ scanned: 1, sent: 0, failed: 0 })
+    expect(fetchFn).toHaveBeenCalledTimes(3)
+    expect(String(fetchFn.mock.calls[2][1]?.body)).toContain('"email_delivery_status":"pending"')
+  })
+
   it('records a terminal failure on the third attempt without returning sensitive data', async () => {
     const fetchFn = vi.fn()
       .mockResolvedValueOnce(new Response(JSON.stringify([{
