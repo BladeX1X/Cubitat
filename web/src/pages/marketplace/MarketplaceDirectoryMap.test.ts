@@ -24,6 +24,22 @@ describe('Marketplace directory responsive layout', () => {
     expect(resultsStyles).not.toMatch(/(?:^|[}\n])\s*\.marketplace-map-floating-actions\s*\{[^}]*bottom:/)
   })
 
+  it('shares the desktop filter-frame sizing with property results', () => {
+    const filterBar = readFileSync(resolve(process.cwd(), 'src/modules/search/components/FilterBar.tsx'), 'utf8')
+    const catalogToolbar = readFileSync(resolve(process.cwd(), 'src/modules/catalog-explorer/CatalogFilterToolbar.tsx'), 'utf8')
+    expect(filterBar).toContain('results-toolbar-full catalog-filter-frame')
+    expect(catalogToolbar).toContain('marketplace-filter-toolbar catalog-filter-frame')
+    expect(appStyles).toMatch(/\.catalog-filter-frame\s*\{[^}]*border-radius:\s*12px;[^}]*padding:\s*10px 16px;/)
+    expect(styles).toMatch(/\.marketplace-filter-toolbar__search > label input,[\s\S]*?min-height:\s*40px;/)
+  })
+
+  it('renders the portal map toggle only for the active directory without a detail slug', () => {
+    expect(readFileSync(resolve(process.cwd(), 'src/pages/services/ServiceDirectoryPage.tsx'), 'utf8'))
+      .toMatch(/\{isActive && !slug && <MarketplaceMapToggle/)
+    expect(readFileSync(resolve(process.cwd(), 'src/pages/materials/MaterialsMarketplacePage.tsx'), 'utf8'))
+      .toMatch(/\{isActive && !slug && <MarketplaceMapToggle/)
+  })
+
   it('keeps the desktop split map and the full-screen mobile map layout', () => {
     expect(styles).toMatch(/@media\s*\(min-width:\s*1021px\)[\s\S]*?\.marketplace-directory-layout\.is-map-open\s*\{[^}]*grid-template-columns:/)
     expect(styles).toMatch(/\.marketplace-directory-layout\.is-map-open \.marketplace-directory-map\s*\{[^}]*position:\s*sticky/)

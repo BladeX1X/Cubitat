@@ -166,3 +166,10 @@ a las acciones en pantallas móviles.
 Con el mapa abierto en escritorio, Comprar mantiene un contenedor centrado de
 hasta 96 rem, como Servicios y Materiales. El mapa y la lista se dividen dentro
 de ese marco; el mapa no se extiende de borde a borde en ventanas anchas.
+
+## Marco compartido de filtros — 2026-12-02
+
+Comprar/Rentar/Permutar y Servicios/Materiales usan `catalog-filter-frame` para
+compartir el marco de filtros. En escritorio ambos ocupan el mismo ancho útil,
+relleno y altura compacta; en táctil conservan controles de 48 px. El contenido
+interno mantiene sus filtros propios.

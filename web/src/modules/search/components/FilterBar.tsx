@@ -135,7 +135,7 @@ export function FilterBar({
       </div>
 
       <div
-        className={`results-toolbar-full border-b border-neutral-100 bg-white py-3 px-4 flex flex-wrap items-center gap-3 ${
+        className={`results-toolbar-full catalog-filter-frame flex flex-wrap items-center gap-3 ${
           isSticky ? 'is-sticky shadow-sm' : ''
         }`}
         aria-label="Filtros activos"

@@ -334,3 +334,19 @@ pendientes.
 - WHEN la aplicación confirma que se envió a revisión
 - THEN «Volver a mis anuncios» abre Mis materiales
 - AND no reabre el selector ni el formulario de publicación de vivienda
+
+### Requirement: Barra compartida y mapa del catálogo activo
+Materiales MUST compartir con Comprar y Servicios las dimensiones del marco de
+filtros; el botón de mapa MUST estar limitado al catálogo activo.
+
+#### Scenario: Mantener paridad del marco de filtros
+- GIVEN los catálogos de Comprar, Servicios y Materiales abiertos en escritorio
+- WHEN se muestran sus barras de filtros
+- THEN el marco comparte relleno, borde, radio y ancho útil
+- AND los controles miden 40 px, o 48 px en dispositivos táctiles
+
+#### Scenario: Ocultar el mapa fuera del catálogo activo
+- GIVEN el catálogo de Materiales sigue montado en segundo plano o hay una ficha abierta
+- WHEN el usuario cambia a otra sección o abre la ficha
+- THEN NO se muestra el botón flotante `Mostrar mapa`
+- AND la ficha abre su mapa desde el botón `Mapa` de la galería

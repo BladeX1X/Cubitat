@@ -42,7 +42,7 @@ export function CatalogFilterToolbar({
 
   return (
     <>
-      <aside aria-label={label} className="marketplace-filter-toolbar">
+      <aside aria-label={label} className="marketplace-filter-toolbar catalog-filter-frame">
         <h2 className="sr-only">Filtrar resultados</h2>
         <div className="marketplace-filter-toolbar__content">
           <div className="marketplace-filter-toolbar__search">{search}</div>

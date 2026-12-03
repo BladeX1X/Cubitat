@@ -155,11 +155,6 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 10px 16px;
-  background: #ffffff;
-  border-radius: 12px;
-  border: 1px solid var(--line);
-  box-shadow: 0 4px 12px rgba(10, 31, 28, 0.04);
   flex-wrap: wrap;
   transition: box-shadow 0.25s ease, border-color 0.25s ease, transform 0.25s ease;
 }

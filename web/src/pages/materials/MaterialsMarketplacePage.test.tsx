@@ -73,6 +73,13 @@ describe('MaterialsMarketplacePage filter loading', () => {
     expect(screen.getByText('1 anuncio disponible')).toBeInTheDocument()
   })
 
+  it('does not expose the portal map action while its catalog is inactive', async () => {
+    render(<MaterialsMarketplacePage onRequireLogin={vi.fn()} isActive={false} />)
+
+    await screen.findByRole('searchbox', { name: 'Buscar material' })
+    expect(screen.queryByRole('button', { name: 'Mostrar mapa' })).not.toBeInTheDocument()
+  })
+
   it('renders the shared detail design with material-specific information', async () => {
     window.history.replaceState(null, '', '/materiales/cemento-gris')
     vi.mocked(fetchMaterialListing).mockResolvedValueOnce({ ...listing, photoUrls: ['/material-one.webp', '/material-two.webp'] })

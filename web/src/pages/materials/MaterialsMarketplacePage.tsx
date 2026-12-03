@@ -361,7 +361,7 @@ export function MaterialsMarketplacePage({ onRequireLogin, isActive = true }: Ma
       <div className={`mx-auto ${mapOpen ? 'max-w-screen-2xl' : 'max-w-6xl'}`}>
         {import.meta.env.MODE === 'phase34-dev' && <span className="marketplace-directory-dev-badge">Entorno de pruebas · DEV</span>}
         <div id="catalog-pagination-start" style={{ height: '1px', marginBottom: '-1px' }} />
-        <MarketplaceMapToggle mapId="materials-coordinate-map" open={mapOpen} className={mapOpen ? 'is-map-open' : ''} onToggle={() => { setMapScope(EMPTY_CATALOG_MAP_SCOPE); setMapOpen((open) => !open) }} />
+        {isActive && !slug && <MarketplaceMapToggle mapId="materials-coordinate-map" open={mapOpen} className={mapOpen ? 'is-map-open' : ''} onToggle={() => { setMapScope(EMPTY_CATALOG_MAP_SCOPE); setMapOpen((open) => !open) }} />}
         <CatalogExplorerLayout className="marketplace-directory-layout" catalogClassName="marketplace-directory-catalog" mapClassName="marketplace-directory-map" mapOpen={mapOpen} mapId="materials-coordinate-map" mapBusy={mapLoading} toolbar={
           <MarketplaceCatalogHeader
             title="Materiales de construcción"

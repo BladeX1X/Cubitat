@@ -82,6 +82,10 @@ superpone una tarjeta de ubicación ni revela coordenadas privadas.
 - En pantallas táctiles, los botones del encabezado, filtros, acciones de
   tarjetas y mapa tienen objetivos de al menos 48×48 px; las cajas de búsqueda
   usan fuente de 16 px para evitar el zoom automático del navegador móvil.
+- En escritorio, el marco de la barra comparte con Comprar el mismo relleno,
+  borde, radio y ancho útil; los controles miden 40 px (48 px en dispositivos
+  táctiles). El botón flotante del mapa solo existe mientras el catálogo de
+  Materiales está activo y no se presenta en una ficha ni en otra sección.
 - Cambiar o limpiar filtros consulta el servidor sin navegación/recarga completa;
   conserva la barra, el mapa, las tarjetas actuales y su contador hasta recibir
   los datos nuevos. El refresco se anuncia sin sustituir la cuadrícula.

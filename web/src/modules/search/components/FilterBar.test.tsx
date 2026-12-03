@@ -42,6 +42,7 @@ describe('FilterBar', () => {
 
     const toolbar = container.querySelector('.results-toolbar-full')
     expect(toolbar).toHaveClass('is-sticky')
+    expect(toolbar).toHaveClass('catalog-filter-frame')
   })
 
   it('debería llamar a onClearFilters al hacer clic en Limpiar filtros', () => {
