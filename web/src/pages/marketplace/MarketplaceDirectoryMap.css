@@ -337,7 +337,18 @@
   background-color: #fff;
   padding: 0 14px;
   color: #1f2937;
-  font: inherit;
+  font-family: var(--font-sans);
+  font-size: 14px;
+}
+
+.marketplace-filter-toolbar__search > label input,
+.marketplace-filter-toolbar__desktop-filters > label input {
+  font-weight: 400;
+}
+
+.marketplace-filter-toolbar__search > label select,
+.marketplace-filter-toolbar__desktop-filters > label select {
+  font-weight: 600;
 }
 
 .marketplace-filter-toolbar__search > label {

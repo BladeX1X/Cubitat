@@ -13,6 +13,11 @@ Define la experiencia de exploracion de propiedades en lista y mapa.
 - En escritorio, la barra de filtros de Comprar/Rentar/Permutar MUST comenzar
   a 24 px del encabezado, igual que en Servicios y Materiales. Los espaciados
   compactos móviles MUST conservar sus reglas actuales.
+- Los filtros de escritorio de Comprar, Servicios y Materiales MUST usar la
+  misma familia Source Sans 3 y tamaño de 14 px; los valores seleccionados en
+  listas MUST conservar el peso semibold de los botones equivalentes de Comprar.
+- Los campos de búsqueda táctiles de Servicios y Materiales MUST conservar 16 px
+  para evitar zoom automático al enfocarlos.
 
 #### Scenario: Barras de filtros alineadas en escritorio
 - GIVEN el usuario abre Comprar, Servicios o Materiales en un viewport ancho

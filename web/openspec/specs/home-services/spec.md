@@ -43,6 +43,7 @@ calidad del trabajo.
 
 - **WHEN** una persona filtra el directorio desde escritorio o móvil
 - **THEN** la barra usa el estilo compacto de los filtros de Comprar
+- **AND** en escritorio la búsqueda y los selectores usan Source Sans 3 a 14 px, con el mismo peso que los controles equivalentes de Comprar
 - **AND** aplica los cambios al catálogo sin recargar ni navegar
 - **AND** móvil ofrece una hoja de filtros con opción para limpiar y el total
   actualizado de resultados
