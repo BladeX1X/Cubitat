@@ -6,6 +6,12 @@ orden y propósito, pero no sustituye la lectura del SQL.
 
 Última revisión documental: 2026-12-03.
 
+## Coincidencia de alertas sin distinguir tildes — candidata local — 2026-12-03
+
+- `migrations/20261203150000_normalize_search_alert_accents.sql` actualiza la comparación de texto libre de las alertas para normalizar mayúsculas/minúsculas y las vocales acentuadas, `ü` y `ñ` tanto en el anuncio como en la consulta guardada. Por ejemplo, `Holguin` coincide con `Holguín`.
+- Conserva los filtros estructurados existentes y no vuelve a notificar publicaciones que ya estaban publicadas.
+- Contrato: `src/modules/search/searchAlertAccentNormalizationMigration.test.ts`. Debe integrarse en `main` y aplicarse únicamente por un workflow dedicado, con respaldo, checksum, ledger, dry-run y postcheck. El resultado productivo debe verificarse con una alerta específica de Holguín y un anuncio aprobado en Holguín.
+
 ## Permiso de lectura KYC para el despachador de alertas — candidata local — 2026-12-03
 
 - `migrations/20261203130000_grant_alert_email_profile_verification_read.sql` concede a `service_role` únicamente `SELECT (verification_status)` en `profiles`, necesario para la revalidación KYC antes del envío.
