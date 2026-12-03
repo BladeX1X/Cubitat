@@ -29,6 +29,7 @@ export function PropertyModerationCard({
   property, expanded, actionLoading, onToggle, onApprove, onReject, onHide, onRestore, onReevaluate, onDelete,
 }: Props) {
   const canReview = ['pending_review', 'ai_approved', 'ai_rejected'].includes(property.status)
+  const imageHashStatus = property.image_hash_status
   return (
     <article className="bg-white rounded-2xl shadow-[0_4px_14px_rgba(10,31,28,0.04)] border border-neutral-100 overflow-hidden">
       <div className="flex flex-col sm:flex-row">
@@ -65,13 +66,13 @@ export function PropertyModerationCard({
               <span className="block text-orange-700/80 mt-0.5">Revisa ambas antes de aprobar.</span>
             </div>
           )}
-          {property.image_hash_status && (
+          {imageHashStatus && (imageHashStatus.processed_images !== 0 || (property.image_duplicate_matches?.length ?? 0) > 0) && (
             <div className={`mt-1 text-xs p-2 rounded-lg border leading-relaxed ${property.image_duplicate_matches?.length ? 'text-violet-800 bg-violet-50 border-violet-200' : 'text-slate-700 bg-slate-50 border-slate-200'}`}>
               {property.image_duplicate_matches && property.image_duplicate_matches.length > 0 ? (
                 <>
                   <strong>Posibles coincidencias de imagen:</strong>
                   <span className="block text-violet-700/80 mt-0.5">La tarjeta principal es la publicación nueva; compara cada candidata existente antes de decidir.</span>
-                  <span className="block text-violet-700/80 mt-0.5">Cobertura de fotos comparables: {property.image_hash_status.indexed_with_hashes} de {property.image_hash_status.eligible_with_images} publicaciones activas con fotos propias procesables tienen hash.</span>
+                  <span className="block text-violet-700/80 mt-0.5">Cobertura de fotos comparables: {imageHashStatus.indexed_with_hashes} de {imageHashStatus.eligible_with_images} publicaciones activas con fotos propias procesables tienen hash.</span>
                   <span className="block text-violet-700/80 mt-0.5">Las imágenes externas, incluidas las de stock, no se comparan.</span>
                   <div className="mt-2 space-y-3">
                     {property.image_duplicate_matches.slice(0, 3).map((match) => (
@@ -79,22 +80,17 @@ export function PropertyModerationCard({
                     ))}
                   </div>
                 </>
-              ) : property.image_hash_status.processed_images === null ? (
+              ) : imageHashStatus.processed_images === null ? (
                 <>
                   <strong>Revisión de imágenes pendiente.</strong>{' '}
                   <span>Esta publicación aún no tiene hashes; no se puede confirmar que esté libre de coincidencias.</span>
-                </>
-              ) : property.image_hash_status.processed_images === 0 ? (
-                <>
-                  <strong>No se compararon imágenes propias guardadas.</strong>{' '}
-                  <span>Las imágenes externas quedan fuera del análisis; esto no significa «sin coincidencias».</span>
                 </>
               ) : (
                 <>
                   <strong>Sin coincidencias de imagen.</strong>{' '}
                   <span>
-                    Hash procesado. Cobertura de fotos comparables: {property.image_hash_status.indexed_with_hashes} de {property.image_hash_status.eligible_with_images} publicaciones activas con fotos propias procesables.
-                    {property.image_hash_status.indexed_with_hashes < property.image_hash_status.eligible_with_images
+                    Hash procesado. Cobertura de fotos comparables: {imageHashStatus.indexed_with_hashes} de {imageHashStatus.eligible_with_images} publicaciones activas con fotos propias procesables.
+                    {imageHashStatus.indexed_with_hashes < imageHashStatus.eligible_with_images
                       ? ' La revisión sigue incompleta mientras se indexan las restantes.'
                       : ' Todas las fotos propias procesables del catálogo activo tienen hash.'}
                     {' '}Las imágenes externas, incluidas las de stock, no se comparan.

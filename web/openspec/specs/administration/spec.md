@@ -373,3 +373,12 @@ El panel de moderación MUST NOT mostrar una sección para conceder beneficios c
 
 ### Requirement: Reportes de Servicios y Materiales
 Moderación MUST listar reportes de inmuebles, servicios y materiales en orden temporal y permitir cerrar los reportes de marketplace como revisados o descartados con control de administrador.
+
+### Requirement: Avisos útiles de comparación de imágenes
+Moderación MUST mostrar avisos de comparación solo cuando aporten un resultado o una limitación accionable.
+
+#### Scenario: Publicación sin fotos propias comparables
+- GIVEN una publicación no tiene imágenes propias guardadas procesables
+- WHEN se muestra en la cola de moderación
+- THEN la tarjeta MUST NOT mostrar un aviso informativo que solo diga que no hubo comparación
+- AND MUST conservar los avisos de revisión pendiente, coincidencias y ausencia de coincidencias cuando sí hubo procesamiento
