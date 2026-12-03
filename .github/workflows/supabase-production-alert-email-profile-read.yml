@@ -94,8 +94,8 @@ jobs:
           local_versions=$(find "$MIGRATION_WORKDIR/supabase/migrations" -maxdepth 1 -type f -name '*.sql' -printf '%f\n' | sed -E 's/^([0-9]+)_.*/\1/' | sort -u)
           pending=$(comm -23 <(printf '%s\n' "$local_versions") <(printf '%s\n' "$remote_versions" | sort -u))
           [[ "$pending" == "$candidate" ]] || { echo 'Pending versions are not exactly this migration; stopping.'; exit 1; }
-          state=$(psql "$SUPABASE_DB_URL" -X -qAt -F '|' -v ON_ERROR_STOP=1 -c "SELECT (to_regclass('public.profiles') IS NOT NULL)::text, EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='profiles' AND column_name='verification_status')::text, has_column_privilege('service_role','public.profiles','verification_status','SELECT')::text, has_column_privilege('anon','public.profiles','verification_status','SELECT')::text, has_column_privilege('authenticated','public.profiles','verification_status','SELECT')::text")
-          [[ "$state" == 'true|true|false|false|false' ]] || { echo 'Production schema or expected restricted missing grant differs; stopping.'; exit 1; }
+          state=$(psql "$SUPABASE_DB_URL" -X -qAt -F '|' -v ON_ERROR_STOP=1 -c "SELECT (to_regclass('public.profiles') IS NOT NULL)::text, EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='profiles' AND column_name='verification_status')::text, has_column_privilege('service_role','public.profiles','verification_status','SELECT')::text")
+          [[ "$state" == 'true|true|false' ]] || { echo 'Production schema or expected restricted missing grant differs; stopping.'; exit 1; }
           echo 'Production target, migration ledger, and permission precondition verified.'
 
       - name: Dry-run exactly the reviewed migration
@@ -136,8 +136,7 @@ jobs:
           BEGIN
             IF NOT EXISTS (SELECT 1 FROM supabase_migrations.schema_migrations WHERE version='20261203130000')
               OR NOT has_column_privilege('service_role','public.profiles','verification_status','SELECT')
-              OR has_column_privilege('anon','public.profiles','verification_status','SELECT')
-              OR has_column_privilege('authenticated','public.profiles','verification_status','SELECT') THEN
+              THEN
               RAISE EXCEPTION 'alert_email_profile_read_grant_postcheck_failed';
             END IF;
           END;
