@@ -409,18 +409,41 @@ Sender email: notificaciones@cubitathome.com
 
 No activar SMTP con dominio no verificado.
 
-### 4.5 Configuración de Recepción y Enrutamiento de Correos (Cloudflare Email Routing + Gmail)
+### 4.5 Alertas de búsqueda por Resend
+
+La entrega de emails de coincidencias usa una cola transaccional en
+`public.notifications`; no solicita al usuario otra dirección. El correo se
+envía únicamente si el perfil destino tiene identidad verificada en
+`profiles.verification_status`. La notificación dentro de Cubitat se conserva
+para todas las cuentas con alertas activas.
+
+El Worker usa `RESEND_API_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `ALERT_EMAIL_FROM`,
+`PUBLIC_SITE_URL` y `VITE_SUPABASE_URL`. El envío productivo está apagado por
+defecto; `SEARCH_ALERT_EMAILS_ENABLED=true` solo se establece después de:
+
+1. Integrar la migración `20261203100000_verified_search_alert_email_delivery.sql`.
+2. Ejecutar en `main` el workflow dedicado de aplicación de esa migración y
+   revisar que el ledger y los postchecks terminen correctamente.
+3. Desplegar el Worker con la bandera habilitada.
+
+La migración pone en `not_applicable` la cola pendiente histórica antes de
+habilitar el cron; esto evita enviar coincidencias antiguas en una ráfaga. La
+RPC de claim permanece restringida a `service_role`, usa `SKIP LOCKED`, limita
+los intentos a tres y el email enlaza a `action_path` si es una ruta interna.
+No habilitar la bandera antes del postcheck de base de datos.
+
+### 4.6 Configuración de Recepción y Enrutamiento de Correos (Cloudflare Email Routing + Gmail)
 
 Para centralizar la comunicación en una sola bandeja de entrada gratuita, se ha configurado **Cloudflare Email Routing** para recibir correos en `soporte@cubitathome.com` y redirigirlos a `pochiprats@gmail.com`, así como el envío manual desde Gmail utilizando la infraestructura SMTP de Resend.
 
-#### 4.5.1 Configuración de la Recepción (Email Routing)
+#### 4.6.1 Configuración de la Recepción (Email Routing)
 El enrutamiento de correo está activo y configurado con las siguientes reglas en Cloudflare:
 *   **Destino Verificado**: `pochiprats@gmail.com`
 *   **Regla Activa**: `soporte@cubitathome.com` → `pochiprats@gmail.com`
     *   *Rule ID*: `a23e7eddc96b49f8a47b0d66c636bf4f`
     *   *Catch-all*: Desactivado (los correos dirigidos a cualquier otra dirección que no sea `soporte@` se descartan por seguridad).
 
-#### 4.5.2 Comandos Wrangler utilizados para Email Routing
+#### 4.6.2 Comandos Wrangler utilizados para Email Routing
 Para auditorías o modificaciones futuras, se pueden utilizar los siguientes comandos de Wrangler en la terminal:
 ```bash
 # Verificar estado general de Email Routing
@@ -436,7 +459,7 @@ npx wrangler email routing rules create cubitathome.com --name "soporte to Gmail
 npx wrangler email routing rules list cubitathome.com
 ```
 
-#### 4.5.3 Registros DNS de Email en Cloudflare
+#### 4.6.3 Registros DNS de Email en Cloudflare
 Los siguientes registros DNS fueron publicados en Cloudflare y verificados por resolvers públicos (`1.1.1.1` y `8.8.8.8`):
 1.  **Registros MX (Enrutamiento)**:
     *   `cubitathome.com MX route1.mx.cloudflare.net` (Prioridad: 11)
@@ -447,7 +470,7 @@ Los siguientes registros DNS fueron publicados en Cloudflare y verificados por r
 3.  **Política DMARC (Prevención de Suplantación)**:
     *   `_dmarc.cubitathome.com TXT "v=DMARC1; p=none; rua=mailto:soporte@cubitathome.com"`
 
-#### 4.5.4 Configurar Envío Manual como "soporte@cubitathome.com" en Gmail
+#### 4.6.4 Configurar Envío Manual como "soporte@cubitathome.com" en Gmail
 Para enviar correos directamente desde la interfaz de Gmail haciéndose pasar por tu dominio, realiza la siguiente configuración:
 1.  Entra a **Gmail** → **Configuración** → **Ver todos los ajustes**.
 2.  Ve a la pestaña **Cuentas e importación**.

@@ -4,7 +4,18 @@ Registro operativo de las migraciones de Cubitat. La fuente de verdad son los
 archivos SQL versionados en `supabase/migrations/`; este documento resume su
 orden y propósito, pero no sustituye la lectura del SQL.
 
-Última revisión documental: 2026-12-01.
+Última revisión documental: 2026-12-03.
+
+## Alertas de búsqueda por email solo a cuentas verificadas — candidata local — 2026-12-03
+
+- `migrations/20261203100000_verified_search_alert_email_delivery.sql` vacía la cola pendiente histórica para evitar envíos atrasados al activar Resend, y reemplaza `prepare_search_alert_email()` para encolar solo si `profiles.verification_status = 'verified'`. Las notificaciones internas continúan para todas las alertas coincidentes.
+- La misma migración reemplaza `claim_pending_alert_emails(integer)` para devolver también `action_path`; mantiene `SECURITY DEFINER`, `search_path=pg_catalog`, reclamo `SKIP LOCKED`, límite de 50 y permiso solo para `service_role`.
+- El Worker vuelve a consultar el estado verificado al despachar, usa Resend con clave idempotente derivada de la notificación y limita a tres intentos. Enlace externo/malformado nunca se inserta en el correo.
+- El cron de producción permanece apagado por defecto mediante `SEARCH_ALERT_EMAILS_ENABLED`; no habilitarlo antes del workflow de migración y sus postchecks.
+- Estado: candidata local, no integrada ni aplicada a una base hosted. No se ha enviado correo productivo.
+- Contrato: `src/modules/search/searchAlertEmailMigration.test.ts`; flujo: `src/worker/alert-email-dispatcher.md`.
+
+La migración solo debe aplicarse mediante un workflow `workflow_dispatch` dedicado después de integrarla en `main`, con comprobación del proyecto, ledger canónico, hash fijado, dry-run exacto y postchecks. No usar `db push` desde el checkout local ni activar el Worker antes de verificar la base.
 
 ## Edición de perfiles de servicio publicados — aplicada en producción — 2026-12-01
 
