@@ -183,3 +183,11 @@ Comprar/Rentar/Permutar y Servicios/Materiales usan `catalog-filter-frame` para
 compartir el marco de filtros. En escritorio ambos ocupan el mismo ancho útil,
 relleno y altura compacta; en táctil conservan controles de 48 px. El contenido
 interno mantiene sus filtros propios.
+
+## Tipografía compartida de filtros — 2026-12-02
+
+Comprar, Servicios y Materiales muestran controles de escritorio en Source Sans
+3 a 14 px. Los valores de los selectores del directorio usan peso semibold, en
+paridad con los botones de filtros de Comprar; el texto de búsqueda mantiene
+peso regular. Las búsquedas táctiles siguen a 16 px para evitar el zoom del
+navegador al enfocar.

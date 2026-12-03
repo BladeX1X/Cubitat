@@ -343,6 +343,7 @@ filtros; el botón de mapa MUST estar limitado al catálogo activo.
 - GIVEN los catálogos de Comprar, Servicios y Materiales abiertos en escritorio
 - WHEN se muestran sus barras de filtros
 - THEN el marco comparte relleno, borde, radio y ancho útil
+- AND los filtros de Servicios y Materiales usan la misma familia tipográfica y 14 px de tamaño que Comprar
 - AND los controles miden 40 px, o 48 px en dispositivos táctiles
 
 #### Scenario: Ocultar el mapa fuera del catálogo activo

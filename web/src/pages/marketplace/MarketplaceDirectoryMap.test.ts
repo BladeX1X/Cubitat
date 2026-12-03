@@ -33,6 +33,12 @@ describe('Marketplace directory responsive layout', () => {
     expect(styles).toMatch(/\.marketplace-filter-toolbar__search > label input,[\s\S]*?min-height:\s*40px;/)
   })
 
+  it('matches the property filter typography in desktop catalogs', () => {
+    expect(styles).toMatch(/\.marketplace-filter-toolbar__search > label input,[\s\S]*?\.marketplace-filter-toolbar__desktop-filters > label select\s*\{[^}]*font-family:\s*var\(--font-sans\);[^}]*font-size:\s*14px;/)
+    expect(styles).toMatch(/\.marketplace-filter-toolbar__search > label input,[\s\S]*?font-weight:\s*400;/)
+    expect(styles).toMatch(/\.marketplace-filter-toolbar__desktop-filters > label select\s*\{[^}]*font-weight:\s*600;/)
+  })
+
   it('renders the portal map toggle only for the active directory without a detail slug', () => {
     expect(readFileSync(resolve(process.cwd(), 'src/pages/services/ServiceDirectoryPage.tsx'), 'utf8'))
       .toMatch(/\{isActive && !slug && <MarketplaceMapToggle/)
