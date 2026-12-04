@@ -1332,5 +1332,20 @@ exterior: títulos, metadatos y acciones seguían organizados de forma distinta.
 La mejora en `bugfix/moderation-panels-design-parity` extiende la plantilla
 compartida para ordenar tipo, estado, título, ubicación, fecha, contenido y
 acciones. Fotos, documentos y reglas de decisión permanecen dentro de sus
-módulos. La prueba de componente valida esta estructura. Release productivo
-pendiente de integrar y desplegar.
+módulos. La prueba de componente valida esta estructura.
+
+PR #377 se integró en `main` como `ff6b86e0d736ae23bda4c679703fa3edd574ebad`.
+El despliegue oficial pasó lint, 290 archivos/1.351 pruebas y el build
+`phase4-production`, con sitemap dinámico de 449 URLs y verificadores F2–F4.
+Worker `cubitat1` versión `5ac821f1-ad88-4bca-a691-98bdad431d90` quedó activa
+al 100 % el 2026-12-04. El smoke de `/moderar` respondió HTTP 200. La revisión
+visual autenticada confirmó las tarjetas compartidas en Servicios, Materiales
+y Postulaciones; las fotos de Materiales y los documentos/decisiones de
+Postulaciones permanecen visibles. No hubo migraciones ni escrituras de datos.
+
+Al 2026-12-04 quedan PRs independientes sin integrar: #370 (documentación en
+conflicto), #334–337, #184, #227 y #238 (actualizaciones de dependencias; detrás
+de `main`), #258–262 (checks inestables), y #179, #193, #249, #256, #257, #264
+y #265 (conflictos con `main`). No se consideran desplegadas ni se deben
+integrar sin actualizar y validar cada rama; #265 requiere además revisar su
+alcance amplio antes de cualquier release.
