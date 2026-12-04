@@ -8,8 +8,13 @@ export type MaterialModerationRecord = {
   category: string
   description: string
   province: string
+  municipality: string | null
+  price: number | null
+  currency: string
+  availability: string
   status: string
-  created_at: string
+  createdAt: string
+  updatedAt: string
   photos: string[]
   photoCount: number
 }
@@ -34,8 +39,13 @@ function parseQueue(value: unknown): MaterialModerationRecord[] {
       category: row.category,
       description: row.description,
       province: row.province,
+      municipality: typeof row.municipality === 'string' ? row.municipality : null,
+      price: typeof row.price === 'number' && Number.isFinite(row.price) ? row.price : null,
+      currency: typeof row.currency === 'string' ? row.currency : 'USD',
+      availability: typeof row.availability === 'string' ? row.availability : 'available',
       status: row.status,
-      created_at: row.created_at,
+      createdAt: row.created_at,
+      updatedAt: typeof row.updated_at === 'string' ? row.updated_at : row.created_at,
       photos: paths,
       photoCount: Array.isArray(row.photo_urls) ? row.photo_urls.length : 0,
     }]
@@ -43,7 +53,13 @@ function parseQueue(value: unknown): MaterialModerationRecord[] {
 }
 
 export async function fetchMaterialModerationQueue(): Promise<MaterialModerationRecord[]> {
-  const { data, error } = await supabase.rpc('get_admin_material_moderation_queue')
+  // The table policy restricts these rows to admins (AAL2); select only review
+  // fields and never request owner identifiers or private contact channels.
+  const { data, error } = await supabase.from('material_listings')
+    .select('id, title, category, description, price, currency, province, municipality, availability, photo_urls, status, created_at, updated_at')
+    .in('status', ['pending_review', 'published'])
+    .order('created_at', { ascending: false })
+    .limit(100)
   if (error) {
     logSafeEvent({ module: 'admin', action: 'load_material_moderation_queue', level: 'error', code: sanitizeErrorReason(error) })
     throw error
@@ -53,22 +69,19 @@ export async function fetchMaterialModerationQueue(): Promise<MaterialModeration
   const paths = Array.from(new Set(records.flatMap((record) => record.photos)))
   if (paths.length === 0) return records.map((record) => ({ ...record, photos: [] }))
 
-  try {
-    const { data: signed, error: signingError } = await supabase
-      .storage.from(MATERIAL_PHOTO_BUCKET).createSignedUrls(paths, 300)
-    if (signingError) throw signingError
-    const signedByPath = new Map((signed ?? []).flatMap((entry) =>
-      entry.path && entry.signedUrl ? [[entry.path, entry.signedUrl] as const] : [],
-    ))
-    return records.map((record) => ({
-      ...record,
-      photos: record.photos.flatMap((path) => {
-        const url = signedByPath.get(path)
-        return url ? [url] : []
-      }),
-    }))
-  } catch (error) {
-    logSafeEvent({ module: 'admin', action: 'sign_material_moderation_photos', level: 'warn', code: sanitizeErrorReason(error) })
-    return records.map((record) => ({ ...record, photos: [] }))
+  const signedByPath = new Map<string, string>()
+  for (let offset = 0; offset < paths.length; offset += 100) {
+    try {
+      const { data: signed, error: signingError } = await supabase
+        .storage.from(MATERIAL_PHOTO_BUCKET).createSignedUrls(paths.slice(offset, offset + 100), 300)
+      if (signingError) throw signingError
+      for (const entry of signed ?? []) if (entry.path && entry.signedUrl) signedByPath.set(entry.path, entry.signedUrl)
+    } catch (error) {
+      logSafeEvent({ module: 'admin', action: 'sign_material_moderation_photos', level: 'warn', code: sanitizeErrorReason(error) })
+    }
   }
+  return records.map((record) => ({ ...record, photos: record.photos.flatMap((path) => {
+    const url = signedByPath.get(path)
+    return url ? [url] : []
+  }) }))
 }

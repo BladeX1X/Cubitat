@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { rpc, storageFrom, createSignedUrls } = vi.hoisted(() => ({
-  rpc: vi.fn(), storageFrom: vi.fn(), createSignedUrls: vi.fn(),
+const { from, query, storageFrom, createSignedUrls } = vi.hoisted(() => ({
+  from: vi.fn(), query: { select: vi.fn(), in: vi.fn(), order: vi.fn(), limit: vi.fn() }, storageFrom: vi.fn(), createSignedUrls: vi.fn(),
 }))
 
 vi.mock('../../../shared/lib/supabaseClient', () => ({
-  supabase: { rpc, storage: { from: storageFrom } },
+  supabase: { from, storage: { from: storageFrom } },
 }))
 vi.mock('../../../shared/lib/logger', () => ({ logSafeEvent: vi.fn(), sanitizeErrorReason: vi.fn(() => 'test') }))
 
@@ -17,28 +17,40 @@ describe('fetchMaterialModerationQueue', () => {
 
   beforeEach(() => {
     vi.clearAllMocks()
-    storageFrom.mockReturnValue({ createSignedUrls })
-    rpc.mockResolvedValue({ data: [{
+    query.select.mockReturnValue(query)
+    query.in.mockReturnValue(query)
+    query.order.mockReturnValue(query)
+    query.limit.mockResolvedValue({ data: [{
       id: listingId, title: 'Anuncio QA', category: 'cemento', description: 'Prueba',
-      province: 'La Habana', status: 'pending_review', created_at: '2026-11-29T00:00:00Z',
-      photo_urls: [path],
+      price: 25, currency: 'CUP', province: 'La Habana', municipality: 'Playa', availability: 'limited',
+      status: 'pending_review', created_at: '2026-11-29T00:00:00Z', updated_at: '2026-11-30T00:00:00Z', photo_urls: [path],
     }], error: null })
+    from.mockReturnValue({ select: query.select })
+    storageFrom.mockReturnValue({ createSignedUrls })
     createSignedUrls.mockResolvedValue({ data: [{ path, signedUrl: 'https://signed.example/photo?token=temporary' }], error: null })
   })
 
   it('signs only canonical photos belonging to each returned listing', async () => {
     const result = await fetchMaterialModerationQueue()
 
-    expect(rpc).toHaveBeenCalledWith('get_admin_material_moderation_queue')
+    expect(from).toHaveBeenCalledWith('material_listings')
+    expect(query.select).toHaveBeenCalledWith('id, title, category, description, price, currency, province, municipality, availability, photo_urls, status, created_at, updated_at')
+    expect(query.in).toHaveBeenCalledWith('status', ['pending_review', 'published'])
+    expect(query.order).toHaveBeenCalledWith('created_at', { ascending: false })
     expect(storageFrom).toHaveBeenCalledWith('material-listings')
     expect(createSignedUrls).toHaveBeenCalledWith([path], 300)
-    expect(result[0]).toMatchObject({ photoCount: 1, photos: ['https://signed.example/photo?token=temporary'] })
+    expect(result[0]).toMatchObject({
+      photoCount: 1, photos: ['https://signed.example/photo?token=temporary'],
+      price: 25, currency: 'CUP', municipality: 'Playa', availability: 'limited',
+      createdAt: '2026-11-29T00:00:00Z', updatedAt: '2026-11-30T00:00:00Z',
+    })
   })
 
   it('does not sign arbitrary URLs or paths belonging to another listing', async () => {
-    rpc.mockResolvedValueOnce({ data: [{
+    query.limit.mockResolvedValueOnce({ data: [{
       id: listingId, title: 'Anuncio QA', category: 'cemento', description: 'Prueba',
-      province: 'La Habana', status: 'pending_review', created_at: '2026-11-29T00:00:00Z',
+      price: 25, currency: 'CUP', province: 'La Habana', municipality: 'Playa', availability: 'limited',
+      status: 'pending_review', created_at: '2026-11-29T00:00:00Z',
       photo_urls: [path, 'https://external.example/photo.jpg', `11111111-1111-4111-8111-111111111111/44444444-4444-4444-8444-444444444444/33333333-3333-4333-8333-333333333333.webp`],
     }], error: null })
 

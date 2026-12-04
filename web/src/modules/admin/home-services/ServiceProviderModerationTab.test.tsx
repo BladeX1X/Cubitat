@@ -1,61 +1,43 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ServiceProviderModerationTab } from './ServiceProviderModerationTab'
 
-const mocks = vi.hoisted(() => ({
-  rows: [] as Array<Record<string, unknown>>,
-  select: vi.fn(),
-  filter: vi.fn(),
-  order: vi.fn(),
-  range: vi.fn(),
-  rpc: vi.fn(),
-}))
-
-vi.mock('../../../shared/lib/supabaseClient', () => ({
-  supabase: {
-    from: () => ({ select: mocks.select }),
-    rpc: mocks.rpc,
-  },
-}))
+const mocks = vi.hoisted(() => ({ query: { select: vi.fn(), in: vi.fn(), order: vi.fn(), limit: vi.fn() }, from: vi.fn(), storageFrom: vi.fn(), createSignedUrls: vi.fn(), rpc: vi.fn() }))
+vi.mock('../../../shared/lib/supabaseClient', () => ({ supabase: { from: mocks.from, rpc: mocks.rpc, storage: { from: mocks.storageFrom } } }))
 vi.mock('../../../shared/lib/logger', () => ({ logSafeEvent: vi.fn(), sanitizeErrorReason: vi.fn(() => 'test') }))
+
+const photoPath = '11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222.webp'
 
 describe('ServiceProviderModerationTab', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    mocks.rows = Array.from({ length: 145 }, (_, index) => ({
-      id: `provider-${index}`,
-      display_name: index === 0 ? 'Perfil recién enviado' : `Perfil ${index}`,
-      category: 'plomeria',
-      description: 'Perfil de prueba',
-      province: 'La Habana',
-      status: index === 0 ? 'pending_review' : 'published',
-      created_at: new Date(Date.UTC(2026, 11, 4, 12, 0, 0) - index * 1000).toISOString(),
-    }))
-    mocks.select.mockImplementation(() => ({ in: mocks.filter }))
-    mocks.filter.mockImplementation(() => ({ order: mocks.order }))
-    mocks.order.mockImplementation(() => ({ range: mocks.range }))
-    mocks.range.mockImplementation((from: number, to: number) => Promise.resolve({
-      data: mocks.rows.slice(from, to + 1),
-      count: mocks.rows.length,
-      error: null,
-    }))
+    mocks.query.select.mockReturnValue(mocks.query)
+    mocks.query.in.mockReturnValue(mocks.query)
+    mocks.query.order.mockReturnValue(mocks.query)
+    mocks.query.limit.mockResolvedValue({ data: [{
+      id: '33333333-3333-4333-8333-333333333333', display_name: 'Servicio de plomería', category: 'plomeria',
+      description: 'Reparaciones de tuberías y llaves en el hogar.', province: 'Holguín', municipalities: ['Gibara'],
+      gallery_urls: [photoPath], status: 'pending_review', created_at: '2026-12-02T10:00:00Z', updated_at: '2026-12-03T10:00:00Z',
+    }], error: null })
+    mocks.from.mockReturnValue({ select: mocks.query.select })
+    mocks.storageFrom.mockReturnValue({ createSignedUrls: mocks.createSignedUrls })
+    mocks.createSignedUrls.mockResolvedValue({ data: [{ path: photoPath, signedUrl: 'https://signed.example/photo?token=short' }], error: null })
   })
 
-  it('puts recently submitted profiles first and shows numbered pages for the full queue', async () => {
+  it('shows service coverage and signs private profile photos for moderation', async () => {
     render(<ServiceProviderModerationTab />)
+    expect(await screen.findByText('Gibara')).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'Foto 1 de Servicio de plomería' })).toHaveAttribute('src', 'https://signed.example/photo?token=short')
+    expect(mocks.query.select).toHaveBeenCalledWith('id, display_name, category, description, province, municipalities, gallery_urls, status, created_at, updated_at')
+    expect(mocks.createSignedUrls).toHaveBeenCalledWith([photoPath], 300)
+  })
 
-    expect(await screen.findByRole('heading', { name: 'Perfil recién enviado' })).toBeInTheDocument()
-    expect(mocks.select).toHaveBeenCalledWith(
-      'id, display_name, category, description, province, status, created_at',
-      { count: 'exact' },
-    )
-    expect(mocks.order).toHaveBeenCalledWith('created_at', { ascending: false })
-    expect(mocks.range).toHaveBeenLastCalledWith(0, 19)
-    expect(screen.getByText('Página 1 de 8 (145 perfiles)')).toBeInTheDocument()
-
-    fireEvent.click(screen.getByRole('button', { name: 'Página 8' }))
-    expect(await screen.findByRole('heading', { name: 'Perfil 140' })).toBeInTheDocument()
-    expect(mocks.range).toHaveBeenLastCalledWith(140, 159)
-    await waitFor(() => expect(screen.getByText('Página 8 de 8 (145 perfiles)')).toBeInTheDocument())
+  it('filters profiles by state while retaining the original moderation action', async () => {
+    render(<ServiceProviderModerationTab />)
+    expect(await screen.findByText('Servicio de plomería')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Publicadas (0)' }))
+    expect(screen.getByText('No hay perfiles que coincidan')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Pendientes (1)' }))
+    expect(screen.getByRole('button', { name: 'Aprobar' })).toBeInTheDocument()
   })
 })
