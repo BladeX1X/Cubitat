@@ -4325,6 +4325,7 @@ PR #288 integrado y controles requeridos `quality`/`database-security` PASS. Mig
 ## Paridad visual de colas de moderación — 2026-12-04
 
 - La inspección de `/moderar` en Producción confirmó PR #374 desplegada, aunque la tarjeta común solo compartía el marco exterior.
-- Se prepara `bugfix/moderation-panels-design-parity`: tarjeta estructurada común para tipo, estado, título, ubicación, fecha, cuerpo y acciones en Servicios, Materiales y Postulaciones; datos/acciones particulares se conservan.
-- Validación local: lint PASS; 288 archivos/1,343 pruebas PASS; build estándar y `build:phase4-production` con sitemap dinámico y validadores F2–F4 PASS.
-- Sin cambios DB ni escrituras de contenido. Pendiente: CI, integración y despliegue; después comprobar el aspecto de las tres colas autenticadas en Producción y actualizar la checklist del vault.
+- PR #377 integrada en `main` (`ff6b86e0d736ae23bda4c679703fa3edd574ebad`): plantilla común para tipo, estado, título, ubicación, fecha, cuerpo y acciones en Servicios, Materiales y Postulaciones; datos/acciones particulares se conservan.
+- Despliegue productivo verificado: lint PASS; 290 archivos/1,351 pruebas PASS; `build:phase4-production`, sitemap dinámico (449 URLs) y verificadores F2–F4 PASS. Worker `cubitat1` versión `5ac821f1-ad88-4bca-a691-98bdad431d90` activa al 100 %; `/moderar` HTTP 200.
+- QA visual autenticado confirmó las tres colas. Sin cambios DB ni escrituras de contenido.
+- Auditoría de PRs abiertas al 2026-12-04: #334–337, #184, #227 y #238 son dependabot detrás de `main`; #258–262 tienen checks inestables; #370 y #179, #193, #249, #256, #257, #264 y #265 tienen conflictos. #265 modifica hasta 100 archivos y requiere revisión de alcance. Nada de lo anterior se integró como parte de este despliegue.
