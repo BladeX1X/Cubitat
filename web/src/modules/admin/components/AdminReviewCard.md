@@ -1,5 +1,7 @@
 # AdminReviewCard
 
-Contenedor visual accesible para una publicación o solicitud revisada por
-administración. Estandariza fondo, borde, radio y sombra; el módulo consumidor
-mantiene dentro los datos y controles que le corresponden.
+Plantilla visual accesible para publicaciones, solicitudes y agentes revisados
+por administración. Estandariza el orden y jerarquía del tipo, estado, título,
+ubicación, fecha, acción secundaria, contenido y acciones de decisión. El
+contenido particular (fotos, experiencia o documentos) sigue siendo
+responsabilidad del módulo consumidor.

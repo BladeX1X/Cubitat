@@ -4321,3 +4321,10 @@ PR #288 integrado y controles requeridos `quality`/`database-security` PASS. Mig
 - Corrección preparada en `bugfix/alert-email-dispatch-timeouts`: migración aditiva para conceder solo SELECT de `verification_status` a `service_role`; el Worker libera filas reclamadas como pendientes/fallidas si falla la lectura; logs identifican la fase sin PII.
 - La notificación QA quedó reencolada una vez y el cron la reclamó como intento 3; no se confirmó envío y su estado sigue `processing`. Tras integrar/aplicar la migración y desplegar el Worker corregido, restaurar únicamente esa fila a `pending` con `email_attempts=0`, observar el cron y comprobar `sent` y Resend. No volver a reencolar la fila no verificada.
 - El token temporal de Supabase se usó solo en variables de entorno de procesos de consulta y no se guardó en archivos. Revocarlo al terminar.
+
+## Paridad visual de colas de moderación — 2026-12-04
+
+- La inspección de `/moderar` en Producción confirmó PR #374 desplegada, aunque la tarjeta común solo compartía el marco exterior.
+- Se prepara `bugfix/moderation-panels-design-parity`: tarjeta estructurada común para tipo, estado, título, ubicación, fecha, cuerpo y acciones en Servicios, Materiales y Postulaciones; datos/acciones particulares se conservan.
+- Validación local: lint PASS; 288 archivos/1,343 pruebas PASS; build estándar y `build:phase4-production` con sitemap dinámico y validadores F2–F4 PASS.
+- Sin cambios DB ni escrituras de contenido. Pendiente: CI, integración y despliegue; después comprobar el aspecto de las tres colas autenticadas en Producción y actualizar la checklist del vault.
