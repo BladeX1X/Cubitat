@@ -15,6 +15,10 @@ estado y permite editar los no archivados.
   pueden reanudar o eliminar. Las ediciones locales se pueden continuar desde
   la tarjeta del anuncio.
 - Los anuncios archivados no se pueden editar.
+- Todos los anuncios propios, incluidos los archivados, pueden eliminarse desde
+  su tarjeta tras una confirmación explícita. La base de datos verifica la
+  propiedad y la interfaz elimina también las fotos privadas que quedan sin
+  referencias.
 - Las tarjetas muestran la portada privada del anuncio mediante una URL firmada
   temporal. Solo se firma si la ruta pertenece al usuario y al anuncio; si
   Storage falla, la lista sigue disponible y muestra el fallback. La copia
@@ -38,8 +42,9 @@ si falla la lectura remota. El cierre de sesión elimina las copias privadas.
 
 ## Verificación
 
-`MyMaterialListingsPage.test.tsx` verifica presentación, carga inicial, conteos
-y filtros.
+`MyMaterialListingsPage.test.tsx` verifica presentación, carga inicial, conteos,
+filtros, confirmación, cancelación y conservación del anuncio cuando falla el
+borrado.
 `e2e/my-marketplace-listings.spec.ts` valida estados y política de edición con
 una API simulada. La propiedad y persistencia deben verificarse aparte contra
 Supabase.

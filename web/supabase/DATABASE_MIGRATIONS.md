@@ -4,7 +4,28 @@ Registro operativo de las migraciones de Cubitat. La fuente de verdad son los
 archivos SQL versionados en `supabase/migrations/`; este documento resume su
 orden y propósito, pero no sustituye la lectura del SQL.
 
-Última revisión documental: 2026-12-03.
+Última revisión documental: 2026-12-04.
+
+## Borrado de anuncios propios de servicios y materiales — candidata — 2026-12-04
+
+- `migrations/20261204100000_allow_owner_service_material_delete.sql` concede
+  `DELETE` solo al rol `authenticated` y limita ambas tablas mediante RLS a filas
+  donde `owner_id = auth.uid()`. `anon` sigue sin permiso.
+- Al borrar, las relaciones de consultas, auditoría, guardados y coordenadas se
+  eliminan por sus claves foráneas `ON DELETE CASCADE`. La interfaz solicita una
+  confirmación irreversible, actualiza su copia local y limpia las fotos privadas
+  sin referencias después de confirmar el borrado de la fila.
+- Contratos: `src/owner-service-material-delete-migration.security.test.ts` y
+  `tests/marketplace_owner_delete_contract.sql`; flujo de interfaz y E2E en
+  `src/pages/services/MyServiceProfilesPage.test.tsx`,
+  `src/pages/materials/MyMaterialListingsPage.test.tsx` y
+  `e2e/my-marketplace-listings.spec.ts`.
+- Estado: implementado en `bugfix/account-listing-delete-actions`, pendiente de
+  merge y aplicación productiva. Tras integrar, usar el workflow dedicado
+  `Apply marketplace owner delete permissions to production` desde `main`; exige
+  respaldo exitoso de menos de 24 horas, checksum aprobado, ledger canónico,
+  única migración pendiente, dry-run exacto y postcheck. No ejecutar `db push`
+  desde un checkout local ni aplicar desde el dashboard.
 
 ## Coincidencia de alertas sin distinguir tildes — aplicada en Producción — 2026-12-03
 

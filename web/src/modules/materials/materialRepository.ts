@@ -282,6 +282,31 @@ export async function fetchMyMaterialListings(): Promise<OwnedMaterialListing[]>
   return signOwnedMaterialListingCovers(listings)
 }
 
+export async function deleteMyMaterialListing(listingId: string, photoPaths: readonly string[]): Promise<void> {
+  const { data: { user }, error: authError } = await supabase.auth.getUser()
+  if (authError || !user) throw new Error('AUTH_REQUIRED')
+  const { data, error } = await supabase.from('material_listings')
+    .delete().eq('id', listingId).select('id')
+  if (error || !Array.isArray(data) || data.length !== 1) {
+    logSafeEvent({ module: 'materials', action: 'delete_owned_material_listing', level: 'warn', code: sanitizeErrorReason(error ?? 'OWNED_ROW_NOT_DELETED') })
+    throw new Error('MATERIAL_LISTING_DELETE_FAILED')
+  }
+
+  const ownedPaths = Array.from(new Set(photoPaths.filter((path) => {
+    if (!isMaterialPhotoPath(path)) return false
+    const [ownerId, photoListingId] = path.split('/')
+    return ownerId?.toLowerCase() === user.id.toLowerCase() && photoListingId === listingId
+  })))
+  if (ownedPaths.length > 0) {
+    try {
+      const { error: storageError } = await supabase.storage.from(MATERIAL_PHOTO_BUCKET).remove(ownedPaths)
+      if (storageError) logSafeEvent({ module: 'materials', action: 'cleanup_deleted_material_photos', level: 'warn', code: sanitizeErrorReason(storageError) })
+    } catch (storageError) {
+      logSafeEvent({ module: 'materials', action: 'cleanup_deleted_material_photos', level: 'warn', code: sanitizeErrorReason(storageError) })
+    }
+  }
+}
+
 async function signOwnedMaterialListingCovers(listings: OwnedMaterialListing[]): Promise<OwnedMaterialListing[]> {
   try {
     const { data: { user }, error: userError } = await supabase.auth.getUser()

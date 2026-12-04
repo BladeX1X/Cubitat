@@ -6,17 +6,21 @@ import { fetchMyHomeServiceProviders } from '../../modules/home-services/homeSer
 const draftMocks = vi.hoisted(() => ({
   listDrafts: vi.fn(async () => [] as Array<Record<string, unknown>>),
   listEditDrafts: vi.fn(async () => [] as Array<Record<string, unknown>>),
+  removeEditDraftsForTarget: vi.fn(async () => {}),
 }))
 const snapshotMocks = vi.hoisted(() => ({
   readOwned: vi.fn(async () => null as Array<Record<string, unknown>> | null),
   saveOwned: vi.fn(async () => {}),
 }))
+const serviceDeleteMock = vi.hoisted(() => vi.fn(async () => {}))
 vi.mock('../../modules/home-services/homeServiceRepository', () => ({
   fetchMyHomeServiceProviders: vi.fn(),
+  deleteMyHomeServiceProvider: serviceDeleteMock,
 }))
 vi.mock('../publish/marketplaceDraftStorage', () => ({
   listMarketplaceDrafts: draftMocks.listDrafts,
   listMarketplaceEditDrafts: draftMocks.listEditDrafts,
+  removeMarketplaceEditDraftsForTarget: draftMocks.removeEditDraftsForTarget,
   readOwnedMarketplaceSnapshot: snapshotMocks.readOwned,
   saveOwnedMarketplaceSnapshot: snapshotMocks.saveOwned,
   removeMarketplaceDraft: vi.fn(async () => {}),
@@ -26,11 +30,14 @@ vi.mock('../../shared/config/features', () => ({ PHASE_TWO_ENABLED: true }))
 describe('MyServiceProfilesPage account navigation', () => {
   beforeEach(() => {
     draftMocks.listEditDrafts.mockReset()
+    draftMocks.removeEditDraftsForTarget.mockReset()
     draftMocks.listDrafts.mockReset()
     snapshotMocks.readOwned.mockReset()
     snapshotMocks.saveOwned.mockReset()
+    serviceDeleteMock.mockReset()
     draftMocks.listDrafts.mockResolvedValue([])
     draftMocks.listEditDrafts.mockResolvedValue([])
+    draftMocks.removeEditDraftsForTarget.mockResolvedValue()
     snapshotMocks.readOwned.mockResolvedValue(null)
     snapshotMocks.saveOwned.mockResolvedValue()
     vi.mocked(fetchMyHomeServiceProviders).mockResolvedValue([])
@@ -134,6 +141,51 @@ describe('MyServiceProfilesPage account navigation', () => {
     expect(screen.queryByText('Electricidad en Matanzas')).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Editar' }))
     expect(onEdit).toHaveBeenCalledWith('published-service')
+  })
+
+  it('confirms before deleting a service profile and removes it from the saved list', async () => {
+    const profile = {
+      id: 'published-service', slug: 'published-service', displayName: 'Plomería en La Habana',
+      category: 'plomeria' as const, description: 'Reparación de tuberías', province: 'La Habana',
+      municipalities: ['Plaza'], coordinates: null, phone: null, whatsapp: null,
+      galleryUrls: [], galleryReferences: [], updatedAt: '2026-11-27T12:00:00.000Z', status: 'published' as const,
+    }
+    vi.mocked(fetchMyHomeServiceProviders).mockResolvedValue([profile])
+
+    render(<MyServiceProfilesPage onCreate={vi.fn()} onEdit={vi.fn()} onNavigateAccount={vi.fn()} onNavigateFavorites={vi.fn()} onNavigateMyProperties={vi.fn()} onNavigateMyServices={vi.fn()} userId="owner" />)
+
+    await screen.findByRole('heading', { name: profile.displayName })
+    fireEvent.click(screen.getByRole('button', { name: `Eliminar ${profile.displayName}` }))
+    expect(screen.getByRole('alertdialog')).toHaveTextContent(profile.displayName)
+    const confirm = screen.getByRole('button', { name: 'Confirmar eliminación' })
+    expect(confirm).toBeDisabled()
+    expect(serviceDeleteMock).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Entiendo que esta acción no se puede deshacer.' }))
+    fireEvent.click(confirm)
+
+    await screen.findByText('La publicación fue eliminada.')
+    expect(serviceDeleteMock).toHaveBeenCalledWith(profile.id, profile.galleryReferences)
+    expect(draftMocks.removeEditDraftsForTarget).toHaveBeenCalledWith('service', 'owner', profile.id)
+    expect(screen.queryByRole('heading', { name: profile.displayName })).not.toBeInTheDocument()
+  })
+
+  it('cancels service deletion without changing the profile', async () => {
+    const profile = {
+      id: 'published-service', slug: 'published-service', displayName: 'Plomería en La Habana',
+      category: 'plomeria' as const, description: 'Reparación de tuberías', province: 'La Habana',
+      municipalities: ['Plaza'], coordinates: null, phone: null, whatsapp: null,
+      galleryUrls: [], galleryReferences: [], updatedAt: '2026-11-27T12:00:00.000Z', status: 'published' as const,
+    }
+    vi.mocked(fetchMyHomeServiceProviders).mockResolvedValue([profile])
+
+    render(<MyServiceProfilesPage onCreate={vi.fn()} onEdit={vi.fn()} onNavigateAccount={vi.fn()} onNavigateFavorites={vi.fn()} onNavigateMyProperties={vi.fn()} onNavigateMyServices={vi.fn()} userId="owner" />)
+    await screen.findByRole('heading', { name: profile.displayName })
+    fireEvent.click(screen.getByRole('button', { name: `Eliminar ${profile.displayName}` }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+
+    expect(serviceDeleteMock).not.toHaveBeenCalled()
+    expect(screen.getByRole('heading', { name: profile.displayName })).toBeInTheDocument()
   })
 
   it('does not mark an autosaved edit as pending when it matches the server profile', async () => {

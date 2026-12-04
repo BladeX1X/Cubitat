@@ -80,6 +80,10 @@ calidad del trabajo.
 - **WHEN** crea un perfil profesional
 - **THEN** queda `pending_review` y no aparece en el directorio público
 - **AND** el propietario solo puede editar su propio perfil
+- **AND** el propietario puede eliminar su propio perfil tras confirmar que el
+  borrado es irreversible; la autorización MUST comprobarse mediante RLS
+- **AND** las fotos propias sin referencias MUST eliminarse después de borrar
+  el perfil, sin impedir que el perfil ya eliminado desaparezca si Storage falla
 - **AND** cambios sustanciales a un perfil público vuelven a revisión
 
 #### Scenario: Mostrar cambios offline solo cuando difieren del perfil

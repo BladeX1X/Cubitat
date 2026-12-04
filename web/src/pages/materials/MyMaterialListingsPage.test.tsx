@@ -6,17 +6,21 @@ import { fetchMyMaterialListings } from '../../modules/materials/materialReposit
 const draftMocks = vi.hoisted(() => ({
   listDrafts: vi.fn(async () => [] as Array<Record<string, unknown>>),
   listEditDrafts: vi.fn(async () => [] as Array<Record<string, unknown>>),
+  removeEditDraftsForTarget: vi.fn(async () => {}),
 }))
 const snapshotMocks = vi.hoisted(() => ({
   readOwned: vi.fn(async () => null as Array<Record<string, unknown>> | null),
   saveOwned: vi.fn(async () => {}),
 }))
+const materialDeleteMock = vi.hoisted(() => vi.fn(async () => {}))
 vi.mock('../../modules/materials/materialRepository', () => ({
   fetchMyMaterialListings: vi.fn(),
+  deleteMyMaterialListing: materialDeleteMock,
 }))
 vi.mock('../publish/marketplaceDraftStorage', () => ({
   listMarketplaceDrafts: draftMocks.listDrafts,
   listMarketplaceEditDrafts: draftMocks.listEditDrafts,
+  removeMarketplaceEditDraftsForTarget: draftMocks.removeEditDraftsForTarget,
   readOwnedMarketplaceSnapshot: snapshotMocks.readOwned,
   saveOwnedMarketplaceSnapshot: snapshotMocks.saveOwned,
   removeMarketplaceDraft: vi.fn(async () => {}),
@@ -26,11 +30,13 @@ vi.mock('../../shared/config/features', () => ({ PHASE_TWO_ENABLED: true }))
 describe('MyMaterialListingsPage account navigation', () => {
   beforeEach(() => {
     draftMocks.listEditDrafts.mockReset()
+    draftMocks.removeEditDraftsForTarget.mockReset()
     draftMocks.listDrafts.mockReset()
     snapshotMocks.readOwned.mockReset()
     snapshotMocks.saveOwned.mockReset()
     draftMocks.listDrafts.mockResolvedValue([])
     draftMocks.listEditDrafts.mockResolvedValue([])
+    draftMocks.removeEditDraftsForTarget.mockResolvedValue()
     snapshotMocks.readOwned.mockResolvedValue(null)
     snapshotMocks.saveOwned.mockResolvedValue()
     vi.mocked(fetchMyMaterialListings).mockResolvedValue([])
@@ -134,6 +140,54 @@ describe('MyMaterialListingsPage account navigation', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Publicados 1' }))
     expect(screen.getByText('Cemento gris')).toBeInTheDocument()
     expect(screen.queryByText('Varilla corrugada')).not.toBeInTheDocument()
+  })
+
+  it('confirms before deleting a material listing and removes it from the saved list', async () => {
+    const listing = {
+      id: 'published-material', slug: 'cemento', title: 'Cemento gris', category: 'cemento' as const,
+      description: 'Sacos disponibles', price: 12.5, currency: 'USD' as const, province: 'La Habana',
+      municipality: 'Plaza', coordinates: null, availability: 'available' as const, phone: null, whatsapp: null,
+      photoUrls: [], photoPaths: ['11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222/33333333-3333-4333-8333-333333333333.webp'],
+      updatedAt: '2026-11-27T12:00:00.000Z', status: 'published' as const,
+    }
+    vi.mocked(fetchMyMaterialListings).mockResolvedValue([listing])
+
+    render(<MyMaterialListingsPage onCreate={vi.fn()} onEdit={vi.fn()} onNavigateAccount={vi.fn()} onNavigateFavorites={vi.fn()} onNavigateMyProperties={vi.fn()} onNavigateMyMaterials={vi.fn()} userId="owner" />)
+
+    await screen.findByRole('heading', { name: listing.title })
+    fireEvent.click(screen.getByRole('button', { name: `Eliminar ${listing.title}` }))
+    expect(screen.getByRole('alertdialog')).toHaveTextContent(listing.title)
+    const confirm = screen.getByRole('button', { name: 'Confirmar eliminación' })
+    expect(confirm).toBeDisabled()
+    expect(materialDeleteMock).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Entiendo que esta acción no se puede deshacer.' }))
+    fireEvent.click(confirm)
+
+    await screen.findByText('El anuncio fue eliminado.')
+    expect(materialDeleteMock).toHaveBeenCalledWith(listing.id, listing.photoPaths)
+    expect(draftMocks.removeEditDraftsForTarget).toHaveBeenCalledWith('material', 'owner', listing.id)
+    expect(screen.queryByRole('heading', { name: listing.title })).not.toBeInTheDocument()
+  })
+
+  it('keeps the material listing when the server rejects deletion', async () => {
+    const listing = {
+      id: 'published-material', slug: 'cemento', title: 'Cemento gris', category: 'cemento' as const,
+      description: 'Sacos disponibles', price: 12.5, currency: 'USD' as const, province: 'La Habana',
+      municipality: 'Plaza', coordinates: null, availability: 'available' as const, phone: null, whatsapp: null,
+      photoUrls: [], photoPaths: [], updatedAt: '2026-11-27T12:00:00.000Z', status: 'published' as const,
+    }
+    vi.mocked(fetchMyMaterialListings).mockResolvedValue([listing])
+    materialDeleteMock.mockRejectedValueOnce(new Error('MATERIAL_LISTING_DELETE_FAILED'))
+
+    render(<MyMaterialListingsPage onCreate={vi.fn()} onEdit={vi.fn()} onNavigateAccount={vi.fn()} onNavigateFavorites={vi.fn()} onNavigateMyProperties={vi.fn()} onNavigateMyMaterials={vi.fn()} userId="owner" />)
+    await screen.findByRole('heading', { name: listing.title })
+    fireEvent.click(screen.getByRole('button', { name: `Eliminar ${listing.title}` }))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Entiendo que esta acción no se puede deshacer.' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar eliminación' }))
+
+    expect(await screen.findByText('No se pudo eliminar el anuncio. Inténtalo de nuevo.')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: listing.title })).toBeInTheDocument()
   })
 
   it('does not show a pending badge for an autosave that matches the server listing', async () => {

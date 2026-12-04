@@ -20,6 +20,14 @@ Aplicacion principal:
 web/
 ```
 
+La migración candidata `20261204100000_allow_owner_service_material_delete.sql`
+habilita el borrado de anuncios propios. No está aplicada hasta integrar la rama
+revisada. Después del merge, el workflow `Apply marketplace owner delete
+permissions to production` exige un respaldo exitoso de menos de 24 horas,
+checksum fijado, ledger canónico, única versión pendiente, dry-run y postcheck de
+grants/RLS. No usar `db push` desde un checkout local ni conceder permisos desde
+el dashboard.
+
 La migración `20261203150000_normalize_search_alert_accents.sql` se aplica
 únicamente desde `main` mediante `Normalize Spanish accents in production
 search alerts`. El workflow exige un respaldo productivo exitoso de menos de

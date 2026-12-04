@@ -11,6 +11,9 @@ aparecer en el directorio hasta que Moderación lo apruebe nuevamente.
 
 - El servidor determina propiedad y estado editable; el cliente no manda `owner_id`.
 - Rechazados y pausados vuelven a revisión al guardarse.
+- Cada perfil propio puede eliminarse desde su tarjeta, con confirmación que
+  explica el carácter irreversible; el servidor limita el borrado al dueño y
+  sus fotos privadas se limpian después de eliminar la referencia.
 - La vista requiere sesión y nunca lista perfiles de otras cuentas.
 - La presentación reutiliza `AccountListingsFrame`: encabezado destacado,
   contador, acción para crear, filtros con conteos y cuadrícula responsive de
@@ -39,6 +42,6 @@ si falla la lectura remota. El cierre de sesión elimina las copias privadas.
 ## Verificación
 
 `MyServiceProfilesPage.test.tsx` cubre el marco compartido, carga inicial,
-conteos y filtros.
+conteos, filtros y confirmación/cancelación del borrado.
 Probar también con cuentas distintas, borradores locales y estados de revisión;
 la propiedad y persistencia deben verificarse contra Supabase.

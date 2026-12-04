@@ -149,6 +149,9 @@ mediante anuncios, disponibilidad declarada y consultas directas.
 - **AND** solo se firman rutas canónicas cuyo propietario y anuncio coinciden con la sesión y la tarjeta
 - **AND** un error al firmar una portada MUST conservar la lista y MUST NOT cachear la URL firmada como copia offline
 - **AND** los anuncios archivados no se pueden editar desde la lista
+- **AND** el propietario puede eliminar un anuncio desde la lista, incluidos los archivados, solo tras confirmar que es irreversible
+- **AND** el servidor MUST limitar la eliminación a anuncios cuyo dueño sea la sesión autenticada
+- **AND** después de eliminar el anuncio, MUST intentar eliminar sus fotos privadas sin referencias y conservar la confirmación del borrado aunque falle esa limpieza
 
 ### Moderación administrativa de fotos
 

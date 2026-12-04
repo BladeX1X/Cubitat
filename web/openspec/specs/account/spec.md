@@ -48,6 +48,8 @@ El sistema MUST conectar cuenta, favoritos, mis publicaciones y alertas sin perd
 - AND MUST conservar los estados de carga, error, vacío y reintento
 - AND MUST permitir al propietario editar sus perfiles de servicio publicados mediante la RPC segura
 - AND MUST devolver un perfil de servicio editado a `pending_review` hasta que Moderación lo apruebe nuevamente
+- AND MUST permitir al propietario eliminar sus anuncios de servicios y materiales solo después de confirmar que es irreversible
+- AND MUST conservar el anuncio en la lista y mostrar un error si el servidor rechaza el borrado
 - AND MUST NOT permitir editar anuncios archivados de materiales
 
 #### Scenario: Acceder a servicios y materiales desde la cuenta
