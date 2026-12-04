@@ -7,6 +7,7 @@ import { normalizePropertyCoordinates } from '../maps/lib/propertyCoordinates'
 import {
   getHomeServicePhotoBucket,
   isHomeServicePhotoPath,
+  removeUnattachedHomeServicePhotos,
 } from './homeServicePhotos'
 
 type ProviderRow = {
@@ -260,6 +261,21 @@ export async function fetchMyHomeServiceProviders(): Promise<OwnedHomeServicePro
   })
   const signedProviders = await signHomeServicePhotos(providers, { preserveMissing: true })
   return providers.map((provider, index) => ({ ...signedProviders[index], galleryReferences: provider.galleryReferences, status: provider.status }))
+}
+
+export async function deleteMyHomeServiceProvider(providerId: string, photoReferences: readonly string[]): Promise<void> {
+  const { data: { user }, error: authError } = await supabase.auth.getUser()
+  if (authError || !user) throw new Error('AUTH_REQUIRED')
+  const { data, error } = await supabase.from('home_service_providers')
+    .delete().eq('id', providerId).select('id')
+  if (error || !Array.isArray(data) || data.length !== 1) {
+    logSafeEvent({ module: 'home_services', action: 'delete_owned_provider_profile', level: 'warn', code: sanitizeErrorReason(error ?? 'OWNED_ROW_NOT_DELETED') })
+    throw new Error('HOME_SERVICE_PROFILE_DELETE_FAILED')
+  }
+  const ownedReferences = photoReferences.filter((path) =>
+    isHomeServicePhotoPath(path) && path.split('/')[0]?.toLowerCase() === user.id.toLowerCase(),
+  )
+  await removeUnattachedHomeServicePhotos(ownedReferences)
 }
 
 export async function sendHomeServiceInquiry(providerId: string, message: string): Promise<void> {

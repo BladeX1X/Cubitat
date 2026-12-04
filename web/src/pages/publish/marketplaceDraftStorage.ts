@@ -69,6 +69,13 @@ export async function removeMarketplaceDraft(kind: MarketplaceDraftKind, userId:
   await withStore('readwrite', store => store.delete(makeKey(kind, userId, id)))
 }
 
+/** Removes unsynced edit data for a listing that the owner has deleted. */
+export async function removeMarketplaceEditDraftsForTarget(kind: MarketplaceDraftKind, userId: string, targetId: string): Promise<void> {
+  const edits = await listMarketplaceEditDrafts(kind, userId)
+  await Promise.all(edits.filter(draft => draft.targetId === targetId)
+    .map(draft => removeMarketplaceDraft(kind, userId, draft.id)))
+}
+
 const ownerSnapshotKey = (kind: MarketplaceDraftKind, userId: string) => JSON.stringify([kind, userId])
 
 /** Keeps only the authenticated owner's editable listing data on this device. */

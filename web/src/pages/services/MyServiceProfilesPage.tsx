@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { BriefcaseBusiness, MapPin, Pencil, RefreshCw, Trash2 } from 'lucide-react'
-import { fetchMyHomeServiceProviders } from '../../modules/home-services/homeServiceRepository'
+import { deleteMyHomeServiceProvider, fetchMyHomeServiceProviders } from '../../modules/home-services/homeServiceRepository'
 import { hasPendingServiceEdit } from '../../modules/home-services/serviceEditDraft'
 import { HOME_SERVICE_CATEGORY_LABELS, type OwnedHomeServiceProvider } from '../../modules/home-services/types'
 import { useSEO } from '../../shared/hooks/useSEO'
 import { Button } from '../../shared/ui/button'
 import { AccountLayout } from '../account/AccountLayout'
 import { AccountListingsFrame, type AccountListingFilter } from '../account/AccountListingsFrame'
-import { listMarketplaceDrafts, listMarketplaceEditDrafts, readOwnedMarketplaceSnapshot, removeMarketplaceDraft, saveOwnedMarketplaceSnapshot, type MarketplaceDraft } from '../publish/marketplaceDraftStorage'
+import { AccountListingDeleteDialog } from '../account/AccountListingDeleteDialog'
+import { listMarketplaceDrafts, listMarketplaceEditDrafts, readOwnedMarketplaceSnapshot, removeMarketplaceDraft, removeMarketplaceEditDraftsForTarget, saveOwnedMarketplaceSnapshot, type MarketplaceDraft } from '../publish/marketplaceDraftStorage'
 
 type MyServiceProfilesPageProps = {
   onCreate: () => void
@@ -48,7 +49,7 @@ const SERVICE_FILTERS: Array<{ id: ServiceFilter; label: string; tone: AccountLi
   { id: 'draft', label: 'Borradores', tone: 'blue' },
 ]
 
-function ServiceCard({ profile, onEdit, hasLocalEdit }: { profile: OwnedHomeServiceProvider; onEdit: () => void; hasLocalEdit: boolean }) {
+function ServiceCard({ profile, onEdit, onDelete, hasLocalEdit }: { profile: OwnedHomeServiceProvider; onEdit: () => void; onDelete: () => void; hasLocalEdit: boolean }) {
   const cover = profile.galleryUrls[0]
   return (
     <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-neutral-100 bg-white shadow-md transition-shadow hover:shadow-lg">
@@ -63,7 +64,7 @@ function ServiceCard({ profile, onEdit, hasLocalEdit }: { profile: OwnedHomeServ
         <p className="flex items-start gap-2 text-sm text-neutral-600"><MapPin size={16} className="mt-0.5 shrink-0 text-emerald-800" /><span>{profile.municipalities.length ? `${profile.municipalities.join(', ')} · ` : ''}{profile.province}</span></p>
         <p className="line-clamp-3 min-h-[4.5rem] text-sm leading-6 text-neutral-600">{profile.description}</p>
         {hasLocalEdit && <p role="status" className="text-xs font-semibold text-amber-800">Cambios pendientes de enviar</p>}
-        <div className="mt-auto border-t border-neutral-100 pt-4"><Button variant="outline" className="min-h-11 w-full" onClick={onEdit}><Pencil size={16} className="mr-2" />{hasLocalEdit ? 'Continuar edición' : 'Editar'}</Button></div>
+        <div className="mt-auto grid grid-cols-2 gap-2 border-t border-neutral-100 pt-4"><Button variant="outline" className="min-h-11" onClick={onEdit}><Pencil size={16} className="mr-2" />{hasLocalEdit ? 'Continuar edición' : 'Editar'}</Button><Button variant="ghost" className="min-h-11 text-red-700 hover:bg-red-50" onClick={onDelete} aria-label={`Eliminar ${profile.displayName}`}><Trash2 size={16} className="mr-2" />Eliminar</Button></div>
       </div>
     </article>
   )
@@ -97,6 +98,9 @@ export function MyServiceProfilesPage({ onCreate, onEdit, onNavigateAccount, onN
   const [editDrafts, setEditDrafts] = useState<MarketplaceDraft[]>([])
   const [error, setError] = useState(false)
   const [statusFilter, setStatusFilter] = useState<ServiceFilter>('all')
+  const [deleteTarget, setDeleteTarget] = useState<OwnedHomeServiceProvider | null>(null)
+  const [deletingId, setDeletingId] = useState<string | null>(null)
+  const [deleteMessage, setDeleteMessage] = useState<string | null>(null)
 
   useSEO({ title: 'Mis perfiles de servicios | Cubitat' })
 
@@ -158,6 +162,29 @@ export function MyServiceProfilesPage({ onCreate, onEdit, onNavigateAccount, onN
     catch { window.alert('No se pudo eliminar el borrador. Inténtalo de nuevo.') }
   }
 
+  async function confirmDeleteProfile() {
+    if (!deleteTarget || deletingId) return
+    const target = deleteTarget
+    setDeletingId(target.id)
+    setDeleteMessage(null)
+    try {
+      await deleteMyHomeServiceProvider(target.id, target.galleryReferences)
+      await removeMarketplaceEditDraftsForTarget('service', userId, target.id).catch(() => {})
+      setEditDrafts(current => current.filter(draft => draft.targetId !== target.id))
+      loadRequestRef.current += 1
+      const remaining = profiles.filter((profile) => profile.id !== target.id)
+      setProfileSnapshot({ userId, profiles: remaining })
+      if (userId) void saveOwnedMarketplaceSnapshot('service', userId, remaining).catch(() => {})
+      setDeleteTarget(null)
+      setDeleteMessage('La publicación fue eliminada.')
+    } catch {
+      setDeleteTarget(null)
+      setDeleteMessage('No se pudo eliminar el servicio. Inténtalo de nuevo.')
+    } finally {
+      setDeletingId(null)
+    }
+  }
+
   const itemCount = profiles.length + drafts.length
   const filters = useMemo(() => SERVICE_FILTERS.map((filter) => ({ ...filter, count: filter.id === 'all' ? itemCount : filter.id === 'draft' ? drafts.length : profiles.filter((profile) => profile.status === filter.id).length })), [drafts.length, itemCount, profiles])
   const visibleProfiles = statusFilter === 'all' || statusFilter === 'draft' ? (statusFilter === 'draft' ? [] : profiles) : profiles.filter((profile) => profile.status === statusFilter)
@@ -165,8 +192,10 @@ export function MyServiceProfilesPage({ onCreate, onEdit, onNavigateAccount, onN
 
   return <AccountLayout active="services" userRole={userRole} onNavigateAccount={onNavigateAccount} onNavigateFavorites={onNavigateFavorites} onNavigateMyProperties={onNavigateMyProperties} onNavigateMyServices={onNavigateMyServices} onNavigateMyMaterials={onNavigateMyMaterials} onNavigateAgentDashboard={onNavigateAgentDashboard}>
     <AccountListingsFrame eyebrow="Servicios" title="Mis servicios" description="Administra, edita y controla los perfiles de servicios que has publicado en la plataforma." itemCount={itemCount} itemLabel="perfil o borrador" itemLabelPlural="perfiles o borradores" loading={loading || (draftsLoading && profiles.length === 0)} loadingLabel="Cargando perfiles…" createLabel="Crear perfil" onCreate={onCreate} secondaryAction={<Button variant="ghost" className="min-h-10" onClick={() => void load()}><RefreshCw size={15} className="mr-2" />Actualizar</Button>} filters={filters} activeFilter={statusFilter} onFilterChange={(filter) => setStatusFilter(filter as ServiceFilter)} filterLabel="Filtrar servicios por estado">
+      {deleteMessage && <p role="status" className={`mb-4 rounded-xl border p-3 text-sm ${deleteMessage.startsWith('No se pudo') ? 'border-red-200 bg-red-50 text-red-800' : 'border-emerald-200 bg-emerald-50 text-emerald-800'}`}>{deleteMessage}</p>}
       {error && <div role="alert" className="mb-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">No se pudieron cargar tus perfiles.<button className="ml-2 inline-flex min-h-10 items-center gap-1 font-bold underline" onClick={() => void load()}><RefreshCw size={14} />Reintentar</button></div>}
-      {loading || (draftsLoading && profiles.length === 0) ? <div role="status" className="flex min-h-48 items-center justify-center gap-2 text-sm text-neutral-500">Cargando perfiles…</div> : !error && itemCount === 0 ? <div className="rounded-xl border border-dashed border-neutral-200 px-6 py-12 text-center"><p className="font-semibold text-neutral-800">Todavía no tienes perfiles de servicios</p><p className="mt-1 text-sm text-neutral-500">Crea un perfil para que pase a revisión.</p><Button className="mt-4 min-h-11" onClick={onCreate}>Crear perfil</Button></div> : !error && visibleProfiles.length + visibleDrafts.length === 0 ? <div className="rounded-xl border border-dashed border-neutral-200 px-6 py-12 text-center text-sm text-neutral-600">No hay perfiles en este estado.</div> : <section aria-label="Tus perfiles" className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">{visibleDrafts.map(draft => <ServiceDraftCard key={`draft:${draft.id}`} draft={draft} onResume={() => onResumeDraft?.(draft.id)} onDelete={() => void deleteDraft(draft.id)} />)}{visibleProfiles.map(profile => <ServiceCard key={profile.id} profile={profile} hasLocalEdit={editDrafts.some(draft => draft.targetId === profile.id && hasPendingServiceEdit(profile, draft))} onEdit={() => onEdit(profile.id)} />)}</section>}
+      {loading || (draftsLoading && profiles.length === 0) ? <div role="status" className="flex min-h-48 items-center justify-center gap-2 text-sm text-neutral-500">Cargando perfiles…</div> : !error && itemCount === 0 ? <div className="rounded-xl border border-dashed border-neutral-200 px-6 py-12 text-center"><p className="font-semibold text-neutral-800">Todavía no tienes perfiles de servicios</p><p className="mt-1 text-sm text-neutral-500">Crea un perfil para que pase a revisión.</p><Button className="mt-4 min-h-11" onClick={onCreate}>Crear perfil</Button></div> : !error && visibleProfiles.length + visibleDrafts.length === 0 ? <div className="rounded-xl border border-dashed border-neutral-200 px-6 py-12 text-center text-sm text-neutral-600">No hay perfiles en este estado.</div> : <section aria-label="Tus perfiles" className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">{visibleDrafts.map(draft => <ServiceDraftCard key={`draft:${draft.id}`} draft={draft} onResume={() => onResumeDraft?.(draft.id)} onDelete={() => void deleteDraft(draft.id)} />)}{visibleProfiles.map(profile => <ServiceCard key={profile.id} profile={profile} hasLocalEdit={editDrafts.some(draft => draft.targetId === profile.id && hasPendingServiceEdit(profile, draft))} onEdit={() => onEdit(profile.id)} onDelete={() => { setDeleteMessage(null); setDeleteTarget(profile) }} />)}</section>}
     </AccountListingsFrame>
+    {deleteTarget && <AccountListingDeleteDialog listingTitle={deleteTarget.displayName} listingKind="servicio" deleting={deletingId === deleteTarget.id} onCancel={() => setDeleteTarget(null)} onConfirm={() => void confirmDeleteProfile()} />}
   </AccountLayout>
 }

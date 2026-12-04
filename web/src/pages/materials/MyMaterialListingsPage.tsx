@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Boxes, MapPin, Pencil, RefreshCw, Trash2 } from 'lucide-react'
 import { Button } from '../../shared/ui/button'
-import { fetchMyMaterialListings } from '../../modules/materials/materialRepository'
+import { deleteMyMaterialListing, fetchMyMaterialListings } from '../../modules/materials/materialRepository'
 import { hasPendingMaterialEdit } from '../../modules/materials/materialEditDraft'
 import { MATERIAL_CATEGORY_LABELS, type OwnedMaterialListing } from '../../modules/materials/types'
 import { useSEO } from '../../shared/hooks/useSEO'
 import { AccountLayout } from '../account/AccountLayout'
 import { AccountListingsFrame, type AccountListingFilter } from '../account/AccountListingsFrame'
-import { listMarketplaceDrafts, listMarketplaceEditDrafts, readOwnedMarketplaceSnapshot, removeMarketplaceDraft, saveOwnedMarketplaceSnapshot, type MarketplaceDraft } from '../publish/marketplaceDraftStorage'
+import { AccountListingDeleteDialog } from '../account/AccountListingDeleteDialog'
+import { listMarketplaceDrafts, listMarketplaceEditDrafts, readOwnedMarketplaceSnapshot, removeMarketplaceDraft, removeMarketplaceEditDraftsForTarget, saveOwnedMarketplaceSnapshot, type MarketplaceDraft } from '../publish/marketplaceDraftStorage'
 
 type MyMaterialListingsPageProps = {
   onCreate: () => void
@@ -64,7 +65,7 @@ function availabilityLabel(availability: OwnedMaterialListing['availability']): 
   return 'Disponible según anunciante'
 }
 
-function MaterialCard({ listing, onEdit, hasLocalEdit }: { listing: OwnedMaterialListing; onEdit: () => void; hasLocalEdit: boolean }) {
+function MaterialCard({ listing, onEdit, onDelete, hasLocalEdit }: { listing: OwnedMaterialListing; onEdit: () => void; onDelete: () => void; hasLocalEdit: boolean }) {
   const cover = listing.photoUrls[0]
   return <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-neutral-100 bg-white shadow-md transition-shadow hover:shadow-lg">
     <div className="relative h-48 shrink-0 overflow-hidden bg-neutral-100">
@@ -74,7 +75,7 @@ function MaterialCard({ listing, onEdit, hasLocalEdit }: { listing: OwnedMateria
     <div className="flex flex-1 flex-col gap-3 p-5"><div><span className="inline-flex rounded bg-neutral-100 px-2 py-1 text-[10px] font-black uppercase tracking-wide text-neutral-700">{MATERIAL_CATEGORY_LABELS[listing.category]}</span><h2 className="mt-2 line-clamp-2 text-base font-bold leading-snug text-neutral-900">{listing.title}</h2></div>
       <p className="flex items-start gap-2 text-sm text-neutral-600"><MapPin size={16} className="mt-0.5 shrink-0 text-emerald-800" />{listing.province}</p><div><p className="font-bold text-emerald-800">{formatMaterialPrice(listing)}</p><p className="mt-1 text-xs text-neutral-500">{availabilityLabel(listing.availability)}</p></div>
       <p className="line-clamp-3 min-h-[4.5rem] text-sm leading-6 text-neutral-600">{listing.description}</p>{hasLocalEdit && <p role="status" className="text-xs font-semibold text-amber-800">Cambios pendientes de enviar</p>}
-      <div className="mt-auto border-t border-neutral-100 pt-4"><Button variant="outline" className="min-h-11 w-full" disabled={listing.status === 'archived' && !hasLocalEdit} onClick={onEdit}><Pencil size={16} className="mr-2" />{hasLocalEdit ? 'Continuar edición' : 'Editar'}</Button></div>
+      <div className="mt-auto grid grid-cols-2 gap-2 border-t border-neutral-100 pt-4"><Button variant="outline" className="min-h-11" disabled={listing.status === 'archived' && !hasLocalEdit} onClick={onEdit}><Pencil size={16} className="mr-2" />{hasLocalEdit ? 'Continuar edición' : 'Editar'}</Button><Button variant="ghost" className="min-h-11 text-red-700 hover:bg-red-50" onClick={onDelete} aria-label={`Eliminar ${listing.title}`}><Trash2 size={16} className="mr-2" />Eliminar</Button></div>
     </div>
   </article>
 }
@@ -109,6 +110,9 @@ export function MyMaterialListingsPage({ onCreate, onEdit, onNavigateAccount, on
   const [editDrafts, setEditDrafts] = useState<MarketplaceDraft[]>([])
   const [error, setError] = useState(false)
   const [statusFilter, setStatusFilter] = useState<MaterialFilter>('all')
+  const [deleteTarget, setDeleteTarget] = useState<OwnedMaterialListing | null>(null)
+  const [deletingId, setDeletingId] = useState<string | null>(null)
+  const [deleteMessage, setDeleteMessage] = useState<string | null>(null)
 
   useSEO({ title: 'Mis anuncios de materiales | Cubitat' })
 
@@ -170,6 +174,29 @@ export function MyMaterialListingsPage({ onCreate, onEdit, onNavigateAccount, on
     catch { window.alert('No se pudo eliminar el borrador. Inténtalo de nuevo.') }
   }
 
+  async function confirmDeleteListing() {
+    if (!deleteTarget || deletingId) return
+    const target = deleteTarget
+    setDeletingId(target.id)
+    setDeleteMessage(null)
+    try {
+      await deleteMyMaterialListing(target.id, target.photoPaths)
+      await removeMarketplaceEditDraftsForTarget('material', userId, target.id).catch(() => {})
+      setEditDrafts(current => current.filter(draft => draft.targetId !== target.id))
+      loadRequestRef.current += 1
+      const remaining = listings.filter((listing) => listing.id !== target.id)
+      setListingSnapshot({ userId, listings: remaining })
+      if (userId) void saveOwnedMarketplaceSnapshot('material', userId, remaining.map((listing) => ({ ...listing, photoUrls: [] }))).catch(() => {})
+      setDeleteTarget(null)
+      setDeleteMessage('El anuncio fue eliminado.')
+    } catch {
+      setDeleteTarget(null)
+      setDeleteMessage('No se pudo eliminar el anuncio. Inténtalo de nuevo.')
+    } finally {
+      setDeletingId(null)
+    }
+  }
+
   const itemCount = listings.length + drafts.length
   const filters = useMemo(() => MATERIAL_FILTERS.map((filter) => ({ ...filter, count: filter.id === 'all' ? itemCount : filter.id === 'draft' ? drafts.length : listings.filter((listing) => listing.status === filter.id).length })), [drafts.length, itemCount, listings])
   const visibleListings = statusFilter === 'all' || statusFilter === 'draft' ? (statusFilter === 'draft' ? [] : listings) : listings.filter((listing) => listing.status === statusFilter)
@@ -177,8 +204,10 @@ export function MyMaterialListingsPage({ onCreate, onEdit, onNavigateAccount, on
 
   return <AccountLayout active="materials" userRole={userRole} onNavigateAccount={onNavigateAccount} onNavigateFavorites={onNavigateFavorites} onNavigateMyProperties={onNavigateMyProperties} onNavigateMyServices={onNavigateMyServices} onNavigateMyMaterials={onNavigateMyMaterials} onNavigateAgentDashboard={onNavigateAgentDashboard}>
     <AccountListingsFrame eyebrow="Materiales" title="Mis materiales" description="Administra, edita y controla los anuncios de materiales que has publicado en la plataforma." itemCount={itemCount} itemLabel="anuncio o borrador" itemLabelPlural="anuncios o borradores" loading={loading || (draftsLoading && listings.length === 0)} loadingLabel="Cargando anuncios…" createLabel="Anunciar material" onCreate={onCreate} secondaryAction={<Button variant="ghost" className="min-h-10" onClick={() => void load()}><RefreshCw size={15} className="mr-2" />Actualizar</Button>} filters={filters} activeFilter={statusFilter} onFilterChange={(filter) => setStatusFilter(filter as MaterialFilter)} filterLabel="Filtrar materiales por estado">
+      {deleteMessage && <p role="status" className={`mb-4 rounded-xl border p-3 text-sm ${deleteMessage.startsWith('No se pudo') ? 'border-red-200 bg-red-50 text-red-800' : 'border-emerald-200 bg-emerald-50 text-emerald-800'}`}>{deleteMessage}</p>}
       {error && <div role="alert" className="mb-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">No se pudieron cargar tus anuncios.<button className="ml-2 inline-flex min-h-10 items-center gap-1 font-bold underline" onClick={() => void load()}><RefreshCw size={14} />Reintentar</button></div>}
-      {loading || (draftsLoading && listings.length === 0) ? <div role="status" className="flex min-h-48 items-center justify-center gap-2 text-sm text-neutral-500">Cargando anuncios…</div> : !error && itemCount === 0 ? <div className="rounded-xl border border-dashed border-neutral-200 px-6 py-12 text-center"><p className="font-semibold text-neutral-800">Todavía no has publicado materiales</p><p className="mt-1 text-sm text-neutral-500">Crea un anuncio para que pase a revisión.</p><Button className="mt-4 min-h-11" onClick={onCreate}>Anunciar material</Button></div> : !error && visibleListings.length + visibleDrafts.length === 0 ? <div className="rounded-xl border border-dashed border-neutral-200 px-6 py-12 text-center text-sm text-neutral-600">No hay anuncios en este estado.</div> : <section aria-label="Tus anuncios" className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">{visibleDrafts.map(draft => <MaterialDraftCard key={`draft:${draft.id}`} draft={draft} onResume={() => onResumeDraft?.(draft.id)} onDelete={() => void deleteDraft(draft.id)} />)}{visibleListings.map(listing => <MaterialCard key={listing.id} listing={listing} hasLocalEdit={editDrafts.some(draft => draft.targetId === listing.id && hasPendingMaterialEdit(listing, draft))} onEdit={() => onEdit(listing.id)} />)}</section>}
+      {loading || (draftsLoading && listings.length === 0) ? <div role="status" className="flex min-h-48 items-center justify-center gap-2 text-sm text-neutral-500">Cargando anuncios…</div> : !error && itemCount === 0 ? <div className="rounded-xl border border-dashed border-neutral-200 px-6 py-12 text-center"><p className="font-semibold text-neutral-800">Todavía no has publicado materiales</p><p className="mt-1 text-sm text-neutral-500">Crea un anuncio para que pase a revisión.</p><Button className="mt-4 min-h-11" onClick={onCreate}>Anunciar material</Button></div> : !error && visibleListings.length + visibleDrafts.length === 0 ? <div className="rounded-xl border border-dashed border-neutral-200 px-6 py-12 text-center text-sm text-neutral-600">No hay anuncios en este estado.</div> : <section aria-label="Tus anuncios" className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">{visibleDrafts.map(draft => <MaterialDraftCard key={`draft:${draft.id}`} draft={draft} onResume={() => onResumeDraft?.(draft.id)} onDelete={() => void deleteDraft(draft.id)} />)}{visibleListings.map(listing => <MaterialCard key={listing.id} listing={listing} hasLocalEdit={editDrafts.some(draft => draft.targetId === listing.id && hasPendingMaterialEdit(listing, draft))} onEdit={() => onEdit(listing.id)} onDelete={() => { setDeleteMessage(null); setDeleteTarget(listing) }} />)}</section>}
     </AccountListingsFrame>
+    {deleteTarget && <AccountListingDeleteDialog listingTitle={deleteTarget.title} listingKind="anuncio de material" deleting={deletingId === deleteTarget.id} onCancel={() => setDeleteTarget(null)} onConfirm={() => void confirmDeleteListing()} />}
   </AccountLayout>
 }

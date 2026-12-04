@@ -140,6 +140,51 @@ test('Mis anuncios respeta los estados y bloquea la edición de un material arch
   await expect(listings.locator('article').filter({ hasText: 'Material archivado QA' }).getByRole('button', { name: 'Editar' })).toBeDisabled()
 })
 
+test('Mis servicios elimina un perfil propio solo después de confirmar', async ({ page }) => {
+  await installOwnerSession(page)
+  await mockOwnerListingApi(page)
+  const deleteRequests: string[] = []
+  await page.route('**/api/supabase/rest/v1/home_service_providers**', async route => {
+    if (route.request().method() !== 'DELETE') return route.fallback()
+    deleteRequests.push(route.request().url())
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([{ id: 'service-published' }]) })
+  })
+  await page.goto('/mis-servicios')
+
+  const card = page.locator('article').filter({ hasText: 'Servicio publicado QA' })
+  await card.getByRole('button', { name: 'Eliminar Servicio publicado QA' }).click()
+  const dialog = page.getByRole('alertdialog')
+  await expect(dialog).toContainText('no podrás recuperarlo')
+  await expect(dialog.getByRole('button', { name: 'Confirmar eliminación' })).toBeDisabled()
+  expect(deleteRequests).toHaveLength(0)
+  await dialog.getByRole('checkbox').click()
+  await dialog.getByRole('button', { name: 'Confirmar eliminación' }).click()
+
+  await expect(card).toHaveCount(0)
+  await expect(page.getByRole('status')).toContainText('La publicación fue eliminada.')
+  expect(deleteRequests).toHaveLength(1)
+})
+
+test('Mis materiales cancela el borrado sin enviar una solicitud', async ({ page }) => {
+  await installOwnerSession(page)
+  await mockOwnerListingApi(page)
+  const deleteRequests: string[] = []
+  await page.route('**/api/supabase/rest/v1/material_listings**', async route => {
+    if (route.request().method() !== 'DELETE') return route.fallback()
+    deleteRequests.push(route.request().url())
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([{ id: 'material-published' }]) })
+  })
+  await page.goto('/mis-materiales')
+
+  const card = page.locator('article').filter({ hasText: 'Material publicado QA' })
+  await card.getByRole('button', { name: 'Eliminar Material publicado QA' }).click()
+  const dialog = page.getByRole('alertdialog')
+  await dialog.getByRole('button', { name: 'Cancelar' }).click()
+
+  await expect(card).toBeVisible()
+  expect(deleteRequests).toHaveLength(0)
+})
+
 test('Mis perfiles permite reintentar cuando falla la lectura y no presenta una lista vacía', async ({ page }) => {
   await installOwnerSession(page)
   let failRead = true
