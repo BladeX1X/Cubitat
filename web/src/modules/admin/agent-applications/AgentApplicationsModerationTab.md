@@ -4,6 +4,11 @@
 de solicitudes. Solo se incluye en el bundle de DEV cuando se activa
 `VITE_PHASE3_UI_ENABLED` o el perfil `phase3-production`; la pantalla sigue
 dentro de `AdminMfaGate`.
+
+El encabezado administrativo y las tarjetas de postulaciones y agentes activos
+reutilizan `AdminModuleHeader` y `AdminReviewCard`, compartidos con las colas de
+Servicios y Materiales. Los documentos privados, la paginación y las acciones
+de postulaciones conservan sus comportamientos propios.
 RLS determina qué filas puede cargar la sesión y el Worker vuelve a comprobar
 `is_admin_aal2()` antes de emitir enlaces del CV y el título.
 
