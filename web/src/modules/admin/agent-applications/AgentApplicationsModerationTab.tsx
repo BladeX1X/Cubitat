@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
-import { ExternalLink, FileText, RefreshCw, ShieldCheck, UserRoundX } from 'lucide-react'
+import { ExternalLink, FileText, UserRoundX } from 'lucide-react'
 import { AdminEmptyState, AdminErrorState, AdminLoadingState } from '../components/AdminStates'
 import { AdminPagination } from '../components/AdminPagination'
+import { AdminModuleHeader } from '../components/AdminModuleHeader'
+import { AdminReviewCard } from '../components/AdminReviewCard'
 import { Button } from '../../../shared/ui/button'
 import { Textarea } from '../../../shared/ui/textarea'
 import {
@@ -165,14 +167,7 @@ export function AgentApplicationsModerationTab() {
 
   return (
     <section aria-labelledby="agent-applications-title" className="space-y-4">
-      <header className="flex flex-col gap-3 rounded-2xl border border-neutral-100 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-[#035f53]"><ShieldCheck className="h-4 w-4" /> Revisión administrativa</p>
-          <h2 id="agent-applications-title" className="mt-1 text-lg font-bold text-neutral-900">Postulaciones de agentes</h2>
-          <p className="mt-1 text-sm text-neutral-600">Los CV y títulos permanecen privados; sus enlaces expiran en dos minutos.</p>
-        </div>
-        <Button type="button" variant="outline" onClick={() => { void load(page); void loadActiveAgents() }}><RefreshCw className="mr-2 h-4 w-4" />Actualizar</Button>
-      </header>
+      <AdminModuleHeader titleId="agent-applications-title" title="Postulaciones de agentes" description="Los CV y títulos permanecen privados; sus enlaces expiran en dos minutos." onRefresh={() => { void load(page); void loadActiveAgents() }} refreshing={loading || agentsLoading} />
 
       {documentError && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{documentError}</p>}
       {actionError && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{actionError}</p>}
@@ -186,7 +181,7 @@ export function AgentApplicationsModerationTab() {
         {!agentsLoading && agentsError ? <AdminErrorState message={agentsError} onRetry={() => void loadActiveAgents()} /> : null}
         {!agentsLoading && !agentsError && activeAgents.length === 0 ? <AdminEmptyState title="No hay agentes activos" message="Los perfiles habilitados como agentes aparecerán aquí." /> : null}
         {!agentsLoading && !agentsError && activeAgents.length > 0 ? <div className="space-y-3">{activeAgents.map((agent) => (
-          <article key={agent.agent_id} className="flex flex-col gap-3 rounded-xl border border-neutral-200 p-3 sm:flex-row sm:items-center sm:justify-between">
+          <AdminReviewCard key={agent.agent_id} label={`Agente activo ${agent.full_name}`} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
             <div className="min-w-0">
               <h4 className="break-words font-semibold text-neutral-900">{agent.full_name}</h4>
               <p className="text-sm text-neutral-600">{agent.province} · {agent.account_role === 'admin' ? 'Administrador con plaza de agente' : 'Agente activo'} · ID {agent.agent_id.slice(0, 8)}</p>
@@ -199,7 +194,7 @@ export function AgentApplicationsModerationTab() {
                 <Button type="button" variant="outline" disabled={revokingAgentId === agent.agent_id} onClick={() => { setRevocationTargetId(null); setRevocationReason('') }}>Cancelar</Button>
               </div>
             </div> : <Button type="button" variant="outline" className="w-full border-red-200 text-red-700 hover:bg-red-50 sm:w-auto" onClick={() => { setRevocationTargetId(agent.agent_id); setRevocationReason('') }}><UserRoundX className="mr-2 h-4 w-4" />Retirar acceso</Button>}
-          </article>
+          </AdminReviewCard>
         ))}</div> : null}
       </section>
 
@@ -212,7 +207,8 @@ export function AgentApplicationsModerationTab() {
         {applications.map((application) => {
           const links = linksByApplication[application.id]
           return (
-            <article key={application.id} className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm sm:p-5">
+            <AdminReviewCard key={application.id} label={`Postulación de ${application.education_title}`}>
+              <div className="p-4 sm:p-5">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0">
                   <h3 className="break-words text-base font-bold text-neutral-900">{application.education_title}</h3>
@@ -246,7 +242,8 @@ export function AgentApplicationsModerationTab() {
                   </div>
                 ) : <Button type="button" variant="outline" disabled={actionLoadingId === application.id} onClick={() => { setRejectingApplicationId(application.id); setRejectionReason('') }}>Rechazar</Button>}
               </div>
-            </article>
+              </div>
+            </AdminReviewCard>
           )
         })}
       </div>}

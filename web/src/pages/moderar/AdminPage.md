@@ -15,6 +15,11 @@ oculta temporalmente mientras no haya reseñas que revisar.
 `AdminSectionNavigation` presenta estos grupos a partir de descriptores y no
 contiene consultas ni reglas de moderación.
 
+Las colas de Servicios, Materiales y Postulaciones comparten `AdminModuleHeader`
+y `AdminReviewCard`: título y descripción administrativos, actualización,
+superficie de tarjeta, badges y separación de acciones. Las secciones conservan
+sus datos, permisos y decisiones específicas.
+
 El guard principal de ruta sigue en `CubitatApp`; el guard de esta página se
 mantiene como segunda barrera visual. La autorización efectiva continúa
 dependiendo de las políticas RLS y de las funciones administrativas del backend.
