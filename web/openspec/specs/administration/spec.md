@@ -57,6 +57,13 @@ El sistema MUST permitir revisar estado y calidad de anuncios.
 - AND MUST ejecutar la decisión solo después de que el administrador la confirme
 - AND MUST permitir cancelar o cerrar el diálogo sin modificar el anuncio
 
+#### Scenario: Ocultar anuncio en navegador integrado
+- GIVEN un administrador abre la moderación desde un navegador integrado que no admite `window.prompt()`
+- WHEN elige ocultar una publicación
+- THEN la interfaz MUST solicitar el motivo mediante el diálogo integrado de moderación
+- AND MUST ocultar la publicación solo después de confirmar un motivo válido
+- AND MUST dejarla intacta si cancela
+
 #### Scenario: Revisar publicacion
 - GIVEN existe una propiedad publicada o pendiente
 - WHEN un admin la revisa

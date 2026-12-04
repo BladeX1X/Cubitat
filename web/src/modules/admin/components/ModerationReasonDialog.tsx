@@ -4,9 +4,10 @@ import { Button } from '../../../shared/ui/button'
 import { MODAL_LAYER_STYLE } from '../../../shared/ui/layers'
 
 export type ModerationReasonAction = 'reject' | 'pause'
+export type ModerationReasonDialogAction = ModerationReasonAction | 'hide'
 
 type ModerationReasonDialogProps = {
-  action: ModerationReasonAction | null
+  action: ModerationReasonDialogAction | null
   itemType: string
   itemTitle: string
   reason: string
@@ -33,8 +34,8 @@ export function ModerationReasonDialog({
   const titleId = 'moderation-reason-title'
   const descriptionId = 'moderation-reason-description'
   const isValid = reason.trim().length >= MIN_REASON_LENGTH
-  const actionLabel = action === 'pause' ? 'Pausar' : 'Rechazar'
-  const heading = action === 'pause' ? `Pausar ${itemType}` : `Rechazar ${itemType}`
+  const actionLabel = action === 'pause' ? 'Pausar' : action === 'hide' ? 'Ocultar' : 'Rechazar'
+  const heading = action === 'pause' ? `Pausar ${itemType}` : action === 'hide' ? `Ocultar ${itemType}` : `Rechazar ${itemType}`
 
   useEffect(() => {
     const dialog = dialogRef.current
@@ -106,7 +107,7 @@ export function ModerationReasonDialog({
           <div>
             <div className="mb-2 flex items-center justify-between gap-3">
               <label htmlFor="moderation-reason-input" className="text-sm font-semibold text-neutral-800">
-                Motivo {action === 'pause' ? 'para pausar' : 'del rechazo'}
+                Motivo {action === 'pause' ? 'para pausar' : action === 'hide' ? 'del ocultamiento' : 'del rechazo'}
               </label>
               <span aria-live="polite" className={`text-xs tabular-nums ${reason.length > MAX_REASON_LENGTH ? 'text-red-700' : 'text-neutral-500'}`}>
                 {reason.length}/{MAX_REASON_LENGTH}
@@ -119,7 +120,7 @@ export function ModerationReasonDialog({
               maxLength={MAX_REASON_LENGTH}
               value={reason}
               onChange={(event) => onReasonChange(event.target.value)}
-              placeholder={action === 'pause' ? 'Explica por qué se pausa este anuncio…' : 'Explica por qué se rechaza este anuncio…'}
+              placeholder={action === 'pause' ? 'Explica por qué se pausa este anuncio…' : action === 'hide' ? 'Explica por qué se oculta este anuncio…' : 'Explica por qué se rechaza este anuncio…'}
               className="min-h-28 w-full resize-y rounded-2xl border border-neutral-300 bg-white px-4 py-3 text-sm leading-6 text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-[#007f6b] focus:ring-4 focus:ring-[#007f6b]/10"
               aria-describedby="moderation-reason-hint"
             />

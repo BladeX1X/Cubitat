@@ -1,7 +1,7 @@
 # ModerationReasonDialog
 
-Diálogo reutilizable para pedir el motivo antes de rechazar o pausar un anuncio
-administrado.
+Diálogo reutilizable para pedir el motivo antes de rechazar, pausar u ocultar
+un anuncio administrado.
 
 ## Comportamiento
 
@@ -13,4 +13,5 @@ administrado.
   contador y la validación aparecen junto al campo.
 - Mantiene el diálogo abierto y deshabilita sus acciones mientras se guarda la
   decisión.
+- Para propiedades, permite rechazar, pausar y ocultar con un motivo registrado.
 - Se reutiliza en las colas administrativas de Servicios y Materiales.
