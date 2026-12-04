@@ -62,8 +62,11 @@ no actualiza previews existentes: guarda también los ajustes de la rama actual
 y valida una ejecución nueva, porque el reintento puede conservar los ajustes
 capturados por un build anterior.
 
-El perfil verifica las UIs de F3/F4 y excluye las referencias productivas antes
-de generar el bundle. Para una publicación manual, usa
+El perfil verifica las UIs activas de F3, Servicios y Materiales, además de
+excluir las referencias productivas antes de generar el bundle. Las pantallas
+públicas y administrativas de reseñas se omiten mientras no haya reseñas
+disponibles y la moderación las mantenga ocultas; no deben tratarse como
+fragmentos obligatorios del preview. Para una publicación manual, usa
 `npm run deploy:phase34-dev`, que solicita confirmación interactiva antes de
 desplegar.
 

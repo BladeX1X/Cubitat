@@ -3,7 +3,9 @@ import { resolve } from 'node:path'
 
 const assetsDirectory = resolve('dist/assets')
 const assetNames = await readdir(assetsDirectory)
-const requiredModules = ['ServiceDirectoryPage', 'MyServiceProfilesPage', 'ServiceProviderSubmissionPage', 'ServiceProviderModerationTab', 'ServiceReviewsPanel', 'ServiceReviewModerationTab', 'MaterialsMarketplacePage', 'MaterialListingSubmissionPage', 'MyMaterialListingsPage', 'MaterialModerationTab']
+// Public and moderation review screens are intentionally not wired while there
+// are no reviews to show; see the administration spec. Validate only live UIs.
+const requiredModules = ['ServiceDirectoryPage', 'MyServiceProfilesPage', 'ServiceProviderSubmissionPage', 'ServiceProviderModerationTab', 'MaterialsMarketplacePage', 'MaterialListingSubmissionPage', 'MyMaterialListingsPage', 'MaterialModerationTab']
 const missingModule = requiredModules.find((marker) => !assetNames.some((name) => name.includes(marker)))
 if (missingModule) {
   console.error(`Phase 4 DEV bundle is missing an enabled F4-SVC/F4-REV/F4-MAT module chunk: ${missingModule}`)
@@ -32,4 +34,4 @@ if (publicArtifacts.includes('cubitathome.com') || productionReference) {
   process.exit(1)
 }
 
-console.log('Verified: DEV bundle contains only the F4-SVC, F4-REV and F4-MAT UIs among Phase 4 modules.')
+console.log('Verified: DEV bundle contains the enabled F4-SVC and F4-MAT UIs; review screens remain excluded while no reviews are available.')
