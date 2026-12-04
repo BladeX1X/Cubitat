@@ -1,21 +1,17 @@
 # MaterialModerationTab
 
-Administra la cola de revisión de publicaciones de materiales. La consulta
-administrativa devuelve las referencias fotográficas sin hacer público el
-bucket. `materialModerationRepository` valida las rutas y solicita enlaces
-firmados de cinco minutos con la sesión de administración; una falla de firma
-no bloquea la lectura de datos ni las decisiones de moderación.
+Administra la cola de revisión de anuncios de materiales. La lectura consulta solo campos necesarios para la revisión bajo la política RLS administrativa; no pide contactos ni identificadores del propietario.
 
-El encabezado y la plantilla estructurada de cada tarjeta reutilizan los
-componentes comunes con Servicios y Postulaciones. Tipo, estado, título,
-ubicación, fecha y acciones aparecen en el mismo orden; la galería conserva su
-propio espacio dentro del cuerpo sin alterar las decisiones del módulo.
+## Filtros y datos
 
-Las fotos se muestran en miniaturas que pueden abrirse individualmente. Una
-publicación sin fotos y una falla al firmarlas tienen mensajes distintos. La
-decisión (aprobar, rechazar o pausar) sigue usando la RPC
-`moderate_material_listing`.
+Consulta hasta 100 anuncios recientes y permite filtrar en el navegador por estado, texto, categoría, provincia y fecha de recepción. Muestra el conteo cargado y permite limpiar los filtros. Las tarjetas muestran precio y moneda declarados, municipio, disponibilidad, fechas y fotos.
 
-Rechazar o pausar abre `../components/ModerationReasonDialog.md`: el motivo se
-valida con cinco caracteres no blancos como mínimo, se limita a 500 caracteres
-y solo se envía al confirmar. Cancelar o cerrar no ejecuta la decisión.
+`materialModerationRepository` valida las rutas asociadas a cada anuncio y firma las imágenes privadas durante cinco minutos. Una falla de firma no bloquea la lectura ni las decisiones. Una foto externa o de otro anuncio nunca se firma.
+
+## Acciones
+
+El encabezado y la tarjeta reutilizan los componentes comunes con Servicios y Postulaciones. Aprobar, rechazar o pausar conserva las reglas del módulo y usa `moderate_material_listing`. Rechazar o pausar abre `ModerationReasonDialog`; exige cinco caracteres no blancos como mínimo, limita el motivo a 500 y solo lo envía al confirmar.
+
+## Verificación
+
+`MaterialModerationTab.test.tsx` cubre información de precio/moneda, municipio, disponibilidad y filtros. `materialModerationRepository.test.ts` cubre selección de columnas, lectura reciente, filtrado por estado y firma de fotos privadas.

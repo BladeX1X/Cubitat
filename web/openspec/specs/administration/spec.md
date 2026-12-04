@@ -410,3 +410,30 @@ Moderación MUST mostrar avisos de comparación solo cuando aporten un resultado
 - WHEN se muestra en la cola de moderación
 - THEN la tarjeta MUST NOT mostrar un aviso informativo que solo diga que no hubo comparación
 - AND MUST conservar los avisos de revisión pendiente, coincidencias y ausencia de coincidencias cuando sí hubo procesamiento
+
+### Requirement: Filtros y contexto de moderación para Servicios y Materiales
+Las colas de Servicios y Materiales MUST permitir encontrar anuncios por estado,
+texto, categoría, provincia y fecha entre los registros administrativos
+cargados. Cada tarjeta MUST mostrar contexto de revisión sin exponer contacto
+privado ni datos internos del propietario.
+
+#### Scenario: Filtrar colas de marketplace
+- GIVEN un administrador abre Servicios o Materiales
+- WHEN combina filtros de estado, texto, categoría, provincia o fecha
+- THEN los resultados y el conteo MUST actualizarse inmediatamente
+- AND la interfaz MUST indicar cuántos registros están cargados y permitir limpiar los filtros
+
+#### Scenario: Revisar un perfil de servicio
+- GIVEN un administrador revisa un perfil profesional
+- WHEN se muestra su tarjeta
+- THEN MUST ver descripción, provincia, municipios, fechas y fotos disponibles
+- AND las fotos privadas MUST usar enlaces firmados de corta duración
+- AND MUST NOT mostrar teléfono, WhatsApp ni propietario
+
+#### Scenario: Revisar un anuncio de material
+- GIVEN un administrador revisa un anuncio de materiales
+- WHEN se muestra su tarjeta
+- THEN MUST ver descripción, municipio, provincia, precio, moneda, disponibilidad, fechas y fotos
+- AND la consulta MUST respetar la política RLS administrativa y limitarse a campos de revisión
+- AND las fotos privadas MUST usar enlaces firmados de corta duración
+- AND MUST NOT mostrar teléfono, WhatsApp ni propietario
