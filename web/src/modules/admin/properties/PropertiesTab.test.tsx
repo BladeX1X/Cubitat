@@ -1,6 +1,6 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { PropertyModerationFilters } from '../core/types'
+import type { ModerationProperty, PropertyModerationFilters } from '../core/types'
 import { PropertiesTab } from './PropertiesTab'
 
 const mocks = vi.hoisted(() => ({ useModerationProperties: vi.fn() }))
@@ -10,6 +10,16 @@ vi.mock('./useModerationProperties', () => ({ useModerationProperties: mocks.use
 const defaultFilters: PropertyModerationFilters = {
   query: '', operation: 'all', propertyType: 'all', createdAfter: '', createdBefore: '',
 }
+
+function property(status: ModerationProperty['status'] = 'published'): ModerationProperty {
+  return {
+    id: 'qa-property', title: 'Casa QA en Holguín', location: 'Holguín', description: 'Publicación de prueba',
+    price_usd: 1000, cover_image: null, images: null, created_at: '2026-12-03T00:00:00Z', user_id: 'owner-qa',
+    operation: 'venta', property_type: 'casa', bedrooms: 1, bathrooms: 1, parking: 0, area_m2: 80,
+    age_years: null, amenities: null, features: null, contact_info: null, status, moderation_message: null,
+  }
+}
+
 let hookState: Record<string, unknown>
 
 describe('PropertiesTab filters', () => {
@@ -56,6 +66,35 @@ describe('PropertiesTab filters', () => {
     expect(screen.getByRole('button', { name: 'Filtrar por tipo de inmueble' })).toBeInTheDocument()
     expect(screen.getByLabelText('Fecha inicial')).toBeInTheDocument()
     expect(screen.getByLabelText('Fecha final')).toBeInTheDocument()
+  })
+
+  it('opens a reason dialog and hides only after confirming a valid reason', async () => {
+    hookState.properties = [property()]
+    render(<PropertiesTab />)
+
+    fireEvent.click(screen.getByRole('button', { name: /ocultar con motivo/i }))
+
+    expect(screen.getByRole('dialog', { name: 'Ocultar publicación' })).toBeInTheDocument()
+    expect(within(screen.getByRole('dialog')).getByText('Casa QA en Holguín')).toBeInTheDocument()
+    expect(hookState.hide).not.toHaveBeenCalled()
+
+    const reasonInput = screen.getByLabelText('Motivo del ocultamiento')
+    fireEvent.change(reasonInput, { target: { value: 'Anuncio creado para QA' } })
+    fireEvent.click(screen.getByRole('button', { name: /^Ocultar$/ }))
+
+    await waitFor(() => expect(hookState.hide).toHaveBeenCalledWith('qa-property', 'Anuncio creado para QA'))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('allows cancelling the reason dialog without hiding the listing', () => {
+    hookState.properties = [property()]
+    render(<PropertiesTab />)
+
+    fireEvent.click(screen.getByRole('button', { name: /ocultar con motivo/i }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+
+    expect(hookState.hide).not.toHaveBeenCalled()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
   it('keeps the list usable and explains when optional moderation data is unavailable', () => {

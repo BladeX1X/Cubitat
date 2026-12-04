@@ -5,6 +5,7 @@ import { Input } from '../../../shared/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../../shared/ui/select'
 import { AdminEmptyState, AdminErrorState, AdminLoadingState } from '../components/AdminStates'
 import { AdminNoticeDialog } from '../components/AdminNoticeDialog'
+import { ModerationReasonDialog, type ModerationReasonDialogAction } from '../components/ModerationReasonDialog'
 import { AdminPagination } from '../components/AdminPagination'
 import { IMAGE_DUPLICATE_FILTER, PAGE_SIZE, STATUS_FILTERS } from '../core/constants'
 import { IMAGE_DUPLICATE_MODERATION_ENABLED } from '../../../shared/config/features'
@@ -48,6 +49,8 @@ export function PropertiesTab() {
   const state = useModerationProperties()
   const { applyFilters, draftFilters, filters, statusFilter } = state
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [reasonRequest, setReasonRequest] = useState<{ propertyId: string; action: ModerationReasonDialogAction } | null>(null)
+  const [moderationReason, setModerationReason] = useState('')
   const activeFilterCount = countActiveFilters(state.filters)
   const invalidDateRange = hasInvalidDateRange(state.draftFilters)
   const resultStart = state.total === 0 ? 0 : state.page * PAGE_SIZE + 1
@@ -67,6 +70,22 @@ export function PropertiesTab() {
     const nextFilters = { ...state.draftFilters, ...updates }
     state.updateDraftFilters(updates)
     if (!hasInvalidDateRange(nextFilters)) state.applyFilters(nextFilters)
+  }
+
+  function closeReasonDialog() {
+    setReasonRequest(null)
+    setModerationReason('')
+  }
+
+  function confirmReason() {
+    const reason = moderationReason.trim()
+    if (!reasonRequest || reason.length < 5) return
+    if (reasonRequest.action === 'hide') {
+      void state.hide(reasonRequest.propertyId, reason)
+    } else {
+      void state.changeStatus(reasonRequest.propertyId, 'paused', reason)
+    }
+    closeReasonDialog()
   }
 
   if (state.loading) return <AdminLoadingState message="Cargando propiedades…" />
@@ -179,14 +198,8 @@ export function PropertiesTab() {
             actionLoading={state.actionLoading === property.id}
             onToggle={() => setSelectedId((current) => current === property.id ? null : property.id)}
             onApprove={() => void state.changeStatus(property.id, 'published')}
-            onReject={() => {
-              const reason = window.prompt('Escribe el motivo del rechazo. El usuario lo verá en su propiedad.')?.trim()
-              if (reason) void state.changeStatus(property.id, 'paused', reason)
-            }}
-            onHide={() => {
-              const reason = window.prompt('Escribe el motivo del ocultamiento. El propietario lo verá en su publicación.')?.trim()
-              if (reason) void state.hide(property.id, reason)
-            }}
+            onReject={() => { setModerationReason(''); setReasonRequest({ propertyId: property.id, action: 'reject' }) }}
+            onHide={() => { setModerationReason(''); setReasonRequest({ propertyId: property.id, action: 'hide' }) }}
             onRestore={() => {
               if (window.confirm('¿Volver a publicar esta propiedad ocultada por moderación?')) void state.restore(property.id)
             }}
@@ -198,6 +211,16 @@ export function PropertiesTab() {
         ))
       )}
       <AdminPagination page={state.page} total={state.total} pageSize={PAGE_SIZE} itemLabel="propiedades" onPageChange={(page) => void state.load(page)} />
+      <ModerationReasonDialog
+        action={reasonRequest?.action ?? null}
+        itemType="publicación"
+        itemTitle={state.properties.find((property) => property.id === reasonRequest?.propertyId)?.title ?? ''}
+        reason={moderationReason}
+        isProcessing={state.actionLoading === reasonRequest?.propertyId}
+        onReasonChange={setModerationReason}
+        onCancel={closeReasonDialog}
+        onConfirm={confirmReason}
+      />
       <AdminNoticeDialog message={state.notice} onClose={state.clearNotice} />
     </div>
   )

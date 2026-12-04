@@ -20,6 +20,10 @@ La pestaña `PropertiesTab` presenta la cola paginada de propiedades para modera
 
 La fecha inicial no puede superar la final; con rango inválido no se envía la consulta y se mantiene visible el aviso. Los tests relacionados están en `PropertiesTab.test.tsx`, `propertiesRepository.filters.test.ts` y `useModerationProperties.test.tsx`.
 
+## Decisiones de moderación
+
+Rechazar u ocultar una publicación abre `ModerationReasonDialog` en la página. El motivo debe tener cinco caracteres no blancos como mínimo; la confirmación ejecuta la acción y cancelar no cambia la publicación. No se depende de avisos nativos del navegador, que pueden no abrirse en navegadores integrados.
+
 ## Escalabilidad
 
 La paginación ocurre en la consulta del servidor; el navegador no descarga todos los anuncios. Las consultas de texto parcial (`ilike`) y el conteo exacto pueden requerir índices dedicados si el catálogo crece mucho más allá de miles de filas; medir antes de agregar una migración.
