@@ -335,6 +335,14 @@ de resultados en las listas administrativas paginadas.
 - AND MUST anunciar la navegación de forma accesible y adaptarse a pantallas estrechas
 - AND MUST delegar la carga al módulo actual sin alterar sus filtros
 
+#### Scenario: La cola de Servicios incluye envíos recientes y conserva el historial
+- GIVEN la cola de perfiles profesionales supera una página
+- WHEN se abre o actualiza la sección de Servicios
+- THEN MUST aparecer primero el perfil recibido más recientemente
+- AND MUST mostrar la página y el total real de perfiles pendientes o publicados
+- AND MUST permitir consultar los perfiles antiguos mediante páginas numeradas
+- AND MUST mantener una página válida cuando una decisión reduce el total
+
 ### Requirement: Filtrado escalable de publicaciones
 La lista de propiedades de moderación MUST aplicar los criterios de búsqueda en el servidor antes de paginar y MUST devolver el total que coincide con esos criterios.
 

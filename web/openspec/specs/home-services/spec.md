@@ -119,6 +119,14 @@ actualiza el perfil antes de completar el lote.
 - **THEN** se registra actor, fecha y motivo cuando corresponda
 - **AND** un usuario sin rol y nivel de autenticación requeridos no puede moderar
 
+#### Scenario: Revisar una cola extensa de perfiles
+- GIVEN hay más perfiles pendientes o publicados que los que caben en una página
+- WHEN el administrador abre Revisión de profesionales
+- THEN la cola MUST mostrar primero los perfiles recibidos más recientemente
+- AND MUST consultar solo la página solicitada y el total exacto desde la base de datos
+- AND MUST permitir navegar páginas numeradas para encontrar perfiles anteriores
+- AND una decisión que quite un perfil de la cola MUST conservar una página válida
+
 ### Accesibilidad y conectividad
 
 - Las páginas deben ser utilizables en móvil, por teclado y con lector de
