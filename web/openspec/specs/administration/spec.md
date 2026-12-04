@@ -7,14 +7,15 @@ Define las capacidades internas para revisar usuarios, anuncios y reportes.
 
 ### Requirement: Consistencia visual de colas administrativas
 Las colas de Servicios, Materiales y Solicitudes MUST reutilizar el encabezado
-de revisión y el contenedor de tarjeta administrativos para presentar de forma
-consistente jerarquía, estados, superficies y acciones.
+  de revisión y la plantilla estructurada de tarjeta para presentar de forma
+  consistente tipo, estado, título, ubicación, fecha, contenido y acciones.
 
 #### Scenario: Cambiar entre colas de moderación
 - GIVEN un administrador cambia entre Servicios, Materiales y Solicitudes
 - WHEN se muestra cada módulo
 - THEN cada cola MUST usar el encabezado administrativo compartido con acción de actualización
-- AND cada registro MUST usar la tarjeta compartida con su badge de estado y separación de acciones
+  - AND cada registro MUST mostrar tipo, estado, título, ubicación, fecha y acciones en el mismo orden mediante la tarjeta compartida
+  - AND las fotos, experiencia y documentos MUST aparecer en el cuerpo común sin cambiar las reglas de cada módulo
 - AND los controles y datos específicos de cada dominio MUST conservar su comportamiento
 
 ### Requirement: Acceso restringido

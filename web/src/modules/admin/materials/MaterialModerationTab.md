@@ -6,9 +6,10 @@ bucket. `materialModerationRepository` valida las rutas y solicita enlaces
 firmados de cinco minutos con la sesión de administración; una falla de firma
 no bloquea la lectura de datos ni las decisiones de moderación.
 
-El encabezado, las tarjetas, las badges y la distribución de acciones reutilizan
-los componentes de presentación comunes con Servicios y Postulaciones, para
-mantener la misma estructura visual sin mezclar sus reglas de moderación.
+El encabezado y la plantilla estructurada de cada tarjeta reutilizan los
+componentes comunes con Servicios y Postulaciones. Tipo, estado, título,
+ubicación, fecha y acciones aparecen en el mismo orden; la galería conserva su
+propio espacio dentro del cuerpo sin alterar las decisiones del módulo.
 
 Las fotos se muestran en miniaturas que pueden abrirse individualmente. Una
 publicación sin fotos y una falla al firmarlas tienen mensajes distintos. La

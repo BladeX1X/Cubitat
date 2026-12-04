@@ -1323,3 +1323,14 @@ El check requerido de calidad y el de seguridad de base de datos pasaron en el
 PR. El check independiente del build Cloudflare `cubitat1-phase2-dev` falló; no
 bloqueó la integración ni el despliegue separado de Producción. No hubo cambios
 de base de datos ni escrituras en anuncios.
+
+## Consistencia real de tarjetas de Moderación — 2026-12-04
+
+La revisión visual autenticada mostró que el release de PR #374 sí estaba en
+Producción, pero su componente `AdminReviewCard` solo igualaba el contenedor
+exterior: títulos, metadatos y acciones seguían organizados de forma distinta.
+La mejora en `bugfix/moderation-panels-design-parity` extiende la plantilla
+compartida para ordenar tipo, estado, título, ubicación, fecha, contenido y
+acciones. Fotos, documentos y reglas de decisión permanecen dentro de sus
+módulos. La prueba de componente valida esta estructura. Release productivo
+pendiente de integrar y desplegar.

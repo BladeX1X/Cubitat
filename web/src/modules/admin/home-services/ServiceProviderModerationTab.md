@@ -5,11 +5,10 @@
 Muestra solicitudes de perfiles de profesionales y perfiles publicados que se
 pueden pausar. Solo opera sobre el dominio F4-SVC.
 
-La presentación comparte `AdminModuleHeader` y `AdminReviewCard` con la
-moderación de materiales y postulaciones: encabezado administrativo, botón de
-actualización, tarjetas, badges de estado, jerarquía tipográfica y separación
-de acciones consistentes. La información y las acciones siguen siendo propias
-del módulo de servicios.
+La presentación comparte `AdminModuleHeader` y la plantilla estructurada
+`AdminReviewCard` con materiales y postulaciones: tipo, estado, título,
+ubicación, fecha y pie de acciones mantienen el mismo orden. La descripción,
+las decisiones y la bitácora siguen siendo propias del módulo de servicios.
 
 ## Acceso y límites
 

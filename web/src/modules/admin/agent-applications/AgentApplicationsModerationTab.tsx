@@ -181,19 +181,23 @@ export function AgentApplicationsModerationTab() {
         {!agentsLoading && agentsError ? <AdminErrorState message={agentsError} onRetry={() => void loadActiveAgents()} /> : null}
         {!agentsLoading && !agentsError && activeAgents.length === 0 ? <AdminEmptyState title="No hay agentes activos" message="Los perfiles habilitados como agentes aparecerán aquí." /> : null}
         {!agentsLoading && !agentsError && activeAgents.length > 0 ? <div className="space-y-3">{activeAgents.map((agent) => (
-          <AdminReviewCard key={agent.agent_id} label={`Agente activo ${agent.full_name}`} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
-            <div className="min-w-0">
-              <h4 className="break-words font-semibold text-neutral-900">{agent.full_name}</h4>
-              <p className="text-sm text-neutral-600">{agent.province} · {agent.account_role === 'admin' ? 'Administrador con plaza de agente' : 'Agente activo'} · ID {agent.agent_id.slice(0, 8)}</p>
-            </div>
-            {agent.account_role === 'admin' ? <p className="text-sm text-neutral-500">El acceso de administrador no se puede retirar desde esta acción.</p> : revocationTargetId === agent.agent_id ? <div className="w-full space-y-2 sm:max-w-xl">
+          <AdminReviewCard
+            key={agent.agent_id}
+            label={`Agente activo ${agent.full_name}`}
+            title={agent.full_name}
+            kind="Agente activo"
+            status={agent.account_role === 'admin' ? 'Administrador con plaza de agente' : 'Agente activo'}
+            location={`${agent.province} · ID ${agent.agent_id.slice(0, 8)}`}
+            headerAction={agent.account_role === 'admin' ? undefined : <Button type="button" variant="outline" className="min-h-11 w-full border-red-200 text-red-700 hover:bg-red-50 sm:w-auto" onClick={() => { setRevocationTargetId(agent.agent_id); setRevocationReason('') }}><UserRoundX className="mr-2 h-4 w-4" />Retirar acceso</Button>}
+          >
+            {agent.account_role === 'admin' ? <p className="text-sm text-neutral-600">El acceso de administrador no se puede retirar desde esta acción.</p> : revocationTargetId === agent.agent_id ? <div className="w-full space-y-2">
               <label htmlFor={`agent-revocation-reason-${agent.agent_id}`} className="block text-sm font-semibold text-neutral-800">Motivo para retirar el acceso</label>
               <Textarea id={`agent-revocation-reason-${agent.agent_id}`} value={revocationReason} maxLength={500} onChange={(event) => setRevocationReason(event.target.value)} placeholder="Describe brevemente la razón administrativa." />
               <div className="flex flex-col gap-2 sm:flex-row">
                 <Button type="button" variant="outline" className="border-red-600 text-red-700 hover:bg-red-50" disabled={revokingAgentId === agent.agent_id || revocationReason.trim().length < 3} onClick={() => void confirmAgentRevocation(agent)}>{revokingAgentId === agent.agent_id ? 'Guardando...' : 'Confirmar retiro'}</Button>
                 <Button type="button" variant="outline" disabled={revokingAgentId === agent.agent_id} onClick={() => { setRevocationTargetId(null); setRevocationReason('') }}>Cancelar</Button>
               </div>
-            </div> : <Button type="button" variant="outline" className="w-full border-red-200 text-red-700 hover:bg-red-50 sm:w-auto" onClick={() => { setRevocationTargetId(agent.agent_id); setRevocationReason('') }}><UserRoundX className="mr-2 h-4 w-4" />Retirar acceso</Button>}
+            </div> : null}
           </AdminReviewCard>
         ))}</div> : null}
       </section>
@@ -207,42 +211,41 @@ export function AgentApplicationsModerationTab() {
         {applications.map((application) => {
           const links = linksByApplication[application.id]
           return (
-            <AdminReviewCard key={application.id} label={`Postulación de ${application.education_title}`}>
-              <div className="p-4 sm:p-5">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                <div className="min-w-0">
-                  <h3 className="break-words text-base font-bold text-neutral-900">{application.education_title}</h3>
-                  <p className="mt-1 text-sm text-neutral-700">{application.province} · {application.status === 'submitted' ? 'Recibida' : application.status === 'reviewing' ? 'En revisión' : 'Lista de espera'}</p>
-                  <p className="mt-1 text-xs text-neutral-500">Recibida {formatDate(application.created_at)} · ID {application.id.slice(0, 8)}</p>
-                  {application.experience_summary && <p className="mt-3 whitespace-pre-wrap text-sm text-neutral-700">{application.experience_summary}</p>}
-                </div>
-                <Button type="button" className="w-full shrink-0 sm:w-auto" disabled={loadingDocumentsId === application.id} onClick={() => void showDocuments(application)}>
-                  <FileText className="mr-2 h-4 w-4" />{loadingDocumentsId === application.id ? 'Preparando enlaces...' : 'Ver documentos'}
-                </Button>
-              </div>
-              {links && <div className="mt-4 flex flex-col gap-2 border-t border-neutral-100 pt-3 sm:flex-row">
-                <a className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-neutral-200 px-3 text-sm font-semibold text-[#035f53] hover:bg-neutral-50" href={links.cv_url} target="_blank" rel="noopener noreferrer"><ExternalLink className="h-4 w-4" />Abrir currículum</a>
-                <a className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-neutral-200 px-3 text-sm font-semibold text-[#035f53] hover:bg-neutral-50" href={links.diploma_url} target="_blank" rel="noopener noreferrer"><ExternalLink className="h-4 w-4" />Abrir título</a>
-                <span className="self-center text-xs text-neutral-500">Enlaces temporales; vuelve a solicitarlos si expiran.</span>
-              </div>}
-              <div className="mt-4 flex flex-col gap-2 border-t border-neutral-100 pt-3 sm:flex-row sm:flex-wrap">
-                <p className="w-full text-xs text-neutral-600">Al aprobar, el servidor confirma el KYC y asigna una plaza solo si quedan menos de cuatro agentes activos en esta provincia; de lo contrario, conserva la solicitud en espera.</p>
-                <Button type="button" disabled={actionLoadingId === application.id} onClick={() => void saveReviewAction(application, 'approved')}>{actionLoadingId === application.id ? 'Guardando...' : 'Aprobar y asignar plaza'}</Button>
-                {application.status !== 'reviewing' && <Button type="button" variant="outline" disabled={actionLoadingId === application.id} onClick={() => void saveReviewAction(application, 'reviewing')}>Iniciar revisión</Button>}
-                {application.status !== 'waitlisted' && <Button type="button" variant="outline" disabled={actionLoadingId === application.id} onClick={() => void saveReviewAction(application, 'waitlisted')}>Enviar a lista de espera</Button>}
+            <AdminReviewCard
+              key={application.id}
+              label={`Postulación de ${application.education_title}`}
+              title={application.education_title}
+              kind="Postulación de agente"
+              status={application.status === 'submitted' ? 'Recibida' : application.status === 'reviewing' ? 'En revisión' : 'Lista de espera'}
+              location={application.province}
+              receivedAt={`Recibida ${formatDate(application.created_at)} · ID ${application.id.slice(0, 8)}`}
+              headerAction={<Button type="button" className="min-h-11 w-full sm:w-auto" disabled={loadingDocumentsId === application.id} onClick={() => void showDocuments(application)}>
+                <FileText className="mr-2 h-4 w-4" />{loadingDocumentsId === application.id ? 'Preparando enlaces...' : 'Ver documentos'}
+              </Button>}
+              actions={<>
+                <p className="w-full text-xs leading-5 text-neutral-600">Al aprobar, el servidor confirma el KYC y asigna una plaza solo si quedan menos de cuatro agentes activos en esta provincia; de lo contrario, conserva la solicitud en espera.</p>
+                <Button type="button" className="min-h-11" disabled={actionLoadingId === application.id} onClick={() => void saveReviewAction(application, 'approved')}>{actionLoadingId === application.id ? 'Guardando...' : 'Aprobar y asignar plaza'}</Button>
+                {application.status !== 'reviewing' && <Button type="button" variant="outline" className="min-h-11" disabled={actionLoadingId === application.id} onClick={() => void saveReviewAction(application, 'reviewing')}>Iniciar revisión</Button>}
+                {application.status !== 'waitlisted' && <Button type="button" variant="outline" className="min-h-11" disabled={actionLoadingId === application.id} onClick={() => void saveReviewAction(application, 'waitlisted')}>Enviar a lista de espera</Button>}
                 {rejectingApplicationId === application.id ? (
                   <div className="w-full space-y-2 rounded-xl border border-red-200 bg-red-50 p-3">
                     <label htmlFor={`rejection-reason-${application.id}`} className="block text-sm font-semibold text-neutral-800">Motivo del rechazo</label>
                     <Textarea id={`rejection-reason-${application.id}`} value={rejectionReason} maxLength={500} onChange={(event) => setRejectionReason(event.target.value)} placeholder="Explica brevemente por qué no se acepta la postulación." />
                     <div className="flex flex-col gap-2 sm:flex-row">
-                      <Button type="button" variant="outline" className="border-red-600 text-red-700 hover:bg-red-50" disabled={actionLoadingId === application.id || rejectionReason.trim().length < 3} onClick={() => void saveReviewAction(application, 'rejected', rejectionReason)}>Confirmar rechazo</Button>
-                      <Button type="button" variant="outline" disabled={actionLoadingId === application.id} onClick={() => { setRejectingApplicationId(null); setRejectionReason('') }}>Cancelar</Button>
+                      <Button type="button" variant="outline" className="min-h-11 border-red-600 text-red-700 hover:bg-red-50" disabled={actionLoadingId === application.id || rejectionReason.trim().length < 3} onClick={() => void saveReviewAction(application, 'rejected', rejectionReason)}>Confirmar rechazo</Button>
+                      <Button type="button" variant="outline" className="min-h-11" disabled={actionLoadingId === application.id} onClick={() => { setRejectingApplicationId(null); setRejectionReason('') }}>Cancelar</Button>
                     </div>
                     <p className="text-xs text-neutral-600">Al confirmar, la decisión queda registrada y los documentos se programan para eliminación en 30 días.</p>
                   </div>
-                ) : <Button type="button" variant="outline" disabled={actionLoadingId === application.id} onClick={() => { setRejectingApplicationId(application.id); setRejectionReason('') }}>Rechazar</Button>}
-              </div>
-              </div>
+                ) : <Button type="button" variant="outline" className="min-h-11" disabled={actionLoadingId === application.id} onClick={() => { setRejectingApplicationId(application.id); setRejectionReason('') }}>Rechazar</Button>}
+              </>}
+            >
+              {application.experience_summary && <p className="whitespace-pre-wrap text-sm leading-6 text-neutral-700">{application.experience_summary}</p>}
+              {links && <div className="mt-4 flex flex-col gap-2 border-t border-neutral-100 pt-3 sm:flex-row">
+                <a className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-neutral-200 px-3 text-sm font-semibold text-[#035f53] hover:bg-neutral-50" href={links.cv_url} target="_blank" rel="noopener noreferrer"><ExternalLink className="h-4 w-4" />Abrir currículum</a>
+                <a className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-neutral-200 px-3 text-sm font-semibold text-[#035f53] hover:bg-neutral-50" href={links.diploma_url} target="_blank" rel="noopener noreferrer"><ExternalLink className="h-4 w-4" />Abrir título</a>
+                <span className="self-center text-xs text-neutral-500">Enlaces temporales; vuelve a solicitarlos si expiran.</span>
+              </div>}
             </AdminReviewCard>
           )
         })}

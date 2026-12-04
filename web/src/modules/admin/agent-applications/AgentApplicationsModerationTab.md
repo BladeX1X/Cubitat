@@ -6,9 +6,11 @@ de solicitudes. Solo se incluye en el bundle de DEV cuando se activa
 dentro de `AdminMfaGate`.
 
 El encabezado administrativo y las tarjetas de postulaciones y agentes activos
-reutilizan `AdminModuleHeader` y `AdminReviewCard`, compartidos con las colas de
-Servicios y Materiales. Los documentos privados, la paginación y las acciones
-de postulaciones conservan sus comportamientos propios.
+reutilizan `AdminModuleHeader` y la plantilla estructurada `AdminReviewCard`,
+compartidos con las colas de Servicios y Materiales. Tipo, estado, título,
+ubicación, fecha y áreas de acciones siguen el mismo orden. Los documentos
+privados, la paginación y las reglas de cada decisión conservan sus
+comportamientos propios.
 RLS determina qué filas puede cargar la sesión y el Worker vuelve a comprobar
 `is_admin_aal2()` antes de emitir enlaces del CV y el título.
 
