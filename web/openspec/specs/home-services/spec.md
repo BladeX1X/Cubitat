@@ -124,12 +124,12 @@ actualiza el perfil antes de completar el lote.
 - **AND** un usuario sin rol y nivel de autenticación requeridos no puede moderar
 
 #### Scenario: Revisar una cola extensa de perfiles
-- GIVEN hay más perfiles pendientes o publicados que los que caben en una página
+- GIVEN hay más de cien perfiles pendientes y perfiles publicados
 - WHEN el administrador abre Revisión de profesionales
-- THEN la cola MUST mostrar primero los perfiles recibidos más recientemente
-- AND MUST consultar solo la página solicitada y el total exacto desde la base de datos
-- AND MUST permitir navegar páginas numeradas para encontrar perfiles anteriores
-- AND una decisión que quite un perfil de la cola MUST conservar una página válida
+- THEN la cola MUST recuperar todos los perfiles pendientes en páginas estables de cien filas
+- AND MUST cargar como máximo los cien perfiles publicados más recientes por separado
+- AND MUST NOT permitir que perfiles publicados recientes desplacen solicitudes pendientes antiguas
+- AND MUST ordenar el resultado combinado por fecha de recepción más reciente
 
 ### Accesibilidad y conectividad
 

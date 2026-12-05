@@ -84,12 +84,32 @@ export function ServiceProviderModerationTab() {
     setLoading(true)
     setError(false)
     try {
-      const { data, error: queryError } = await supabase.from('home_service_providers')
-        .select('id, display_name, category, description, province, municipalities, gallery_urls, status, created_at, updated_at')
-        .in('status', ['pending_review', 'published'])
-        .order('created_at', { ascending: false }).limit(100)
-      if (queryError) throw queryError
-      setRecords(await signServiceQueuePhotos(parseRows(data)))
+      const columns = 'id, display_name, category, description, province, municipalities, gallery_urls, status, created_at, updated_at'
+      const pageSize = 100
+      const pendingRows: unknown[] = []
+      for (let offset = 0; ; offset += pageSize) {
+        const { data, error: queryError } = await supabase.from('home_service_providers')
+          .select(columns)
+          .eq('status', 'pending_review')
+          .order('created_at', { ascending: false })
+          .order('id', { ascending: false })
+          .range(offset, offset + pageSize - 1)
+        if (queryError) throw queryError
+        const page = Array.isArray(data) ? data : []
+        pendingRows.push(...page)
+        if (page.length < pageSize) break
+      }
+
+      const { data: publishedRows, error: publishedError } = await supabase.from('home_service_providers')
+        .select(columns)
+        .eq('status', 'published')
+        .order('created_at', { ascending: false })
+        .order('id', { ascending: false })
+        .range(0, pageSize - 1)
+      if (publishedError) throw publishedError
+      const rows = [...pendingRows, ...(Array.isArray(publishedRows) ? publishedRows : [])]
+      const allRecords = parseRows(rows).sort((left, right) => right.createdAt.localeCompare(left.createdAt) || right.id.localeCompare(left.id))
+      setRecords(await signServiceQueuePhotos(allRecords))
     } catch (loadError) {
       setError(true)
       logSafeEvent({ module: 'admin', action: 'load_phase4_moderation_queue', level: 'error', code: sanitizeErrorReason(loadError) })
