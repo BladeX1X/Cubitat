@@ -155,6 +155,12 @@ mediante anuncios, disponibilidad declarada y consultas directas.
 
 ### Moderación administrativa de fotos
 
+- **WHEN** un administrador abre la cola de moderación de materiales con más de cien anuncios pendientes
+- **THEN** la cola MUST recuperar todos los pendientes mediante páginas estables de cien filas
+- **AND** MUST consultar por separado como máximo los cien anuncios publicados más recientes
+- **AND** MUST NOT permitir que publicaciones recientes oculten anuncios pendientes antiguos
+- **AND** MUST ordenar ambos estados por fecha de recepción descendente
+
 - **WHEN** un administrador abre la cola de moderación de materiales
 - **THEN** puede revisar las fotos asociadas a cada anuncio
 - **AND** solo la RPC administrativa revela rutas de fotos y conserva la

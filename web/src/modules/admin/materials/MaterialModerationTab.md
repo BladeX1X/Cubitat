@@ -4,7 +4,7 @@ Administra la cola de revisión de anuncios de materiales. La lectura consulta s
 
 ## Filtros y datos
 
-Consulta hasta 100 anuncios recientes y permite filtrar en el navegador por estado, texto, categoría, provincia y fecha de recepción. Muestra el conteo cargado y permite limpiar los filtros. Las tarjetas muestran precio y moneda declarados, municipio, disponibilidad, fechas y fotos.
+Consulta todos los anuncios pendientes mediante páginas de 100 filas y hasta los 100 anuncios publicados más recientes. Así, las publicaciones recientes no desplazan solicitudes pendientes antiguas fuera de la cola. Permite filtrar en el navegador por estado, texto, categoría, provincia y fecha de recepción. Muestra el conteo cargado y permite limpiar los filtros. Las tarjetas muestran precio y moneda declarados, municipio, disponibilidad, fechas y fotos.
 
 `materialModerationRepository` valida las rutas asociadas a cada anuncio y firma las imágenes privadas durante cinco minutos. Una falla de firma no bloquea la lectura ni las decisiones. Una foto externa o de otro anuncio nunca se firma.
 
@@ -14,4 +14,4 @@ El encabezado y la tarjeta reutilizan los componentes comunes con Servicios y Po
 
 ## Verificación
 
-`MaterialModerationTab.test.tsx` cubre información de precio/moneda, municipio, disponibilidad y filtros. `materialModerationRepository.test.ts` cubre selección de columnas, lectura reciente, filtrado por estado y firma de fotos privadas.
+`MaterialModerationTab.test.tsx` cubre información de precio/moneda, municipio, disponibilidad y filtros. `materialModerationRepository.test.ts` cubre selección de columnas, lectura paginada de todos los pendientes y publicaciones recientes, y firma de fotos privadas.

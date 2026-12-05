@@ -55,17 +55,38 @@ function parseQueue(value: unknown): MaterialModerationRecord[] {
 export async function fetchMaterialModerationQueue(): Promise<MaterialModerationRecord[]> {
   // The table policy restricts these rows to admins (AAL2); select only review
   // fields and never request owner identifiers or private contact channels.
-  const { data, error } = await supabase.from('material_listings')
-    .select('id, title, category, description, price, currency, province, municipality, availability, photo_urls, status, created_at, updated_at')
-    .in('status', ['pending_review', 'published'])
+  const columns = 'id, title, category, description, price, currency, province, municipality, availability, photo_urls, status, created_at, updated_at'
+  const pageSize = 100
+  const pendingRows: unknown[] = []
+  for (let offset = 0; ; offset += pageSize) {
+    const { data, error } = await supabase.from('material_listings')
+      .select(columns)
+      .eq('status', 'pending_review')
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: false })
+      .range(offset, offset + pageSize - 1)
+    if (error) {
+      logSafeEvent({ module: 'admin', action: 'load_material_moderation_queue', level: 'error', code: sanitizeErrorReason(error) })
+      throw error
+    }
+    const page = Array.isArray(data) ? data : []
+    pendingRows.push(...page)
+    if (page.length < pageSize) break
+  }
+
+  const { data: publishedRows, error } = await supabase.from('material_listings')
+    .select(columns)
+    .eq('status', 'published')
     .order('created_at', { ascending: false })
-    .limit(100)
+    .order('id', { ascending: false })
+    .range(0, pageSize - 1)
   if (error) {
     logSafeEvent({ module: 'admin', action: 'load_material_moderation_queue', level: 'error', code: sanitizeErrorReason(error) })
     throw error
   }
 
-  const records = parseQueue(data)
+  const records = parseQueue([...pendingRows, ...(Array.isArray(publishedRows) ? publishedRows : [])])
+    .sort((left, right) => right.createdAt.localeCompare(left.createdAt) || right.id.localeCompare(left.id))
   const paths = Array.from(new Set(records.flatMap((record) => record.photos)))
   if (paths.length === 0) return records.map((record) => ({ ...record, photos: [] }))
 
