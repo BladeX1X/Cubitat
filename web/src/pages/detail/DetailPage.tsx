@@ -35,6 +35,7 @@ import { ExchangePreferencesSummary } from '../../modules/properties/components/
 import { SavePropertyButton } from '../../modules/properties/components/SavePropertyButton'
 import type { OperationType, Property } from '../../modules/properties/types'
 import { PUBLIC_PROPERTY_SELECT } from '../../modules/properties/publicPropertySelect'
+import { buildPublicPropertyDescription } from '../../modules/properties/seo'
 import {
   getPropertyContactInfo,
 } from '../../modules/properties/utils/contact'
@@ -251,7 +252,7 @@ export function DetailPage({
   // Dynamic document title and description for this property detail page
   useSEO({
     title: property ? `${property.title} - ${formatPrice(property.priceUsd, property.priceCurrency)}` : 'Cargando Propiedad',
-    description: property ? `${property.description.slice(0, 150)}... Contacto en Cubitat.` : undefined,
+    description: property ? buildPublicPropertyDescription(property.description) : undefined,
     image: property?.coverImage || undefined,
     url: typeof window !== 'undefined' ? window.location.href : undefined,
     type: 'article'

@@ -2,6 +2,15 @@
 
 La ficha pública muestra galería, datos técnicos, ubicación aproximada, contacto y propiedades similares.
 
+## Metadatos de ficha pública — 2026-12-06
+
+El Worker establece en el HTML inicial la misma descripción SEO que la ficha
+usa tras hidratarse: texto del anuncio normalizado, limitado a 150 caracteres y
+con contexto de contacto directo en Cubitat. Se aplica a la meta description,
+Open Graph y Twitter. No incluir teléfono, dirección privada ni coordenadas en
+los metadatos. `modules/properties/seo.ts` mantiene el formato compartido entre
+el Worker y `DetailPage`.
+
 ## Ancho común del detalle — 2026-11-22
 
 En escritorio, navegación, portada con galería/resumen, contenido técnico y

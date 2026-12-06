@@ -56,6 +56,20 @@ El Worker MUST excluir de indexacion entornos no canonicos y rutas privadas.
 - AND MUST incluir `X-Robots-Tag: noindex, nofollow, noarchive, nosnippet`
 - AND el HTML MUST NOT declarar una URL canonical
 
+### Requirement: Descripción SEO de fichas públicas de propiedades
+El HTML inicial de una ficha de propiedad publicada MUST incluir una descripción
+específica del anuncio en la meta description, Open Graph y Twitter, coherente
+con la descripción que establece la página cliente después de hidratarse.
+
+#### Scenario: Abrir una ficha pública por URL
+- GIVEN una URL canónica con el UUID de una propiedad publicada
+- WHEN el Worker obtiene la ficha pública y devuelve el HTML inicial
+- THEN `meta[name="description"]` MUST describir el anuncio y contacto directo
+- AND `og:description` y `twitter:description` MUST tener el mismo contenido
+- AND el contenido MUST limitar el texto del anunciante y normalizar espacios
+- AND la respuesta MUST NOT conservar un `Content-Length` anterior al HTML reescrito
+- AND MUST NOT exponer campos privados de contacto ni coordenadas exactas
+
 ### Requirement: Sitemap limitado a contenido indexable
 El sitemap MUST anunciar solamente rutas estaticas canonicas, propiedades
 publicadas y landings SEO respaldadas por inventario publicado.
