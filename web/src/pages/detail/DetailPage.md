@@ -11,6 +11,10 @@ Open Graph y Twitter. No incluir teléfono, dirección privada ni coordenadas en
 los metadatos. `modules/properties/seo.ts` mantiene el formato compartido entre
 el Worker y `DetailPage`.
 
+El Worker consulta solo fichas publicadas. Si una URL histórica conserva un slug
+anterior, responde con redirección permanente a la ruta basada en la ubicación
+pública vigente; conserva la query para no perder atribución de invitación.
+
 ## Ancho común del detalle — 2026-11-22
 
 En escritorio, navegación, portada con galería/resumen, contenido técnico y

@@ -70,6 +70,24 @@ con la descripción que establece la página cliente después de hidratarse.
 - AND la respuesta MUST NOT conservar un `Content-Length` anterior al HTML reescrito
 - AND MUST NOT exponer campos privados de contacto ni coordenadas exactas
 
+### Requirement: URL canónica para fichas de propiedades
+El Worker MUST redirigir las variantes antiguas de slug a la única ruta pública
+canónica generada para el anuncio y MUST procesar metadatos solo de anuncios
+publicados.
+
+#### Scenario: Una URL histórica conserva un slug obsoleto
+- GIVEN el UUID corresponde a un anuncio publicado
+- AND el slug de la ruta no coincide con la combinación actual de tipo,
+  operación y ubicación pública
+- WHEN el Worker recibe la solicitud
+- THEN MUST responder con redirección permanente a la ruta canónica actual
+- AND MUST conservar parámetros de atribución de la query string
+
+#### Scenario: Un anuncio ya no está publicado
+- GIVEN el UUID de la ruta corresponde a un borrador, anuncio oculto o retirado
+- WHEN el Worker consulta la ficha pública
+- THEN MUST responder `404` sin metadatos específicos ni URL canonical
+
 ### Requirement: Sitemap limitado a contenido indexable
 El sitemap MUST anunciar solamente rutas estaticas canonicas, propiedades
 publicadas y landings SEO respaldadas por inventario publicado.

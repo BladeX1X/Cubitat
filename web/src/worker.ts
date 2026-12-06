@@ -125,6 +125,34 @@ function canonicalUrl(url: URL): string {
   return `${url.origin}${url.pathname}`
 }
 
+function buildCanonicalPropertyPath(propertyId: string, property: Record<string, unknown>): string | null {
+  const propertyType = property.property_type === 'apartamento'
+    ? 'apartamento'
+    : property.property_type === 'casa'
+      ? 'casa'
+      : property.property_type === 'terreno'
+        ? 'terreno'
+        : null
+  const operation = property.operation === 'alquiler'
+    ? 'renta'
+    : property.operation === 'venta' || property.operation === 'permuta'
+      ? property.operation
+      : null
+
+  if (!propertyType || !operation) return null
+
+  const location = typeof property.location === 'string'
+    ? property.location
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/(^-|-$)/g, '')
+    : 'cuba'
+
+  return `/propiedad/${propertyType}-en-${operation}-en-${location || 'cuba'}-${propertyId}`
+}
+
 const HOME_HERO_PRELOAD = '<link rel="preload" as="image" fetchpriority="high" href="https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&amp;fit=crop&amp;w=768&amp;q=40" imagesrcset="https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&amp;fit=crop&amp;w=480&amp;q=38 480w, https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&amp;fit=crop&amp;w=768&amp;q=40 768w, https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&amp;fit=crop&amp;w=1200&amp;q=45 1200w" imagesizes="100vw" />'
 
 function addHomepageHeroPreload(html: string, url: URL): string {
@@ -1488,7 +1516,7 @@ export function createWorker(options: WorkerOptions = {}) {
 
           // Consultar la propiedad de manera asíncrona usando la API REST pública de Supabase
           const supabaseResponse = await fetch(
-            `${supabaseUrl}/rest/v1/properties?id=eq.${propertyId}&select=title,description,cover_image,price_usd,price_currency`,
+            `${supabaseUrl}/rest/v1/properties?id=eq.${propertyId}&status=eq.published&select=title,description,cover_image,price_usd,price_currency,location,operation,property_type`,
             {
               headers: {
                 'apikey': supabaseKey,
@@ -1504,6 +1532,17 @@ export function createWorker(options: WorkerOptions = {}) {
               : [];
             if (properties.length > 0) {
               const property = properties[0];
+              const canonicalPath = buildCanonicalPropertyPath(propertyId, property)
+              if (canonicalPath && url.pathname !== canonicalPath) {
+                return addSecurityHeaders(new Response(null, {
+                  status: 301,
+                  headers: {
+                    Location: `${url.origin}${canonicalPath}${url.search}`,
+                    'Cache-Control': 'public, max-age=3600, s-maxage=86400',
+                  },
+                }))
+              }
+
               const priceValue = property.price_usd;
               const price = (typeof priceValue === 'number' || typeof priceValue === 'string') && priceValue
                 ? `${property.price_currency === 'CUP' || property.price_currency === 'MLC' ? property.price_currency : 'USD'} ${priceValue.toLocaleString('en-US')}`
