@@ -1598,10 +1598,11 @@ describe('Cloudflare Worker security contract', () => {
   })
 
   it('returns a noindex 404 instead of homepage HTML for an unavailable property', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => new Response('[]', {
+    const fetchMock = vi.fn(async () => new Response('[]', {
       status: 200,
       headers: { 'Content-Type': 'application/json' },
-    })))
+    }))
+    vi.stubGlobal('fetch', fetchMock)
 
     const response = await worker.fetch(
       new Request('https://cubitathome.com/propiedad/casa-00000000-0000-0000-0000-000000000099'),
@@ -1615,6 +1616,39 @@ describe('Cloudflare Worker security contract', () => {
     expect(response.status).toBe(404)
     expect(response.headers.get('X-Robots-Tag')).toBe('noindex, nofollow, noarchive, nosnippet')
     expect(await response.text()).not.toContain('rel="canonical"')
+    const [propertyRequest] = fetchMock.mock.calls as unknown as Array<[RequestInfo | URL, RequestInit]>
+    expect(String(propertyRequest)).toContain('status=eq.published')
+  })
+
+  it('permanently redirects legacy property slugs to the public canonical slug', async () => {
+    const propertyId = '92568d5b-8932-4bfe-a3b4-552d22718570'
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify([{
+      title: 'Apartamento en venta en Holguín',
+      description: 'Anuncio público',
+      cover_image: 'https://example.com/photo.webp',
+      price_usd: 156166,
+      price_currency: 'USD',
+      location: 'Holguín, Holguín',
+      operation: 'venta',
+      property_type: 'apartamento',
+    }]), { status: 200, headers: { 'Content-Type': 'application/json' } }))
+    vi.stubGlobal('fetch', fetchMock)
+    const env = createEnv()
+
+    const response = await worker.fetch(
+      new Request(`https://cubitathome.com/propiedad/apartamento-en-venta-en-calle-17-peralta-${propertyId}?ref=AG-123`),
+      env,
+      createContext(),
+    )
+
+    expect(response.status).toBe(301)
+    expect(response.headers.get('Location')).toBe(
+      `https://cubitathome.com/propiedad/apartamento-en-venta-en-holguin-holguin-${propertyId}?ref=AG-123`,
+    )
+    expect(response.headers.get('X-Robots-Tag')).toBeNull()
+    expect(env.ASSETS.fetch).not.toHaveBeenCalled()
+    const [propertyRequest] = fetchMock.mock.calls as unknown as Array<[RequestInfo | URL, RequestInit]>
+    expect(String(propertyRequest)).toContain('status=eq.published')
   })
 
   it('does not reuse cached property HTML across deployments', async () => {
