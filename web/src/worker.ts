@@ -22,6 +22,7 @@ import {
   type AiModerationRequest,
 } from './worker/ai-moderation';
 import { parseSeoResultsRoute } from './modules/search/seoRoutes';
+import { buildPublicPropertyDescription } from './modules/properties/seo';
 
 export { RateLimiter };
 
@@ -1512,9 +1513,7 @@ export function createWorker(options: WorkerOptions = {}) {
               const descriptionValue = typeof property.description === 'string' ? property.description : '';
               const image = typeof property.cover_image === 'string' ? property.cover_image : '';
               const title = `${titleValue} - ${price}`;
-              const description = descriptionValue
-                ? `${descriptionValue.slice(0, 150)}... Contacto en Cubitat.`
-                : 'Encuentra propiedades en venta y renta en Cuba con Cubitat.';
+              const description = buildPublicPropertyDescription(descriptionValue);
 
               // Obtener el HTML estático base desde el manejador de activos
               const assetResponse = await env.ASSETS.fetch(request);
@@ -1533,6 +1532,11 @@ export function createWorker(options: WorkerOptions = {}) {
                   }
                 })
                 .on('meta[property="og:description"]', {
+                  element(el: any) {
+                    el.setAttribute('content', description);
+                  }
+                })
+                .on('meta[name="description"]', {
                   element(el: any) {
                     el.setAttribute('content', description);
                   }
@@ -1576,6 +1580,7 @@ export function createWorker(options: WorkerOptions = {}) {
 
               // Configurar cabeceras de cacheo y seguridad
               const baseHeaders = new Headers(rewritten.headers);
+              baseHeaders.delete('Content-Length');
               baseHeaders.set('Cache-Control', 'public, max-age=3600, s-maxage=86400');
               
               const rawResponse = new Response(rewritten.body, {
