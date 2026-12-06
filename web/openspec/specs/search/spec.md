@@ -3,6 +3,19 @@
 ## Purpose
 Permite buscar y filtrar propiedades inmuebles en Cuba de forma ágil y responsiva.
 
+### Requirement: Metadatos de páginas de búsqueda indexables
+Las páginas SEO canónicas de búsqueda MUST incluir título, descripción y
+metadatos sociales específicos en el HTML inicial de la respuesta, para que
+buscadores y previsualizadores no dependan de ejecutar JavaScript.
+
+#### Scenario: Abrir una ruta canónica de búsqueda
+- GIVEN una ruta SEO válida de operación, provincia y municipio opcional
+- WHEN el servidor devuelve el documento HTML
+- THEN el título y la descripción MUST describir esa búsqueda
+- AND Open Graph y Twitter MUST reutilizar título y descripción específicos
+- AND la URL de Open Graph MUST coincidir con el canonical limpio
+- AND el canonical MUST mantenerse limpio de parámetros de consulta
+
 ## Requirements
 
 ### Requirement: Taxonomia compartida con publicacion

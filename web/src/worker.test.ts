@@ -1575,6 +1575,26 @@ describe('Cloudflare Worker security contract', () => {
     expect(await response.text()).toContain(
       '<link rel="canonical" href="https://cubitathome.com/venta/artemisa" />',
     )
+    expect(response.headers.get('Content-Length')).toBeNull()
+  })
+
+  it('serves search landing metadata in the initial HTML response', async () => {
+    const response = await worker.fetch(
+      new Request('https://cubitathome.com/venta/holguin'),
+      createEnv(new Response(
+        '<!doctype html><html><head><title>Generic title</title><meta name="description" content="Generic description" /><meta property="og:title" content="Generic title" /><meta property="og:description" content="Generic description" /><meta property="og:url" content="https://cubitathome.com/" /><meta name="twitter:title" content="Generic title" /><meta name="twitter:description" content="Generic description" /></head></html>',
+        { headers: { 'Content-Type': 'text/html', 'Content-Length': '12' } },
+      )),
+      createContext(),
+    )
+
+    const html = await response.text()
+    expect(response.headers.get('Content-Length')).toBeNull()
+    expect(html).toContain('<title>Propiedades en venta en Holguín | Cubitat</title>')
+    expect(html).toContain('content="Encuentra propiedades en venta en Holguín con fotos, precios, ubicación y contacto directo con anunciantes en Cubitat."')
+    expect(html).toContain('property="og:url" content="https://cubitathome.com/venta/holguin"')
+    expect(html).not.toContain('Generic title')
+    expect(html).not.toContain('Generic description')
   })
 
   it('returns a noindex 404 instead of homepage HTML for an unavailable property', async () => {
