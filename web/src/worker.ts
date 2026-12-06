@@ -21,6 +21,7 @@ import {
   moderatePropertyWithAi,
   type AiModerationRequest,
 } from './worker/ai-moderation';
+import { parseSeoResultsRoute } from './modules/search/seoRoutes';
 
 export { RateLimiter };
 
@@ -147,10 +148,52 @@ async function rewriteCanonicalLink(
     : html.replace(canonicalPattern, '')
   const body = indexable ? addHomepageHeroPreload(canonicalizedBody, url) : canonicalizedBody
 
+  const headers = new Headers(response.headers)
+  headers.delete('Content-Length')
   return new Response(body, {
     status: response.status,
     statusText: response.statusText,
-    headers: response.headers,
+    headers,
+  })
+}
+
+async function rewriteSeoResultsMetadata(response: Response, url: URL): Promise<Response> {
+  const route = parseSeoResultsRoute(url.pathname)
+  if (!route || !response.headers.get('Content-Type')?.includes('text/html')) return response
+  const escapeHtml = (value: string) => value
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+  const title = escapeHtml(route.title)
+  const description = escapeHtml(route.description)
+  let html = await response.text()
+  html = html.replace(/<title\b[^>]*>[\s\S]*?<\/title>/i, `<title>${title}</title>`)
+
+  const replaceMetaContent = (attribute: 'name' | 'property', name: string, content: string) => {
+    const escapedName = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    const metaPattern = new RegExp(`<meta\\b(?=[^>]*\\b${attribute}=["']${escapedName}["'])[^>]*>`, 'i')
+    html = html.replace(metaPattern, (tag) => {
+      if (/\bcontent=["'][^"']*["']/i.test(tag)) {
+        return tag.replace(/\bcontent=(["'])[^"']*\1/i, `content="${content}"`)
+      }
+      return tag.replace(/\s*\/?\s*>$/, ` content="${content}" />`)
+    })
+  }
+
+  replaceMetaContent('name', 'description', description)
+  replaceMetaContent('property', 'og:title', title)
+  replaceMetaContent('property', 'og:description', description)
+  replaceMetaContent('property', 'og:url', escapeHtml(canonicalUrl(url)))
+  replaceMetaContent('name', 'twitter:title', title)
+  replaceMetaContent('name', 'twitter:description', description)
+
+  const headers = new Headers(response.headers)
+  headers.delete('Content-Length')
+  return new Response(html, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
   })
 }
 
@@ -1614,6 +1657,7 @@ export function createWorker(options: WorkerOptions = {}) {
     }
 
     response = await rewriteCanonicalLink(response, url);
+    response = await rewriteSeoResultsMetadata(response, url);
 
     return addSecurityHeaders(response);
     }

@@ -88,7 +88,7 @@ function buildSeoCopy(
   const location = municipality ? `${municipality}, ${province}` : province
   const heading = `${subject[0].toUpperCase()}${subject.slice(1)} en ${operationText} en ${location}`
   const title = `${heading} | Cubitat`
-  const description = `Encuentra ${subject} en ${operationText} en ${location} con fotos, precios, ubicacion y contacto directo con anunciantes en Cubitat.`
+  const description = `Encuentra ${subject} en ${operationText} en ${location} con fotos, precios, ubicación y contacto directo con anunciantes en Cubitat.`
   const intro = `Explora ${subject} en ${operationText} en ${location}, compara precios por zona y contacta directamente al anunciante desde Cubitat.`
 
   return { heading, title, description, intro }
