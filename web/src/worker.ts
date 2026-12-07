@@ -226,6 +226,42 @@ async function rewriteSeoResultsMetadata(response: Response, url: URL): Promise<
   })
 }
 
+async function hasPublishedSeoRouteInventory(
+  url: URL,
+  supabaseUrl: string,
+  supabaseAnonKey: string,
+): Promise<boolean | null> {
+  const route = parseSeoResultsRoute(url.pathname)
+  if (!route || !supabaseUrl || !supabaseAnonKey) return null
+
+  const filters = new URLSearchParams({
+    select: 'id',
+    status: 'eq.published',
+    operation: `eq.${route.operation}`,
+    limit: '1',
+  })
+  if (route.propertyType) filters.set('property_type', `eq.${route.propertyType}`)
+  const locationFilters = [route.municipality, route.province]
+    .filter((location): location is string => Boolean(location))
+    .map((location) => `location.ilike.*${location}*`)
+  filters.set('and', `(${locationFilters.join(',')})`)
+
+  try {
+    const response = await fetch(`${supabaseUrl.replace(/\/+$/, '')}/rest/v1/properties?${filters}`, {
+      signal: AbortSignal.timeout(1200),
+      headers: {
+        apikey: supabaseAnonKey,
+        Authorization: `Bearer ${supabaseAnonKey}`,
+      },
+    })
+    if (!response.ok) return null
+    const rows: unknown = await response.json()
+    return Array.isArray(rows) ? rows.length > 0 : null
+  } catch {
+    return null
+  }
+}
+
 function withSecurityHeaders(
   response: Response,
   url?: URL,
@@ -1700,10 +1736,16 @@ export function createWorker(options: WorkerOptions = {}) {
       });
     }
 
-    response = await rewriteCanonicalLink(response, url);
+    const seoRouteInventory = await hasPublishedSeoRouteInventory(
+      url,
+      env.VITE_SUPABASE_URL,
+      env.VITE_SUPABASE_ANON_KEY,
+    )
+    const emptySeoRoute = seoRouteInventory === false
+    response = await rewriteCanonicalLink(response, url, !shouldDisallowIndexing(url) && !emptySeoRoute);
     response = await rewriteSeoResultsMetadata(response, url);
 
-    return addSecurityHeaders(response);
+    return addSecurityHeaders(response, emptySeoRoute);
     }
   };
 }

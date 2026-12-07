@@ -111,3 +111,25 @@ publicadas y landings SEO respaldadas por inventario publicado.
 - AND las rutas MUST estar ordenadas por URL canonica
 - AND `lastmod` MUST provenir de una fecha real de actualizacion, no de la
   fecha de ejecucion del build
+
+### Requirement: Indexación de landings de búsqueda con inventario
+El Worker MUST conservar indexables las landings SEO que tengan publicaciones
+vigentes y MUST excluir temporalmente las landings vacías.
+
+#### Scenario: Landing SEO sin publicaciones vigentes
+- GIVEN una ruta SEO válida para operación, tipo y zona
+- AND ninguna publicación pública coincide con esos filtros
+- WHEN el Worker sirve la landing
+- THEN la respuesta MUST incluir `X-Robots-Tag: noindex, nofollow, noarchive, nosnippet`
+- AND el HTML MUST NOT incluir `link[rel="canonical"]`
+
+#### Scenario: Consulta del inventario no disponible
+- GIVEN Supabase no responde o devuelve un error al revisar el inventario
+- WHEN el Worker sirve una ruta SEO válida
+- THEN el Worker MUST preservar el comportamiento indexable anterior
+
+#### Scenario: Inventario territorial con municipio homónimo
+- GIVEN una publicación está ubicada en un municipio distinto de la provincia
+- AND el catálogo de municipios incluye un municipio homónimo de la provincia
+- WHEN se generan las landings del sitemap
+- THEN el sitemap MUST usar el municipio de la publicación y MUST NOT crear una ruta municipal para el nombre de la provincia

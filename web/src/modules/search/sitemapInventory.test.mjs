@@ -20,7 +20,6 @@ describe('buildInventorySeoRoutes', () => {
       '/venta/la-habana/plaza-de-la-revolucion',
       '/renta/artemisa',
       '/casas-en-renta/artemisa',
-      '/renta/artemisa/artemisa',
     ])
     expect(routes.some(({ path }) => path.includes('bahia-honda'))).toBe(false)
   })
@@ -28,6 +27,18 @@ describe('buildInventorySeoRoutes', () => {
   it('deduplicates landing pages shared by multiple properties', () => {
     const property = { location: 'Playa, La Habana', operation: 'venta', property_type: 'casa', status: 'published' }
     expect(buildInventorySeoRoutes([property, property], locations)).toHaveLength(3)
+  })
+
+  it('does not mistake a municipality named like its province for the listing municipality', () => {
+    const routes = buildInventorySeoRoutes([
+      { location: 'Cárdenas, Matanzas', operation: 'permuta', property_type: 'casa', status: 'published' },
+    ], { Matanzas: ['Matanzas', 'Cárdenas'] })
+
+    expect(routes.map(({ path }) => path)).toEqual([
+      '/permuta/matanzas',
+      '/casas-en-permuta/matanzas',
+      '/permuta/matanzas/cardenas',
+    ])
   })
 
   it('keeps the newest real update date for shared landing pages', () => {
