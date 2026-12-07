@@ -1563,6 +1563,10 @@ describe('Cloudflare Worker security contract', () => {
   })
 
   it('emits a query-free canonical link for public HTML routes', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('[{"id":"published-listing"}]', {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    })))
     const response = await worker.fetch(
       new Request('https://cubitathome.com/venta/artemisa?utm_source=search'),
       createEnv(new Response(
@@ -1579,6 +1583,10 @@ describe('Cloudflare Worker security contract', () => {
   })
 
   it('serves search landing metadata in the initial HTML response', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('[{"id":"published-listing"}]', {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    })))
     const response = await worker.fetch(
       new Request('https://cubitathome.com/venta/holguin'),
       createEnv(new Response(
@@ -1595,6 +1603,71 @@ describe('Cloudflare Worker security contract', () => {
     expect(html).toContain('property="og:url" content="https://cubitathome.com/venta/holguin"')
     expect(html).not.toContain('Generic title')
     expect(html).not.toContain('Generic description')
+  })
+
+  it('marks empty SEO search landings noindex and removes their canonical URL', async () => {
+    const fetchMock = vi.fn(async () => new Response('[]', {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    }))
+    vi.stubGlobal('fetch', fetchMock)
+
+    const response = await worker.fetch(
+      new Request('https://cubitathome.com/terrenos-en-venta/isla-de-la-juventud'),
+      createEnv(new Response(
+        '<!doctype html><html><head><link rel="canonical" href="https://cubitathome.com/" /></head></html>',
+        { headers: { 'Content-Type': 'text/html' } },
+      )),
+      createContext(),
+    )
+
+    expect(response.headers.get('X-Robots-Tag')).toBe('noindex, nofollow, noarchive, nosnippet')
+    expect(await response.text()).not.toContain('rel="canonical"')
+    const [[inventoryRequest]] = fetchMock.mock.calls as unknown as Array<[RequestInfo | URL, RequestInit]>
+    const inventoryUrl = new URL(String(inventoryRequest))
+    expect(inventoryUrl.searchParams.get('status')).toBe('eq.published')
+    expect(inventoryUrl.searchParams.get('operation')).toBe('eq.venta')
+    expect(inventoryUrl.searchParams.get('property_type')).toBe('eq.terreno')
+  })
+
+  it('keeps SEO search landings indexable when published inventory exists', async () => {
+    const fetchMock = vi.fn(async () => new Response('[{"id":"public-listing"}]', {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    }))
+    vi.stubGlobal('fetch', fetchMock)
+
+    const response = await worker.fetch(
+      new Request('https://cubitathome.com/permuta/matanzas/cardenas'),
+      createEnv(new Response(
+        '<!doctype html><html><head><link rel="canonical" href="https://cubitathome.com/" /></head></html>',
+        { headers: { 'Content-Type': 'text/html' } },
+      )),
+      createContext(),
+    )
+
+    expect(response.headers.get('X-Robots-Tag')).toBeNull()
+    expect(await response.text()).toContain('rel="canonical" href="https://cubitathome.com/permuta/matanzas/cardenas"')
+    const [[inventoryRequest]] = fetchMock.mock.calls as unknown as Array<[RequestInfo | URL, RequestInit]>
+    expect(new URL(String(inventoryRequest)).searchParams.get('and')).toBe(
+      '(location.ilike.*Cárdenas*,location.ilike.*Matanzas*)',
+    )
+  })
+
+  it('fails open for SEO search routes when the inventory check is unavailable', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('unavailable', { status: 503 })))
+
+    const response = await worker.fetch(
+      new Request('https://cubitathome.com/terrenos-en-venta/isla-de-la-juventud'),
+      createEnv(new Response(
+        '<!doctype html><html><head><link rel="canonical" href="https://cubitathome.com/" /></head></html>',
+        { headers: { 'Content-Type': 'text/html' } },
+      )),
+      createContext(),
+    )
+
+    expect(response.headers.get('X-Robots-Tag')).toBeNull()
+    expect(await response.text()).toContain('rel="canonical" href="https://cubitathome.com/terrenos-en-venta/isla-de-la-juventud"')
   })
 
   it('returns a noindex 404 instead of homepage HTML for an unavailable property', async () => {

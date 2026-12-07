@@ -34,6 +34,7 @@ function findLocation(propertyLocation, locations) {
   if (!province) return null
 
   const municipality = [...locations[province]]
+    .filter((candidate) => normalizeSearchText(candidate) !== normalizeSearchText(province))
     .sort((left, right) => right.length - left.length)
     .find((candidate) => normalizedLocation.includes(normalizeSearchText(candidate)))
 
